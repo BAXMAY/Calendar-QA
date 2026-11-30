@@ -39,9 +39,10 @@ npm run dev
 
 Vite ที่ `http://localhost:5173` เหมาะกับงาน layout และ component โหมดนี้ไม่มี Worker, D1 หรือ proxy สำหรับ `/api`:
 
-- การ sign-in จะใช้บัญชีที่เก็บในเบราว์เซอร์แทน (เฉพาะ development build) ให้สร้างบัญชีผ่าน **Sign up**
-- ข้อมูลมาจาก `calendar_qa_snapshot` ใน `localStorage` (cache เดียวกับที่ production ใช้) ปฏิทินจึงเริ่มต้นแบบว่าง
+- การ sign-in จะใช้บัญชีที่เก็บในเบราว์เซอร์แทน (เฉพาะ development build) ให้สร้างบัญชีผ่าน **Sign up** หรือเปิด `http://localhost:5173/?demo=1` (ผ่าน `src/demoData.ts` เฉพาะ dev build) เพื่อเข้าสู่ระบบเป็น `Demo Admin` และเปิดหน้า **Schedule** พร้อมข้อมูลตัวอย่างทันที
+- ข้อมูลมาจาก `calendar_qa_snapshot` ใน `localStorage` (cache เดียวกับที่ production ใช้) ปฏิทินจึงเริ่มต้นแบบว่าง ยกเว้นเมื่อเปิดด้วย `?demo=1` เพื่อเติมข้อมูลตัวอย่าง
 - จะเห็น banner "Could not load the shared calendar" ตอนโหลด และ banner บันทึกไม่สำเร็จทุกครั้งที่แก้ไข เพราะไม่มีการให้บริการ `/api/*`
+- Dropdown ตัวกรองแบบเลือกหลายรายการใน **Table**, **Manage → User & Role** และ **History** ใช้คอมโพเนนต์กลาง `src/components/FilterDropdown.tsx` ร่วมกัน (มีแถบ `Select All | Clear` และรองรับ `groups` แบบกางหมวดย่อยได้) ยกเว้นหน้า **Schedule** ที่ใช้ตัวกรองแถบข้างของตัวเอง
 
 ### 2.3 Worker พร้อม local D1
 

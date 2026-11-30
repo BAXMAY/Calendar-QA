@@ -29,7 +29,7 @@
 <main id="main" class="binder" style="--tab:#123f73">
 <nav class="tabs" aria-label="คู่มือ"><div class="tabs-in"><a class="tab" style="--c:#2e7d32" href="../th/user-guide.html">คู่มือผู้ใช้</a><a class="tab" style="--c:#1e5fa8" href="../th/developer-guide.html">นักพัฒนา</a><a class="tab on" style="--c:#123f73" href="../th/it-handover.html" aria-current="page">ส่งมอบ IT</a></div></nav>
 <section class="sheet cover" id="top" data-ch="0">
-<div class="runhead"><span>คู่มือส่งมอบ IT</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT</span><span>ปรับปรุง 2026-11-30</span></div>
 <h1>คู่มือส่งมอบระบบให้ IT</h1>
 <p class="lede">ทุกอย่างที่ทีม IT ของ UTAC ต้องใช้เพื่อรับดูแล UTAC QA Calendar (QMS-CASS): สิ่งที่ต้องตรวจสอบ ใครควรรับผิดชอบอะไร ข้อค้นพบด้านความปลอดภัยที่ยังเปิดอยู่และปัญหาที่ทราบ และวิธี release, migrate, กู้คืน และรับมือเหตุขัดข้อง ส่วนการทำงานของโค้ดดูที่ <a href="developer-guide.html">คู่มือนักพัฒนา</a></p>
 <aside class="callout important" role="note"><span class="badge">สำคัญ</span><p>ตรวจทานเทียบกับ repository เมื่อวันที่ 27 พฤศจิกายน 2026 ยัง <strong>ไม่ได้</strong> ยืนยันบัญชี Cloudflare, URL, เวอร์ชันที่ deploy และฐานข้อมูลจริงจาก repository ให้ยืนยันสิ่งเหล่านี้ก่อนใช้เอกสารนี้เป็น runbook ของ production</p>
@@ -39,7 +39,7 @@
 <ol class="contents"><li><a href="#1-ภาพรวมระบบ"><span class="n">1</span><span class="ct"><span class="cn">ภาพรวมระบบ</span></span></a></li><li><a href="#2-ค่าตั้งค่าที่ต้องตรวจสอบ"><span class="n">2</span><span class="ct"><span class="cn">ค่าตั้งค่าที่ต้องตรวจสอบ</span></span></a></li><li><a href="#3-เจ้าของระบบและการรับมอบ"><span class="n">3</span><span class="ct"><span class="cn">เจ้าของระบบและการรับมอบ</span><span class="cs">ผู้รับผิดชอบที่เสนอ · รายการตรวจรับมอบ</span></span></a></li><li><a href="#4-ข้อค้นพบด้านความปลอดภัย"><span class="n">4</span><span class="ct"><span class="cn">ข้อค้นพบด้านความปลอดภัย</span></span></a></li><li><a href="#5-runbook-การ-release-และฐานข้อมูล"><span class="n">5</span><span class="ct"><span class="cn">Runbook การ release และฐานข้อมูล</span><span class="cs">การ release โค้ด · Migration ของ D1 · การย้อนกลับและกู้คืน</span></span></a></li><li><a href="#6-การติดตามระบบและเหตุขัดข้อง"><span class="n">6</span><span class="ct"><span class="cn">การติดตามระบบและเหตุขัดข้อง</span></span></a></li><li><a href="#7-ปัญหาที่ทราบของแอป"><span class="n">7</span><span class="ct"><span class="cn">ปัญหาที่ทราบของแอป</span></span></a></li><li><a href="#8-การยอมรับการส่งมอบ"><span class="n">8</span><span class="ct"><span class="cn">การยอมรับการส่งมอบ</span></span></a></li><li><a href="#เอกสารอ้างอิง"><span class="n"></span><span class="ct"><span class="cn">เอกสารอ้างอิง</span></span></a></li></ol>
 </section>
 <section class="sheet" id="ch-1" data-ch="1">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 1</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 1</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="1-ภาพรวมระบบ"><span class="num">1</span><span class="ht">ภาพรวมระบบ</span><a class="anchor" href="#1-ภาพรวมระบบ" aria-label="ลิงก์ไปยังหัวข้อนี้: ภาพรวมระบบ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ul>
 <li><strong>คืออะไร:</strong> เว็บแอปที่ใช้ร่วมกันสำหรับวางแผน Customer Audit (CS) และ Internal Audit (IA) ใน 7 ไซต์ของ UTAC (<span class="site" style="--c:#c0392b">UTL1</span>, <span class="site" style="--c:#2e7d32">UTL2</span>, <span class="site" style="--c:#66bb6a">UTL2A</span>, <span class="site" style="--c:#1b5e20">UTL2B</span>, <span class="site" style="--c:#1e5fa8">UTL3</span>, <span class="site" style="--c:#4a90d9">UTL3A</span>, <span class="site" style="--c:#123f73">UTL3T</span>) แทนการใช้ spreadsheet ตัวแอปเรียกตัวเองว่า &quot;Calendar Auditor&quot;</li>
@@ -53,7 +53,7 @@
 <footer class="sheet-foot"><span></span><span class="folio">1 / 9</span><a href="#2-ค่าตั้งค่าที่ต้องตรวจสอบ" rel="next"><span class="dir">ถัดไป →</span>ค่าตั้งค่าที่ต้องตรวจสอบ</a></footer>
 </section>
 <section class="sheet" id="ch-2" data-ch="2">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 2</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 2</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="2-ค่าตั้งค่าที่ต้องตรวจสอบ"><span class="num">2</span><span class="ht">ค่าตั้งค่าที่ต้องตรวจสอบ</span><a class="anchor" href="#2-ค่าตั้งค่าที่ต้องตรวจสอบ" aria-label="ลิงก์ไปยังหัวข้อนี้: ค่าตั้งค่าที่ต้องตรวจสอบ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ค่าต่อไปนี้มาจาก repository ให้ยืนยันทีละรายการในบัญชี Cloudflare และ GitHub ของบริษัท</p>
 <div class="table"><table><thead><tr><th scope="col">รายการ</th><th scope="col">ค่าใน repository</th><th scope="col">หมายเหตุ</th></tr></thead><tbody>
@@ -73,7 +73,7 @@
 <footer class="sheet-foot"><a href="#1-ภาพรวมระบบ" rel="prev"><span class="dir">← ก่อนหน้า</span>ภาพรวมระบบ</a><span class="folio">2 / 9</span><a href="#3-เจ้าของระบบและการรับมอบ" rel="next"><span class="dir">ถัดไป →</span>เจ้าของระบบและการรับมอบ</a></footer>
 </section>
 <section class="sheet" id="ch-3" data-ch="3">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 3</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 3</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="3-เจ้าของระบบและการรับมอบ"><span class="num">3</span><span class="ht">เจ้าของระบบและการรับมอบ</span><a class="anchor" href="#3-เจ้าของระบบและการรับมอบ" aria-label="ลิงก์ไปยังหัวข้อนี้: เจ้าของระบบและการรับมอบ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="31-ผู้รับผิดชอบที่เสนอ"><span class="num">3.1</span><span class="ht">ผู้รับผิดชอบที่เสนอ</span><a class="anchor" href="#31-ผู้รับผิดชอบที่เสนอ" aria-label="ลิงก์ไปยังหัวข้อนี้: ผู้รับผิดชอบที่เสนอ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>ระหว่างการส่งมอบอย่างเป็นทางการ ให้แทนแต่ละบทบาทด้วยชื่อบุคคลและช่องทาง escalation</p>
@@ -99,7 +99,7 @@
 <footer class="sheet-foot"><a href="#2-ค่าตั้งค่าที่ต้องตรวจสอบ" rel="prev"><span class="dir">← ก่อนหน้า</span>ค่าตั้งค่าที่ต้องตรวจสอบ</a><span class="folio">3 / 9</span><a href="#4-ข้อค้นพบด้านความปลอดภัย" rel="next"><span class="dir">ถัดไป →</span>ข้อค้นพบด้านความปลอดภัย</a></footer>
 </section>
 <section class="sheet" id="ch-4" data-ch="4">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 4</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 4</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="4-ข้อค้นพบด้านความปลอดภัย"><span class="num">4</span><span class="ht">ข้อค้นพบด้านความปลอดภัย</span><a class="anchor" href="#4-ข้อค้นพบด้านความปลอดภัย" aria-label="ลิงก์ไปยังหัวข้อนี้: ข้อค้นพบด้านความปลอดภัย"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ให้ตัดสินใจทุกข้อก่อนเปิดใช้งาน production ในวงกว้าง</p>
 <div class="table"><table><thead><tr><th scope="col">#</th><th scope="col">ข้อค้นพบ</th><th scope="col">ความเสี่ยง</th><th scope="col">การตัดสินใจที่แนะนำ</th></tr></thead><tbody>
@@ -117,7 +117,7 @@
 <footer class="sheet-foot"><a href="#3-เจ้าของระบบและการรับมอบ" rel="prev"><span class="dir">← ก่อนหน้า</span>เจ้าของระบบและการรับมอบ</a><span class="folio">4 / 9</span><a href="#5-runbook-การ-release-และฐานข้อมูล" rel="next"><span class="dir">ถัดไป →</span>Runbook การ release และฐานข้อมูล</a></footer>
 </section>
 <section class="sheet" id="ch-5" data-ch="5">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 5</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 5</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="5-runbook-การ-release-และฐานข้อมูล"><span class="num">5</span><span class="ht">Runbook การ release และฐานข้อมูล</span><a class="anchor" href="#5-runbook-การ-release-และฐานข้อมูล" aria-label="ลิงก์ไปยังหัวข้อนี้: Runbook การ release และฐานข้อมูล"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>repository มีการตั้งค่า Wrangler ชุดเดียวและไม่มี staging environment ให้รันคำสั่ง production จาก checkout ที่ IT ควบคุมเท่านั้น หลังยืนยันบัญชีและฐานข้อมูลเป้าหมายแล้ว</p>
 <h3 id="51-การ-release-โค้ด"><span class="num">5.1</span><span class="ht">การ release โค้ด</span><a class="anchor" href="#51-การ-release-โค้ด" aria-label="ลิงก์ไปยังหัวข้อนี้: การ release โค้ด"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
@@ -153,7 +153,7 @@
 <footer class="sheet-foot"><a href="#4-ข้อค้นพบด้านความปลอดภัย" rel="prev"><span class="dir">← ก่อนหน้า</span>ข้อค้นพบด้านความปลอดภัย</a><span class="folio">5 / 9</span><a href="#6-การติดตามระบบและเหตุขัดข้อง" rel="next"><span class="dir">ถัดไป →</span>การติดตามระบบและเหตุขัดข้อง</a></footer>
 </section>
 <section class="sheet" id="ch-6" data-ch="6">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 6</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 6</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="6-การติดตามระบบและเหตุขัดข้อง"><span class="num">6</span><span class="ht">การติดตามระบบและเหตุขัดข้อง</span><a class="anchor" href="#6-การติดตามระบบและเหตุขัดข้อง" aria-label="ลิงก์ไปยังหัวข้อนี้: การติดตามระบบและเหตุขัดข้อง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li>จาก checkout ที่ได้รับอนุญาต ใช้ <code>npx wrangler tail</code> ดู request แบบเรียลไทม์ ตรวจ status code และอ่าน body ของ response 500 ทุกรายการ (มีข้อความ exception อยู่ ซึ่ง Worker ไม่ได้บันทึก log ไว้) หากเปิด Workers Logs ไว้ ให้ตรวจ log ของ Worker <code>utac-qa-calendar</code> ใน dashboard ด้วย</li>
@@ -166,7 +166,7 @@
 <footer class="sheet-foot"><a href="#5-runbook-การ-release-และฐานข้อมูล" rel="prev"><span class="dir">← ก่อนหน้า</span>Runbook การ release และฐานข้อมูล</a><span class="folio">6 / 9</span><a href="#7-ปัญหาที่ทราบของแอป" rel="next"><span class="dir">ถัดไป →</span>ปัญหาที่ทราบของแอป</a></footer>
 </section>
 <section class="sheet" id="ch-7" data-ch="7">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 7</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 7</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="7-ปัญหาที่ทราบของแอป"><span class="num">7</span><span class="ht">ปัญหาที่ทราบของแอป</span><a class="anchor" href="#7-ปัญหาที่ทราบของแอป" aria-label="ลิงก์ไปยังหัวข้อนี้: ปัญหาที่ทราบของแอป"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>พฤติกรรมที่ยืนยันแล้วในโค้ดปัจจุบัน ซึ่งผู้ใช้และฝ่ายสนับสนุนควรทราบ แต่ละข้อเป็นรายการที่ควรพิจารณาแก้ไข</p>
 <div class="table"><table><thead><tr><th scope="col">ปัญหา</th><th scope="col">ผลกระทบ</th></tr></thead><tbody>
@@ -183,7 +183,7 @@
 <footer class="sheet-foot"><a href="#6-การติดตามระบบและเหตุขัดข้อง" rel="prev"><span class="dir">← ก่อนหน้า</span>การติดตามระบบและเหตุขัดข้อง</a><span class="folio">7 / 9</span><a href="#8-การยอมรับการส่งมอบ" rel="next"><span class="dir">ถัดไป →</span>การยอมรับการส่งมอบ</a></footer>
 </section>
 <section class="sheet" id="ch-8" data-ch="8">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 8</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 8</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="8-การยอมรับการส่งมอบ"><span class="num">8</span><span class="ht">การยอมรับการส่งมอบ</span><a class="anchor" href="#8-การยอมรับการส่งมอบ" aria-label="ลิงก์ไปยังหัวข้อนี้: การยอมรับการส่งมอบ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ทำร่วมกัน โดยระบุผู้รับผิดชอบและหลักฐานของแต่ละข้อ</p>
 <ul>
@@ -200,7 +200,7 @@
 <footer class="sheet-foot"><a href="#7-ปัญหาที่ทราบของแอป" rel="prev"><span class="dir">← ก่อนหน้า</span>ปัญหาที่ทราบของแอป</a><span class="folio">8 / 9</span><a href="#เอกสารอ้างอิง" rel="next"><span class="dir">ถัดไป →</span>เอกสารอ้างอิง</a></footer>
 </section>
 <section class="sheet" id="ch-9" data-ch="9">
-<div class="runhead"><span>คู่มือส่งมอบ IT · 9</span><span>ปรับปรุง 2026-11-27</span></div>
+<div class="runhead"><span>คู่มือส่งมอบ IT · 9</span><span>ปรับปรุง 2026-11-30</span></div>
 <h2 id="เอกสารอ้างอิง"><span class="ht">เอกสารอ้างอิง</span><a class="anchor" href="#เอกสารอ้างอิง" aria-label="ลิงก์ไปยังหัวข้อนี้: เอกสารอ้างอิง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>เอกสาร Cloudflare (ตรวจการเปลี่ยนแปลงก่อนทุกครั้ง): <a href="https://developers.cloudflare.com/workers/wrangler/commands/workers/" rel="noopener">Workers deploy and rollback</a> · <a href="https://developers.cloudflare.com/d1/wrangler-commands/" rel="noopener">D1 migrations</a> · <a href="https://developers.cloudflare.com/d1/reference/time-travel/" rel="noopener">D1 Time Travel and backups</a> · <a href="https://developers.cloudflare.com/workers/configuration/secrets/" rel="noopener">Worker secrets</a> · <a href="https://developers.cloudflare.com/workers/observability/logs/" rel="noopener">Worker logs</a> · <a href="https://developers.cloudflare.com/workers/authorization/workers/" rel="noopener">Workers roles and permissions</a></p>
 

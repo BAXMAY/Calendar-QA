@@ -29,7 +29,7 @@
 <main id="main" class="binder" style="--tab:#1e5fa8">
 <nav class="tabs" aria-label="Guides"><div class="tabs-in"><a class="tab" style="--c:#2e7d32" href="../en/user-guide.html">User Guide</a><a class="tab on" style="--c:#1e5fa8" href="../en/developer-guide.html" aria-current="page">Developer</a><a class="tab" style="--c:#123f73" href="../en/it-handover.html">IT Handover</a></div></nav>
 <section class="sheet cover" id="top" data-ch="0">
-<div class="runhead"><span>Developer Guide</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide</span><span>Rev 2026-11-30</span></div>
 <h1>Developer Guide</h1>
 <p class="lede">How UTAC QA Calendar (QMS-CASS) is built, how to run it locally, and how to change it without breaking the link between screens, rules, API, and database. Production operation (ownership, releases, recovery, security review) is in the <a href="it-handover.html">IT Handover</a>.</p>
 <aside class="callout caution" role="note"><span class="badge">Caution</span><p><code>npm run deploy</code> and <code>npm run migrate:remote</code> change the live Worker and database. Work against local D1, and run production commands only with IT and QA data-owner approval.</p>
@@ -39,7 +39,7 @@
 <ol class="contents"><li><a href="#1-architecture"><span class="n">1</span><span class="ct"><span class="cn">Architecture</span></span></a></li><li><a href="#2-run-locally"><span class="n">2</span><span class="ct"><span class="cn">Run locally</span><span class="cs">Install · Frontend only · Worker with local D1 · Scripts</span></span></a></li><li><a href="#3-how-the-app-starts"><span class="n">3</span><span class="ct"><span class="cn">How the app starts</span></span></a></li><li><a href="#4-data-model"><span class="n">4</span><span class="ct"><span class="cn">Data model</span><span class="cs">D1 tables · Multi-day appointments</span></span></a></li><li><a href="#5-api"><span class="n">5</span><span class="ct"><span class="cn">API</span></span></a></li><li><a href="#6-business-rules"><span class="n">6</span><span class="ct"><span class="cn">Business rules</span></span></a></li><li><a href="#7-making-changes"><span class="n">7</span><span class="ct"><span class="cn">Making changes</span><span class="cs">Change a screen · Add a field to appointments · Add an API route · Change status colors or rules · Change holiday rules · Change an export · Add a site</span></span></a></li><li><a href="#8-check-your-work"><span class="n">8</span><span class="ct"><span class="cn">Check your work</span></span></a></li><li><a href="#9-migrations-and-release"><span class="n">9</span><span class="ct"><span class="cn">Migrations and release</span></span></a></li><li><a href="#10-troubleshooting"><span class="n">10</span><span class="ct"><span class="cn">Troubleshooting</span></span></a></li><li><a href="#11-security-notes"><span class="n">11</span><span class="ct"><span class="cn">Security notes</span></span></a></li><li><a href="#12-code-map"><span class="n">12</span><span class="ct"><span class="cn">Code map</span></span></a></li></ol>
 </section>
 <section class="sheet" id="ch-1" data-ch="1">
-<div class="runhead"><span>Developer Guide · 1</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 1</span><span>Rev 2026-11-30</span></div>
 <h2 id="1-architecture"><span class="num">1</span><span class="ht">Architecture</span><a class="anchor" href="#1-architecture" aria-label="Link to this section: Architecture"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>A React 19 and TypeScript single-page app, built by Vite. One Cloudflare Worker serves the built files and the <code>/api/*</code> API. Shared data lives in Cloudflare D1 (SQLite).</p>
 <figure class="diagram"><a class="shot" href="../images/architecture.svg" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/architecture.svg" alt="Architecture: browser, Worker, D1, and the local snapshot cache." width="720" height="590" loading="lazy" decoding="async"></a><figcaption><span class="fig">Fig. 1</span> System architecture</figcaption></figure>
@@ -56,7 +56,7 @@
 <footer class="sheet-foot"><span></span><span class="folio">1 / 12</span><a href="#2-run-locally" rel="next"><span class="dir">Next →</span>Run locally</a></footer>
 </section>
 <section class="sheet" id="ch-2" data-ch="2">
-<div class="runhead"><span>Developer Guide · 2</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 2</span><span>Rev 2026-11-30</span></div>
 <h2 id="2-run-locally"><span class="num">2</span><span class="ht">Run locally</span><a class="anchor" href="#2-run-locally" aria-label="Link to this section: Run locally"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="21-install"><span class="num">2.1</span><span class="ht">Install</span><a class="anchor" href="#21-install" aria-label="Link to this section: Install"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>Use <strong>Node.js 22.12 or later</strong> (Wrangler needs 22+, Vite and oxlint need 22.12+), then from the repository root:</p>
@@ -65,9 +65,10 @@
 <div class="code"><pre><code data-lang="bash">npm run dev</code></pre><button type="button" class="copy" data-copied="Copied">Copy</button></div>
 <p>Vite on <code>http://localhost:5173</code>, good for layout and component work. There is no Worker, D1 or <code>/api</code> proxy:</p>
 <ul>
-<li>Sign-in falls back to accounts stored in the browser (development builds only). Create one through <strong>Sign up</strong>.</li>
-<li>Data comes from the <code>calendar_qa_snapshot</code> in <code>localStorage</code> (the same cache production uses), so the calendar starts empty.</li>
+<li>Sign-in falls back to accounts stored in the browser (development builds only). Create one through <strong>Sign up</strong>, or open <code>http://localhost:5173/?demo=1</code> (via <code>src/demoData.ts</code>, dev builds only) to sign in as <code>Demo Admin</code> straight into <strong>Schedule</strong> with sample appointments, hosts, and history logs.</li>
+<li>Data comes from the <code>calendar_qa_snapshot</code> in <code>localStorage</code> (the same cache production uses), so the calendar starts empty unless <code>?demo=1</code> seeds sample records.</li>
 <li>Expect the &quot;Could not load the shared calendar&quot; banner on load and a save-failure banner on every change, because <code>/api/*</code> is not served.</li>
+<li>Multi-select filter dropdowns in <strong>Table</strong>, <strong>Manage → User &amp; Role</strong>, and <strong>History</strong> share <code>src/components/FilterDropdown.tsx</code> (with <code>Select All | Clear</code> and optional expandable <code>groups</code>), while <strong>Schedule</strong> keeps its own sidebar filters.</li>
 </ul>
 <h3 id="23-worker-with-local-d1"><span class="num">2.3</span><span class="ht">Worker with local D1</span><a class="anchor" href="#23-worker-with-local-d1" aria-label="Link to this section: Worker with local D1"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -102,7 +103,7 @@
 <footer class="sheet-foot"><a href="#1-architecture" rel="prev"><span class="dir">← Previous</span>Architecture</a><span class="folio">2 / 12</span><a href="#3-how-the-app-starts" rel="next"><span class="dir">Next →</span>How the app starts</a></footer>
 </section>
 <section class="sheet" id="ch-3" data-ch="3">
-<div class="runhead"><span>Developer Guide · 3</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 3</span><span>Rev 2026-11-30</span></div>
 <h2 id="3-how-the-app-starts"><span class="num">3</span><span class="ht">How the app starts</span><a class="anchor" href="#3-how-the-app-starts" aria-label="Link to this section: How the app starts"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li><code>src/main.tsx</code> mounts <code>&lt;App /&gt;</code>; <code>src/App.tsx</code> calls <code>useScheduler()</code> and shows Login or the app.</li>
@@ -116,7 +117,7 @@
 <footer class="sheet-foot"><a href="#2-run-locally" rel="prev"><span class="dir">← Previous</span>Run locally</a><span class="folio">3 / 12</span><a href="#4-data-model" rel="next"><span class="dir">Next →</span>Data model</a></footer>
 </section>
 <section class="sheet" id="ch-4" data-ch="4">
-<div class="runhead"><span>Developer Guide · 4</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 4</span><span>Rev 2026-11-30</span></div>
 <h2 id="4-data-model"><span class="num">4</span><span class="ht">Data model</span><a class="anchor" href="#4-data-model" aria-label="Link to this section: Data model"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="41-d1-tables"><span class="num">4.1</span><span class="ht">D1 tables</span><a class="anchor" href="#41-d1-tables" aria-label="Link to this section: D1 tables"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <div class="table"><table><thead><tr><th scope="col">Table</th><th scope="col">Key</th><th scope="col">Holds</th></tr></thead><tbody>
@@ -140,7 +141,7 @@
 <footer class="sheet-foot"><a href="#3-how-the-app-starts" rel="prev"><span class="dir">← Previous</span>How the app starts</a><span class="folio">4 / 12</span><a href="#5-api" rel="next"><span class="dir">Next →</span>API</a></footer>
 </section>
 <section class="sheet" id="ch-5" data-ch="5">
-<div class="runhead"><span>Developer Guide · 5</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 5</span><span>Rev 2026-11-30</span></div>
 <h2 id="5-api"><span class="num">5</span><span class="ht">API</span><a class="anchor" href="#5-api" aria-label="Link to this section: API"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>All routes are same-origin under <code>/api/</code>. The Worker answers a cross-origin request (Origin or <code>Sec-Fetch-Site</code> check) with 403 &quot;Cross-origin request denied.&quot; Every route needs a valid session except <code>auth/session</code> (returns its own 401), <code>auth/logout</code>, <code>auth/login</code>, <code>auth/register</code> and <code>auth/reset-password</code>. The aliases <code>auth/signin</code>, <code>auth/signup</code> and <code>auth/reset</code> behave the same.</p>
 <div class="table"><table><thead><tr><th scope="col">Route</th><th scope="col">Methods</th><th scope="col">Purpose</th></tr></thead><tbody>
@@ -166,7 +167,7 @@
 <footer class="sheet-foot"><a href="#4-data-model" rel="prev"><span class="dir">← Previous</span>Data model</a><span class="folio">5 / 12</span><a href="#6-business-rules" rel="next"><span class="dir">Next →</span>Business rules</a></footer>
 </section>
 <section class="sheet" id="ch-6" data-ch="6">
-<div class="runhead"><span>Developer Guide · 6</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 6</span><span>Rev 2026-11-30</span></div>
 <h2 id="6-business-rules"><span class="num">6</span><span class="ht">Business rules</span><a class="anchor" href="#6-business-rules" aria-label="Link to this section: Business rules"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Each rule has one home in code. Change it there, not in a component.</p>
 <div class="table"><table><thead><tr><th scope="col">Rule</th><th scope="col">Where</th></tr></thead><tbody>
@@ -185,7 +186,7 @@
 <footer class="sheet-foot"><a href="#5-api" rel="prev"><span class="dir">← Previous</span>API</a><span class="folio">6 / 12</span><a href="#7-making-changes" rel="next"><span class="dir">Next →</span>Making changes</a></footer>
 </section>
 <section class="sheet" id="ch-7" data-ch="7">
-<div class="runhead"><span>Developer Guide · 7</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 7</span><span>Rev 2026-11-30</span></div>
 <h2 id="7-making-changes"><span class="num">7</span><span class="ht">Making changes</span><a class="anchor" href="#7-making-changes" aria-label="Link to this section: Making changes"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="71-change-a-screen"><span class="num">7.1</span><span class="ht">Change a screen</span><a class="anchor" href="#71-change-a-screen" aria-label="Link to this section: Change a screen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -240,7 +241,7 @@
 <footer class="sheet-foot"><a href="#6-business-rules" rel="prev"><span class="dir">← Previous</span>Business rules</a><span class="folio">7 / 12</span><a href="#8-check-your-work" rel="next"><span class="dir">Next →</span>Check your work</a></footer>
 </section>
 <section class="sheet" id="ch-8" data-ch="8">
-<div class="runhead"><span>Developer Guide · 8</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 8</span><span>Rev 2026-11-30</span></div>
 <h2 id="8-check-your-work"><span class="num">8</span><span class="ht">Check your work</span><a class="anchor" href="#8-check-your-work" aria-label="Link to this section: Check your work"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Before review:</p>
 <div class="code"><pre><code data-lang="bash">npm test          # audit type and audit result regression tests
@@ -259,7 +260,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="Copied
 <footer class="sheet-foot"><a href="#7-making-changes" rel="prev"><span class="dir">← Previous</span>Making changes</a><span class="folio">8 / 12</span><a href="#9-migrations-and-release" rel="next"><span class="dir">Next →</span>Migrations and release</a></footer>
 </section>
 <section class="sheet" id="ch-9" data-ch="9">
-<div class="runhead"><span>Developer Guide · 9</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 9</span><span>Rev 2026-11-30</span></div>
 <h2 id="9-migrations-and-release"><span class="num">9</span><span class="ht">Migrations and release</span><a class="anchor" href="#9-migrations-and-release" aria-label="Link to this section: Migrations and release"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li>Number the migration after the latest committed one and name it clearly.</li>
@@ -275,7 +276,7 @@ It must also work with the Worker that is <strong>currently live</strong>: <code
 <footer class="sheet-foot"><a href="#8-check-your-work" rel="prev"><span class="dir">← Previous</span>Check your work</a><span class="folio">9 / 12</span><a href="#10-troubleshooting" rel="next"><span class="dir">Next →</span>Troubleshooting</a></footer>
 </section>
 <section class="sheet" id="ch-10" data-ch="10">
-<div class="runhead"><span>Developer Guide · 10</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 10</span><span>Rev 2026-11-30</span></div>
 <h2 id="10-troubleshooting"><span class="num">10</span><span class="ht">Troubleshooting</span><a class="anchor" href="#10-troubleshooting" aria-label="Link to this section: Troubleshooting"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <div class="table"><table><thead><tr><th scope="col">Symptom</th><th scope="col">Check</th></tr></thead><tbody>
 <tr><td>App opens but shows no or odd data</td><td>Vite only (<code>npm run dev</code>) or Worker (<code>npm run dev:worker</code>)? Vite does not serve <code>/api</code>, so it always shows the load and save banners.</td></tr>
@@ -293,7 +294,7 @@ It must also work with the Worker that is <strong>currently live</strong>: <code
 <footer class="sheet-foot"><a href="#9-migrations-and-release" rel="prev"><span class="dir">← Previous</span>Migrations and release</a><span class="folio">10 / 12</span><a href="#11-security-notes" rel="next"><span class="dir">Next →</span>Security notes</a></footer>
 </section>
 <section class="sheet" id="ch-11" data-ch="11">
-<div class="runhead"><span>Developer Guide · 11</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 11</span><span>Rev 2026-11-30</span></div>
 <h2 id="11-security-notes"><span class="num">11</span><span class="ht">Security notes</span><a class="anchor" href="#11-security-notes" aria-label="Link to this section: Security notes"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Read the <a href="it-handover.html#4-security-findings">security findings</a> before widening access. In short:</p>
 <ul>
@@ -308,7 +309,7 @@ It must also work with the Worker that is <strong>currently live</strong>: <code
 <footer class="sheet-foot"><a href="#10-troubleshooting" rel="prev"><span class="dir">← Previous</span>Troubleshooting</a><span class="folio">11 / 12</span><a href="#12-code-map" rel="next"><span class="dir">Next →</span>Code map</a></footer>
 </section>
 <section class="sheet" id="ch-12" data-ch="12">
-<div class="runhead"><span>Developer Guide · 12</span><span>Rev 2026-11-27</span></div>
+<div class="runhead"><span>Developer Guide · 12</span><span>Rev 2026-11-30</span></div>
 <h2 id="12-code-map"><span class="num">12</span><span class="ht">Code map</span><a class="anchor" href="#12-code-map" aria-label="Link to this section: Code map"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <div class="table"><table><thead><tr><th scope="col">To understand or change</th><th scope="col">Start with</th></tr></thead><tbody>
 <tr><td>App shell and navigation</td><td><code>src/App.tsx</code>, <code>src/components/Header.tsx</code></td></tr>

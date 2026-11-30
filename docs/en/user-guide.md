@@ -26,7 +26,7 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
 ### 1.3 Find your way around
 
-The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable records), **Summary** (yearly totals), **Manage** (QMS Hosts & Users, options, holidays — visible only to **Admin** accounts), and **History** (change log). On the right side of the header, use the **Sun / Moon theme swap** button to switch between Light and Dark mode, and open the menu under your name for **Your profile** and **Sign out**. On a phone (any window narrower than 860px) the pages sit in a bar at the bottom of the screen, and **Table** and **History** show each entry as a card; the filters in **Table** open with **Filters**. On a phone, the bar under **Week / Month / Year** shows the week, month or year you are viewing, with **Today** and arrows to move. In **Week** view, tap a day in the strip of weekdays. In **Month** view, each day shows one dot per appointment in its status color; tap a day to list its appointments under the calendar.
+The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable records), **Summary** (yearly totals), **Manage** (QMS Hosts & Users, options, holidays — visible only to **Admin** accounts), and **History** (change log). On the right side of the header, use the **Documentation (book)** button to open the user guide (`/docs/index.html`), the **Sun / Moon theme swap** button to switch between Light and Dark mode, and open the menu under your name for **Your profile** and **Sign out**. On a phone (any window narrower than 860px) the pages sit in a bar at the bottom of the screen, and **Table** and **History** show each entry as a card; the filters in **Table** open with **Filters**. On a phone, the bar under **Week / Month / Year** shows the week, month or year you are viewing, with **Today** and arrows to move. In **Week** view, tap a day in the strip of weekdays. In **Month** view, each day shows one dot per appointment in its status color; tap a day to list its appointments under the calendar.
 
 ![The app header: page tabs on the left, account menu on the right.](../images/app-header.png "App header and account menu (demonstration data)")
 
@@ -153,13 +153,12 @@ You can save before every field is filled, but **Create appointment** stays disa
 
 ### 5.1 QMS Hosts & Users
 
-1. Open **Manage → QMS Host & Users** (accessible only to **Admin** accounts; **User** accounts do not see the **Manage** tab).
+1. Open **Manage → User & Role** (accessible only to **Admin** accounts; **User** accounts do not see the **Manage** tab).
 2. The summary cards at the top group QMS Hosts by **Department** (`QA` / `Non-QA`) and **User Account** (`Has User` / `No User`), alongside **Workspace Accounts (Users)** grouped by **Role** (`Admin` / `User`).
-3. Filter QMS Hosts by **Site**, **Standard**, **Department**, or **User** status (`User: All` / `Has User` / `No User`) to find the right person.
-4. Select **+ New QMS Host** to add someone, or click a row to edit **Name**, **Site**, **Standard** (Internal Audit / Customer Audit) and **Department** (QA / Non-QA). Save with **Create QMS Host** or **Save Changes**. Renaming a host also renames them on their existing appointments.
-5. Each QMS Host row shows whether they have a linked login account (`Has User · <User ID> (Admin/User)`) or `No User`. Click **+ Create User** on any `No User` row—or **+ New User** in the **Users & Roles** header—to open the **Create new user** dialog. New accounts are always created with the `user` role.
-6. In **Users & Roles**, an Admin can click **Grant Admin** to promote a `user` to `admin`, or **Delete** to remove a `user`. Existing `admin` accounts are protected and cannot be created directly or deleted by other admins.
-7. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
+3. Filter entries with the **All Sites**, **All Departments**, and **All Roles** multi-select dropdowns (each with **Select All | Clear**).
+4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, and **Role**. Renaming a host also renames them on their existing appointments.
+5. On any QMS Host row that does not yet have a login account, a minimalist **`+`** button appears beside the edit and delete buttons. Clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
+6. Clicking the delete (`✕`) button shows inline **Confirm** / **Cancel** buttons. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 
 You can drag rows, but the new order is not saved: it resets on reload and others do not see it.
 
@@ -206,7 +205,7 @@ Open **Summary** for the year's totals: audits, customer visits by site and mont
 
 ### 6.3 History
 
-Open **History** to see what everyone changed: appointments, results, options, and holiday rules. The server records who made each change and when, so the name shown is the account that was signed in. Filter by text, **Action**, **Entity**, and date range; times are shown in your local time. History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list in Manage are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
+Open **History** to see what everyone changed: appointments, results, options, and holiday rules. The server records who made each change and when, so the name shown is the account that was signed in. Filter by text, **All Actions**, **All Entities** (grouped into expandable categories: **Schedule**, **Table**, **Summary**, and **Manage**, with **Select All | Clear**), and date range; times are shown in your local time. History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list in Manage are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
 
 > [!NOTE]
 > An entry marked **This browser only** is stored only on this computer: it was recorded before History moved to the server, or it could not be saved there (a warning appears when that happens). Colleagues do not see it, and clearing browser data erases it.

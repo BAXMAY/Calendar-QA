@@ -39,9 +39,10 @@ npm run dev
 
 Vite on `http://localhost:5173`, good for layout and component work. There is no Worker, D1 or `/api` proxy:
 
-- Sign-in falls back to accounts stored in the browser (development builds only). Create one through **Sign up**.
-- Data comes from the `calendar_qa_snapshot` in `localStorage` (the same cache production uses), so the calendar starts empty.
+- Sign-in falls back to accounts stored in the browser (development builds only). Create one through **Sign up**, or open `http://localhost:5173/?demo=1` (via `src/demoData.ts`, dev builds only) to sign in as `Demo Admin` straight into **Schedule** with sample appointments, hosts, and history logs.
+- Data comes from the `calendar_qa_snapshot` in `localStorage` (the same cache production uses), so the calendar starts empty unless `?demo=1` seeds sample records.
 - Expect the "Could not load the shared calendar" banner on load and a save-failure banner on every change, because `/api/*` is not served.
+- Multi-select filter dropdowns in **Table**, **Manage → User & Role**, and **History** share `src/components/FilterDropdown.tsx` (with `Select All | Clear` and optional expandable `groups`), while **Schedule** keeps its own sidebar filters.
 
 ### 2.3 Worker with local D1
 
