@@ -778,8 +778,13 @@ export function useScheduler() {
     return out;
   };
 
+  const uniqueActivityId = () =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `act_${crypto.randomUUID()}`
+      : `act_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
   const log = (who: string, text: string, color: string) => {
-    api.logActivity({ id: 'act' + ids.current.id++, who, text, ago: 'just now', color }).catch(reportSaveFailure);
+    api.logActivity({ id: uniqueActivityId(), who, text, ago: 'just now', color }).catch(reportSaveFailure);
     setState((s) => ({
       activity: [{ who, text, ago: 'just now', color }].concat(s.activity).slice(0, 9),
     }));

@@ -172,6 +172,12 @@ function parseLockedSites(raw: any): string[] {
   return [];
 }
 
+function makeUniqueActivityId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? `act_${crypto.randomUUID()}`
+    : `act_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 async function insertActivityLog(
   DB: D1Database,
   entry: {
@@ -187,7 +193,7 @@ async function insertActivityLog(
     timestamp?: string;
   }
 ) {
-  const actId = entry.id || ('act_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+  const actId = entry.id || makeUniqueActivityId();
   const ts = entry.timestamp || new Date().toISOString();
   const who = entry.who || 'Unknown user';
   const text = entry.text || '';
@@ -1056,9 +1062,16 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     // --- activity ---
     if (method === 'POST' && path === 'activity') {
       const { id, who, text, ago, color } = body || {};
-      await DB.prepare('INSERT INTO activity (id, who, text, ago, color) VALUES (?, ?, ?, ?, ?)')
-        .bind(id, who || '', text || '', ago || '', color || '#0f9d8c').run();
-      return json({ id }, 201);
+      let actId = typeof id === 'string' && id.trim() ? id.trim() : makeUniqueActivityId();
+      try {
+        await DB.prepare('INSERT INTO activity (id, who, text, ago, color) VALUES (?, ?, ?, ?, ?)')
+          .bind(actId, who || '', text || '', ago || '', color || '#0f9d8c').run();
+      } catch {
+        actId = makeUniqueActivityId();
+        await DB.prepare('INSERT OR IGNORE INTO activity (id, who, text, ago, color) VALUES (?, ?, ?, ?, ?)')
+          .bind(actId, who || '', text || '', ago || '', color || '#0f9d8c').run();
+      }
+      return json({ id: actId }, 201);
     }
 
     // --- options ---
