@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { isDemoDevMode } from './demoData';
 import type {
   ActionType,
   ActivityLog,
@@ -425,6 +426,7 @@ export function useScheduler() {
   }, []);
 
   useEffect(() => {
+    if (isDemoDevMode()) return;
     authClient.getSession()
       .then((session) => {
         if (!session?.user) {
@@ -2872,7 +2874,10 @@ export function useScheduler() {
 
   // ---- admin ----
   const toggleUserMenu = () => setState((s) => ({ userMenuOpen: !s.userMenuOpen }));
-  const setAdminTab = (t: State['adminTab']) => setState({ adminTab: t });
+  const setAdminTab = (t: State['adminTab']) => {
+    if (!isAdminRole) return;
+    setState({ adminTab: t });
+  };
 
   // ---- holidays & restrictions ----
   const saveHolidayRule = async (
@@ -2881,6 +2886,7 @@ export function useScheduler() {
     note?: string,
     options?: { skipLog?: boolean; customDesc?: string; actionType?: ActionType; lockedSites?: string[] }
   ) => {
+    if (!isAdminRole) return;
     const cleanDate = date.trim();
     if (!cleanDate) return;
     const cleanNote = (note || '').trim();
@@ -2937,6 +2943,7 @@ export function useScheduler() {
   };
 
   const deleteHolidayRule = async (date: string, options?: { skipLog?: boolean }) => {
+    if (!isAdminRole) return;
     const cleanDate = date.trim();
     if (!cleanDate) return;
 
@@ -3017,6 +3024,7 @@ export function useScheduler() {
   };
 
   const updatePublicHoliday = async (oldDate: string, newDate: string, newName: string) => {
+    if (!isAdminRole) return;
     const cleanOld = oldDate.trim();
     const cleanNew = newDate.trim();
     const cleanName = newName.trim();
@@ -3042,6 +3050,7 @@ export function useScheduler() {
   };
 
   const resetYearPublicHolidays = async (year: number) => {
+    if (!isAdminRole) return;
     const prefix = `${year}-`;
     const datesToDelete: string[] = [];
     for (const [d, item] of Object.entries(S.customHolidays || {})) {
@@ -3080,6 +3089,7 @@ export function useScheduler() {
     note?: string,
     options?: { lockedSites?: string[] }
   ) => {
+    if (!isAdminRole) return;
     if (!dates || dates.length === 0) return;
     const cleanNote = (note || '').trim();
     const lockedSites = options?.lockedSites;
@@ -3131,6 +3141,7 @@ export function useScheduler() {
   };
 
   const deleteHolidayRangeRules = async (dates: string[]) => {
+    if (!isAdminRole) return;
     if (!dates || dates.length === 0) return;
     const sortedDates = [...dates].sort();
     const rangeStr = sortedDates.length > 1
@@ -3289,7 +3300,8 @@ export function useScheduler() {
       log('You', `added ${newName.split(' ')[0]}`, '#2756d6');
     }
   };
-  const createEngineerQuick = (input: { name: string; site: string; department: Department | '' }): Engineer => {
+  const createEngineerQuick = (input: { name: string; site: string; department: Department | '' }): Engineer | null => {
+    if (!isAdminRole) return null;
     const newName = input.name.trim();
     const dept: Department | '' = input.department === 'Non-QA' ? 'Non-QA' : input.department === 'QA' ? 'QA' : '';
     const site = input.site || (S.siteCodeOptions[0] ? normalizeSite(S.siteCodeOptions[0]) : 'UTL1');
@@ -3312,7 +3324,65 @@ export function useScheduler() {
     log('You', `added ${newName.split(' ')[0]}`, '#2756d6');
     return newEng;
   };
+  const updateEngineerQuick = (id: string, input: { name: string; site: string; department: Department | '' }) => {
+    if (!isAdminRole) return;
+    const newName = input.name.trim();
+    if (!newName) return;
+    const existing = S.engineers.find((e) => e.id === id);
+    if (!existing) return;
+    const dept: Department | '' = input.department === 'Non-QA' ? 'Non-QA' : input.department === 'QA' ? 'QA' : '';
+    const site = input.site || existing.site || 'UTL1';
+    const oldName = existing.name || '';
+    const oldDept = existing.department || '';
+    const isNameChanged = oldName && oldName !== newName;
+    const isDeptChanged = oldDept !== dept;
+    const updatedEng: Engineer = {
+      ...existing,
+      name: newName,
+      site,
+      department: dept,
+    };
+    api.updateEngineer(id, updatedEng).catch(reportSaveFailure);
+    if (isNameChanged) {
+      api.saveOption('auditor', newName).catch(reportSaveFailure);
+      api.deleteOption('auditor', oldName).catch(reportSaveFailure);
+    }
+    setState((s) => {
+      const nextAssignments = (isNameChanged || isDeptChanged)
+        ? s.assignments.map((a) => {
+            const matchesHost = a.eng === id || a.auditor1 === oldName || a.auditor2 === oldName || a.auditor1 === newName || a.auditor2 === newName;
+            if (!matchesHost) return a;
+            const patch: Partial<Assignment> = {};
+            if (isNameChanged) {
+              if (a.auditor1 === oldName) patch.auditor1 = newName;
+              if (a.auditor2 === oldName) patch.auditor2 = newName;
+            }
+            if (isDeptChanged) {
+              patch.department = dept || undefined;
+            }
+            api.updateAssignment(a.id, {
+              ...(patch.auditor1 !== undefined ? { auditor1: patch.auditor1 } : {}),
+              ...(patch.auditor2 !== undefined ? { auditor2: patch.auditor2 } : {}),
+              ...(isDeptChanged ? { department: dept || '' } : {}),
+            }).catch(reportSaveFailure);
+            return { ...a, ...patch };
+          })
+        : s.assignments;
+
+      let nextAuditorOptions = s.auditorOptions || [];
+      if (!nextAuditorOptions.includes(newName)) nextAuditorOptions = [...nextAuditorOptions, newName];
+      if (isNameChanged) nextAuditorOptions = nextAuditorOptions.filter((a) => a !== oldName);
+
+      return {
+        engineers: s.engineers.map((e) => (e.id === id ? updatedEng : e)),
+        assignments: nextAssignments,
+        auditorOptions: nextAuditorOptions,
+      };
+    });
+    log('You', `updated QMS host ${newName.split(' ')[0]}`, '#2756d6');
+  };
   const removeEngineer = (id: string) => {
+    if (!isAdminRole) return;
     const eng = S.engineers.find((e) => e.id === id);
     if (!eng) return;
     const engLower = eng.name.trim().toLowerCase();
@@ -3379,6 +3449,7 @@ export function useScheduler() {
   };
 
   const addOption = (field: OptionListField, value: string, meta = '') => {
+    if (!isAdminRole) return;
     const v = value.replace(/^\$+/, '').trim();
     if (!v) return;
     const category = fieldToCategory[field];
@@ -3402,6 +3473,7 @@ export function useScheduler() {
   };
 
   const reorderOptions = (field: OptionListField, list: string[]) => {
+    if (!isAdminRole) return;
     logActivity('REORDER', entityTypeMap[field] || 'OTHER', `Reordered ${entityNameMap[field] || 'option'} tags`);
     if (field === 'siteCodeOptions') {
       setConfiguredSiteOrder(list);
@@ -3414,10 +3486,12 @@ export function useScheduler() {
   };
 
   const reorderEngineers = (list: any[]) => {
+    if (!isAdminRole) return;
     setState({ engineers: list });
   };
 
   const removeOption = (field: OptionListField, value: string, force = false) => {
+    if (!isAdminRole) return;
     const v = value.trim();
     if (!v) return;
 
@@ -3517,6 +3591,7 @@ export function useScheduler() {
     });
   };
   const setSiteColor = (site: string, color: string) => {
+    if (!isAdminRole) return;
     const norm = normalizeSite(site);
     api.saveOption('site_code', norm, color).catch(reportSaveFailure);
     setState((s) => ({ siteColors: { ...s.siteColors, [site]: color, [norm]: color } }));
@@ -5344,6 +5419,7 @@ export function useScheduler() {
     clearAdminFilters, clearAdminFilterSite, clearAdminFilterDept,
     addEngineer: openEngForm,
     createEngineerQuick,
+    updateEngineerQuick,
     summaryPeriods, summaryRows, summaryCells, utlRows, utlCells, summaryYear: S.summaryYear,
     setSummaryYear: (y: number) => setState({ summaryYear: y }),
     purposeOptions: computedPurposeOptions,

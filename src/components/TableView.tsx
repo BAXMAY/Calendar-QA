@@ -5,6 +5,7 @@ import type { Assignment } from '../types';
 import { isInternalAssignment, calculateAuditStats, formatAreaString, normalizeSite, normalizeSites, getSiteOrderIndex, getSeriesSiblings } from '../types';
 import { getActiveDropdownOptions, MASTER_PLANT_SITES } from '../utils/auditOptionsHelper';
 import { css, HButton } from '../ui';
+import { FilterDropdown } from './FilterDropdown';
 
 interface TableRowData {
   id: string;
@@ -35,169 +36,6 @@ function getSiteStripBackground(site: string, siteColors: Record<string, string>
     return `${color} ${start}%, ${color} ${end}%`;
   }).join(', ');
   return `linear-gradient(180deg, ${stops})`;
-}
-
-function TableMultiSelectFilter({
-  label,
-  allLabel,
-  options,
-  selected,
-  onChange,
-}: {
-  label: string;
-  allLabel: string;
-  options: string[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const active = selected.length > 0;
-
-  let displayLabel = allLabel;
-  if (selected.length === 1) {
-    displayLabel = selected[0];
-  } else if (selected.length > 1) {
-    displayLabel = `${label} (${selected.length})`;
-  }
-
-  const handleToggle = (opt: string) => {
-    if (selected.includes(opt)) {
-      onChange(selected.filter((x) => x !== opt));
-    } else {
-      onChange([...selected, opt]);
-    }
-  };
-
-  const handleSelectAll = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange([...options]);
-  };
-
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange([]);
-  };
-
-  return (
-    <div style={css('position:relative')}>
-      <button
-        type="button"
-        className="tap"
-        onClick={() => setOpen(!open)}
-        style={css(
-          'display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid ' +
-            (active ? '#2756d6' : '#dde0d9') +
-            ';background:' +
-            (active ? '#eef2fd' : '#fff') +
-            ';font-size:12px;font-weight:' +
-            (active ? '600' : '500') +
-            ';color:' +
-            (active ? '#2756d6' : '#23282a') +
-            ";cursor:pointer;font-family:'Archivo',sans-serif;transition:all .12s ease;white-space:nowrap"
-        )}
-      >
-        <span
-          title={displayLabel}
-          style={css('max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}
-        >
-          {displayLabel}
-        </span>
-        {active && (
-          <span
-            role="button"
-            onClick={handleClear}
-            title="Clear filter"
-            style={css(
-              'display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#2756d6;color:#fff;font-size:10px;line-height:1;margin-left:2px;cursor:pointer'
-            )}
-          >
-            ×
-          </span>
-        )}
-        <span style={css('font-size:9px;color:' + (active ? '#2756d6' : '#8a9088'))}>▾</span>
-      </button>
-
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} style={css('position:fixed;inset:0;z-index:99')} />
-          <div
-            style={css(
-              'position:absolute;top:100%;left:0;z-index:100;margin-top:4px;background:#fff;border:1px solid #dde0d9;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:180px;max-width:280px;overflow:hidden'
-            )}
-          >
-            {/* Quick Actions Header: Select All | Clear */}
-            <div
-              style={css(
-                'display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#f8f9f7;border-bottom:1px solid #edf0ea;font-size:11px'
-              )}
-            >
-              <button
-                type="button"
-                onClick={handleSelectAll}
-                style={css(
-                  "background:none;border:none;color:#2756d6;font-size:11px;font-weight:600;cursor:pointer;padding:2px 4px;font-family:'Archivo',sans-serif"
-                )}
-              >
-                Select All
-              </button>
-              <span style={css('color:#d4d8d1')}>|</span>
-              <button
-                type="button"
-                onClick={handleClear}
-                style={css(
-                  "background:none;border:none;color:#7a807a;font-size:11px;font-weight:600;cursor:pointer;padding:2px 4px;font-family:'Archivo',sans-serif"
-                )}
-              >
-                Clear
-              </button>
-            </div>
-
-            {/* Options list */}
-            <div style={css('max-height:220px;overflow-y:auto;padding:4px')}>
-              {options.length === 0 ? (
-                <div style={css('padding:10px;text-align:center;color:#8a9088;font-size:11.5px;font-style:italic')}>
-                  No options
-                </div>
-              ) : (
-                options.map((opt) => {
-                  const isChecked = selected.includes(opt);
-                  return (
-                    <div
-                      key={opt}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleToggle(opt)}
-                      style={css(
-                        "display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:11.5px;font-family:'Archivo',sans-serif;color:#23282a;user-select:none;transition:background .1s ease;" +
-                          (isChecked ? 'background:#eef2fd;font-weight:600;' : 'background:#fff;font-weight:400;')
-                      )}
-                    >
-                      <span
-                        style={css(
-                          'width:14px;height:14px;border-radius:3px;border:1px solid ' +
-                            (isChecked ? '#2756d6' : '#cdd2c9') +
-                            ';background:' +
-                            (isChecked ? '#2756d6' : '#fff') +
-                            ';display:flex;align-items:center;justify-content:center;font-size:9.5px;color:#fff;flex-shrink:0'
-                        )}
-                      >
-                        {isChecked ? '✓' : ''}
-                      </span>
-                      <span
-                        title={opt}
-                        style={css('white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px')}
-                      >
-                        {opt}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 export function TableView({ vm }: { vm: VM }) {
@@ -700,7 +538,7 @@ export function TableView({ vm }: { vm: VM }) {
           </div>
 
           {/* Site Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="Sites"
             allLabel="All Sites"
             options={vm.siteCodeOptions && vm.siteCodeOptions.length > 0 ? vm.siteCodeOptions : Array.from(MASTER_PLANT_SITES)}
@@ -709,7 +547,7 @@ export function TableView({ vm }: { vm: VM }) {
           />
 
           {/* Standard Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="Standards"
             allLabel="All Standards"
             options={filterOptions.standards}
@@ -718,7 +556,7 @@ export function TableView({ vm }: { vm: VM }) {
           />
 
           {/* Audit Category Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="Categories"
             allLabel="All Audit Categories"
             options={filterOptions.auditCategories}
@@ -727,7 +565,7 @@ export function TableView({ vm }: { vm: VM }) {
           />
 
           {/* Target Package Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="Packages"
             allLabel="All Target Packages"
             options={filterOptions.targetPackages}
@@ -736,7 +574,7 @@ export function TableView({ vm }: { vm: VM }) {
           />
 
           {/* Customer Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="Customers"
             allLabel="All Customers"
             options={filterOptions.customers}
@@ -745,7 +583,7 @@ export function TableView({ vm }: { vm: VM }) {
           />
 
           {/* QMS Host Filter Multi-Select */}
-          <TableMultiSelectFilter
+          <FilterDropdown
             label="QMS Hosts"
             allLabel="All QMS Hosts"
             options={filterOptions.auditors}

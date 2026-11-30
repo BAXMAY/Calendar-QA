@@ -10,7 +10,6 @@ import { css } from '../ui';
 import { AvailabilityDatePicker } from './AvailabilityDatePicker';
 
 const fld = css("display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box;cursor:pointer");
-const lbl = css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;color:#8a9088;letter-spacing:.5px;margin-bottom:6px;display:block;line-height:1;text-transform:uppercase");
 const inp = css("border:1px solid #dde0d9;border-radius:8px;padding:8px 14px;min-height:42px;height:42px;font-size:12.5px;font-family:'Archivo',sans-serif;color:#23282a;outline:none;background:#fff;width:100%;min-width:0;box-sizing:border-box;cursor:pointer");
 
 
@@ -2789,8 +2788,8 @@ export function AppointmentFormFields({
         <div style={css('padding:14px;border:1px solid #e8ebe4;border-radius:10px;background:#fafbf9')}>
           <div className="appointment-modal-fields" style={css('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:14px;width:100%;box-sizing:border-box')}>
             {/* ROW 1: STANDARD | SITE */}
-            <div style={fld}>
-              <label htmlFor={id('department1')} style={lbl}>STANDARD <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('department1')}>STANDARD <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiStandardSelect
                 id={id('department1')}
                 tabIndex={1}
@@ -2812,10 +2811,10 @@ export function AppointmentFormFields({
                 onRemoveOption={removeCustomerDepartmentOption || removeGenericOption}
                 hasError={errCustDept}
               />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('site1')} style={lbl}>SITE <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('site1')}>SITE <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiSiteSelect
                 id={id('site1')}
                 tabIndex={2}
@@ -2824,11 +2823,11 @@ export function AppointmentFormFields({
                 siteOptions={customerSiteOptions}
                 hasError={errCustSite}
               />
-            </div>
+            </fieldset>
 
             {/* ROW 2: CUSTOMER | END CUSTOMER */}
-            <div style={fld}>
-              <label htmlFor={id('customer')} style={lbl}>CUSTOMER <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('customer')}>CUSTOMER <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <AutocompleteInput
                 id={id('customer')}
                 tabIndex={3}
@@ -2844,10 +2843,10 @@ export function AppointmentFormFields({
                 onRemoveOption={removeCustomerOption}
                 hasError={errCust}
               />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('endCustomer')} style={lbl}>END CUSTOMER <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('endCustomer')}>END CUSTOMER <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <AutocompleteInput
                 id={id('endCustomer')}
                 tabIndex={4}
@@ -2863,11 +2862,11 @@ export function AppointmentFormFields({
                 onRemoveOption={removeEndCustomerOption || removeGenericOption}
                 hasError={errEndCust}
               />
-            </div>
+            </fieldset>
 
             {/* ROW 3: PURPOSE | TARGET PACKAGE */}
-            <div style={fld}>
-              <label htmlFor={id('purpose')} style={lbl}>PURPOSE <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('purpose')}>PURPOSE <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiAreaSelect
                 id={id('purpose')}
                 tabIndex={5}
@@ -2885,10 +2884,10 @@ export function AppointmentFormFields({
                 onRemoveOption={removePurposeOption}
                 hasError={errPurpose}
               />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('targetPackage')} style={lbl}>TARGET PACKAGE <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('targetPackage')}>TARGET PACKAGE <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiSelectCombobox
                 id={id('targetPackage')}
                 tabIndex={6}
@@ -2906,11 +2905,11 @@ export function AppointmentFormFields({
                 onRemoveOption={removeTargetPackageOption || removeGenericOption}
                 hasError={errTargetPkg}
               />
-            </div>
+            </fieldset>
 
             {/* ROW 4: CUSTOMER NAME | QMS HOST */}
-            <div style={fld}>
-              <label htmlFor={id('customerNames')} style={lbl}>CUSTOMER NAME <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('customerNames')}>CUSTOMER NAME <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiSelectCombobox
                 id={id('customerNames')}
                 tabIndex={7}
@@ -2928,10 +2927,10 @@ export function AppointmentFormFields({
                 onRemoveOption={removeCustomerNameOption || removeGenericOption}
                 hasError={errCustNames}
               />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('auditor1')} style={lbl}>QMS HOST <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('auditor1')}>QMS HOST <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiAuditorSelect
                 id={id('auditor1')}
                 tabIndex={8}
@@ -2946,18 +2945,18 @@ export function AppointmentFormFields({
                 onRemoveOption={removeAuditorOption}
                 hasError={errCustHost}
               />
-            </div>
+            </fieldset>
 
             {/* ROW 5: FROM | TO */}
-            <div style={fld}>
-              <label htmlFor={id('dateFrom')} style={lbl}>FROM <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('dateFrom')}>FROM <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <DateInputField id={id('dateFrom')} tabIndex={9} value={v.dateFrom} onChange={(dateFrom) => onChange({ dateFrom })} style={inp} disabled={isDateLocked} hasError={errCustFrom} />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('dateTo')} style={lbl}>TO <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('dateTo')}>TO <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <DateInputField id={id('dateTo')} tabIndex={10} value={v.dateTo} onChange={(dateTo) => onChange({ dateTo })} style={inp} disabled={isDateLocked} hasError={errCustTo} />
-            </div>
+            </fieldset>
 
             <div style={{ gridColumn: '1 / -1' }}>
               {isDateLocked ? (
@@ -2987,8 +2986,8 @@ export function AppointmentFormFields({
         <div style={css('padding:14px;border:1px solid #e8ebe4;border-radius:10px;background:#fafbf9')}>
           <div className="appointment-modal-fields" style={css('display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:14px;width:100%;box-sizing:border-box')}>
             {/* 1. STANDARD */}
-            <div style={fld}>
-              <label htmlFor={id('department2')} style={lbl}>STANDARD <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('department2')}>STANDARD <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiStandardSelect
                 id={id('department2')}
                 tabIndex={1}
@@ -3010,11 +3009,11 @@ export function AppointmentFormFields({
                 onRemoveOption={removeInternalDepartmentOption || removeGenericOption}
                 hasError={errIntDept}
               />
-            </div>
+            </fieldset>
 
             {/* 2. SITE */}
-            <div style={fld}>
-              <label htmlFor={id('site2')} style={lbl}>SITE <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('site2')}>SITE <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiSiteSelect
                 id={id('site2')}
                 tabIndex={2}
@@ -3029,11 +3028,11 @@ export function AppointmentFormFields({
                   🔒 Site {shutdownSites.join(', ')} is locked due to Shutdown Plant on this date.
                 </div>
               )}
-            </div>
+            </fieldset>
 
             {/* Row 2: AUDIT CATEGORY | AREA */}
-            <div style={fld}>
-              <label htmlFor={id('auditCategory')} style={lbl}>AUDIT CATEGORY <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('auditCategory')}>AUDIT CATEGORY <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <AutocompleteInput
                 id={id('auditCategory')}
                 tabIndex={3}
@@ -3049,10 +3048,10 @@ export function AppointmentFormFields({
                 onRemoveOption={removeAuditCategoryOption || removeGenericOption}
                 hasError={errIntCategory}
               />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('area')} style={lbl}>AREA <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('area')}>AREA <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiAreaSelect
                 id={id('area')}
                 tabIndex={4}
@@ -3066,11 +3065,11 @@ export function AppointmentFormFields({
                 onRemoveOption={removeGenericOption}
                 hasError={errIntArea}
               />
-            </div>
+            </fieldset>
 
             {/* Row 3: QMS HOST | (empty placeholder cell for 50/50 symmetry) */}
-            <div style={fld}>
-              <label htmlFor={id('auditor2')} style={lbl}>QMS HOST <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('auditor2')}>QMS HOST <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <MultiAuditorSelect
                 id={id('auditor2')}
                 tabIndex={5}
@@ -3085,20 +3084,20 @@ export function AppointmentFormFields({
                 onRemoveOption={removeAuditorOption}
                 hasError={errIntHost}
               />
-            </div>
+            </fieldset>
 
             <div style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} />
 
             {/* Row 4: FROM | TO */}
-            <div style={fld}>
-              <label htmlFor={id('dateFrom2')} style={lbl}>FROM <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('dateFrom2')}>FROM <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <DateInputField id={id('dateFrom2')} tabIndex={6} value={v.dateFrom} onChange={(dateFrom) => onChange({ dateFrom })} style={inp} disabled={isDateLocked} hasError={errIntFrom} />
-            </div>
+            </fieldset>
 
-            <div style={fld}>
-              <label htmlFor={id('dateTo2')} style={lbl}>TO <span style={{ color: '#dc2626' }}>*</span></label>
+            <fieldset className="appt-fieldset" style={fld}>
+              <legend className="appt-fieldset-legend"><label htmlFor={id('dateTo2')}>TO <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <DateInputField id={id('dateTo2')} tabIndex={7} value={v.dateTo} onChange={(dateTo) => onChange({ dateTo })} style={inp} disabled={isDateLocked} hasError={errIntTo} />
-            </div>
+            </fieldset>
 
             <div style={{ gridColumn: '1 / -1' }}>
               {isDateLocked ? (

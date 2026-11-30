@@ -1079,6 +1079,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       return json({ ok: true });
     }
     if (method === 'PUT' && path === 'options/reorder') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const { category, values } = body || {};
       if (category && Array.isArray(values)) {
         await DB.prepare("INSERT OR REPLACE INTO options (category, value, meta) VALUES (?, ?, '')")
@@ -1100,6 +1102,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       })));
     }
     if (method === 'POST' && path === 'holidays/reset') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const year = Number(body?.year) || new Date().getFullYear();
       const prefix = `${year}-%`;
       await DB.prepare("DELETE FROM custom_holidays WHERE date LIKE ? AND type IN ('PUBLIC_HOLIDAY', 'WORKING_DAY')").bind(prefix).run();
@@ -1119,6 +1123,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       return json({ ok: true, activity });
     }
     if (method === 'POST' && path === 'holidays') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const items = Array.isArray(body?.items) ? body.items : (body ? [body] : []);
       if (items.length === 0) {
         return json({ error: 'No holiday payload provided' }, 400);
@@ -1199,6 +1205,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     }
     const holidayDateMatch = path.match(/^holidays\/(.+)$/);
     if (holidayDateMatch && method === 'DELETE') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const dateKey = decodeURIComponent(holidayDateMatch[1]).trim();
       const existing = await DB.prepare('SELECT type, note, locked_sites FROM custom_holidays WHERE date = ?').bind(dateKey).first() as { type?: string; note?: string; locked_sites?: string } | null;
       await DB.prepare('DELETE FROM custom_holidays WHERE date = ?').bind(dateKey).run();
@@ -1232,6 +1240,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       return json({ ok: true, activity });
     }
     if (method === 'DELETE' && path === 'holidays') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const dates = Array.isArray(body?.dates) ? body.dates : (body?.date ? [body.date] : []);
       for (const d of dates) {
         const dateKey = String(d || '').trim();

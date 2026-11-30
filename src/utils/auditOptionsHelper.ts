@@ -93,7 +93,6 @@ export const getActiveDropdownOptions = (
       extractCleanValues(apt.standard, uniqueValues);
       extractCleanValues(apt.department1, uniqueValues);
       extractCleanValues(apt.department2, uniqueValues);
-      extractCleanValues(apt.department, uniqueValues);
     } else if (normKey === 'customer' || normKey === 'customers') {
       extractCleanValues(apt.customer, uniqueValues);
     } else if (normKey === 'endcustomer' || normKey === 'endcustomers') {

@@ -1,6 +1,7 @@
 import type { Plant, State } from './types';
 import { normalizeSite, normalizeAssignment } from './types';
 import { authClient } from './utils/authClient';
+import { applyDemoModeToState, isDemoDevMode } from './demoData';
 
 export const initialPlants: Plant[] = [
   { id: 'QMS', name: 'QMS', loc: '', code: 'QMS', color: '#2f6df0', active: true },
@@ -66,7 +67,7 @@ export function initialState(): State {
   const savedSession = authClient.getPersistedSession();
   const now = new Date();
   const currentCalendar = getCurrentCalendarDefaults(now);
-  return {
+  const baseState: State = {
     authed: Boolean(savedSession),
     page: 'schedule',
     view: 'person',
@@ -161,6 +162,11 @@ export function initialState(): State {
     activityLogs: snapshot.activityLogs || [],
     customHolidays: snapshot.customHolidays || {},
   };
+
+  if (isDemoDevMode()) {
+    return applyDemoModeToState(baseState, currentCalendar.weekOffset);
+  }
+  return baseState;
 }
 
 

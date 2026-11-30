@@ -3,6 +3,7 @@ import type { VM } from '../useScheduler';
 import { css, HButton } from '../ui';
 import { HolidaysPanel } from './HolidaysPanel';
 import { UsersPanel } from './UsersPanel';
+import { FilterDropdown } from './FilterDropdown';
 import { authClient, type UserRecord } from '../utils/authClient';
 
 export function findUserForHost(host: { id: string; name: string }, users: UserRecord[]): UserRecord | undefined {
@@ -22,6 +23,19 @@ export function Admin({ vm }: { vm: VM }) {
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [createDialogSeq, setCreateDialogSeq] = useState(0);
+  const [preselectedHost, setPreselectedHost] = useState<{
+    engineerId: string;
+    name: string;
+    site: string;
+    department: 'QA' | 'Non-QA' | '';
+  } | null>(null);
+  const [editingTarget, setEditingTarget] = useState<{
+    engineerId: string;
+    name: string;
+    site: string;
+    department: 'QA' | 'Non-QA' | '';
+    user?: UserRecord;
+  } | null>(null);
 
   useEffect(() => {
     if (!vm.canManage) return;
@@ -61,11 +75,11 @@ export function Admin({ vm }: { vm: VM }) {
       <div style={vm.adminWrapStyle}>
         <div style={css('margin-bottom:20px')}>
           <div style={css('font-size:20px;font-weight:700;letter-spacing:-.3px')}>Manage workspace</div>
-          <div style={css('font-size:13px;color:#7a807a;margin-top:3px')}>QMS Hosts &amp; User accounts, appointment form options, and calendar holidays/restrictions. Changes apply to the live schedule.</div>
+          <div style={css('font-size:13px;color:#7a807a;margin-top:3px')}>Users &amp; Roles, appointment form options, and calendar holidays/restrictions. Changes apply to the live schedule.</div>
         </div>
 
         <div style={css('display:flex;background:#fff;border:1px solid #e0e3dc;border-radius:9px;padding:2px;gap:2px;width:max-content;margin-bottom:18px;flex-wrap:wrap')}>
-          <button className="tap" onClick={vm.setTabEng} style={vm.tabEngStyle}>QMS Host &amp; Users</button>
+          <button className="tap" onClick={vm.setTabEng} style={vm.tabEngStyle}>User &amp; Role</button>
           <button className="tap" onClick={vm.setTabOptions} style={vm.tabOptionsStyle}>Options</button>
           <button className="tap" onClick={vm.setTabHolidays} style={vm.tabHolidaysStyle}>Holidays</button>
         </div>
@@ -129,19 +143,26 @@ export function Admin({ vm }: { vm: VM }) {
             <EngineersTable
               vm={vm}
               users={users}
-              onNewQmsHost={() => setCreateDialogSeq((n) => n + 1)}
+              onUsersChange={setUsers}
+              onNewUser={() => {
+                setPreselectedHost(null);
+                setCreateDialogSeq((n) => n + 1);
+              }}
+              onCreateForHost={(row) => setPreselectedHost(row)}
+              onEditRow={(row) => setEditingTarget(row)}
             />
 
-            <div style={css('margin-top:20px')}>
-              <UsersPanel
-                vm={vm}
-                users={users}
-                loading={usersLoading}
-                initialError={usersError}
-                onUsersChange={setUsers}
-                openDialogSeq={createDialogSeq}
-              />
-            </div>
+            <UsersPanel
+              vm={vm}
+              users={users}
+              initialError={usersError}
+              onUsersChange={setUsers}
+              openDialogSeq={createDialogSeq}
+              preselectedHost={preselectedHost}
+              onClearPreselectedHost={() => setPreselectedHost(null)}
+              editingTarget={editingTarget}
+              onCloseEdit={() => setEditingTarget(null)}
+            />
           </>
         )}
         {vm.tabOptions && <OptionsPanel vm={vm} />}
@@ -151,335 +172,125 @@ export function Admin({ vm }: { vm: VM }) {
   );
 }
 
-function AdminFilterDropdown({
-  label,
-  count,
-  selected,
-  items,
-  onToggle,
-  onClear,
-}: {
-  label: string;
-  count?: number;
-  selected: string[];
-  items: { value: string; label: string }[];
-  onToggle: (v: string) => void;
-  onClear?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  // Normalize comparison so that items with formatting/whitespace differences still match
-  const validSelected = items.filter((item) =>
-    selected.some(
-      (s) =>
-        s.toLowerCase().trim() === item.value.toLowerCase().trim() ||
-        s.replace(/\s+/g, '').toLowerCase() === item.value.replace(/\s+/g, '').toLowerCase()
-    )
-  );
-  // Ensure the badge count strictly equals selected items that actually exist in available items
-  const effectiveCount = count !== undefined ? Math.min(count, validSelected.length) : validSelected.length;
-  const active = effectiveCount > 0;
-
-  return (
-    <div style={css('position:relative')}>
-      <button className="tap"
-        type="button"
-        onClick={() => setOpen(!open)}
-        style={css(
-          'display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:7px;border:1px solid ' +
-            (active ? '#2756d6' : '#dde0d9') +
-            ';background:' +
-            (active ? '#eef2fd' : '#fff') +
-            ';font-size:11.5px;font-weight:' +
-            (active ? '600' : '500') +
-            ';color:' +
-            (active ? '#2756d6' : '#4a504a') +
-            ";cursor:pointer;font-family:'Archivo',sans-serif;transition:all .12s ease"
-        )}
-      >
-        <span>{label}</span>
-        {effectiveCount > 0 && (
-          <span style={css('background:#2756d6;color:#fff;border-radius:10px;padding:0 5px;font-size:9.5px;font-weight:600;min-width:14px;text-align:center')}>
-            {effectiveCount}
-          </span>
-        )}
-        {active && onClear && (
-          <span
-            role="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClear();
-            }}
-            title={`Clear ${label} filter`}
-            style={css(
-              'display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#2756d6;color:#fff;font-size:10px;line-height:1;margin-left:2px;cursor:pointer'
-            )}
-          >
-            ×
-          </span>
-        )}
-        <span style={css('font-size:9px;color:' + (active ? '#2756d6' : '#8a9088'))}>▾</span>
-      </button>
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} style={css('position:fixed;inset:0;z-index:999')} />
-          <div style={css('position:absolute;top:100%;right:0;z-index:1000;margin-top:4px;background:#fff;border:1px solid #dde0d9;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);min-width:140px;max-height:220px;overflow-y:auto;padding:5px')}>
-            {items.map((item) => {
-              const on = selected.some(
-                (s) =>
-                  s.toLowerCase().trim() === item.value.toLowerCase().trim() ||
-                  s.replace(/\s+/g, '').toLowerCase() === item.value.replace(/\s+/g, '').toLowerCase()
-              );
-              return (
-                <div
-                  key={item.value}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onToggle(item.value)}
-                  style={css(
-                    "display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:11.5px;font-family:'Archivo',sans-serif;color:#3c423d;user-select:none;outline:none;background:" +
-                      (on ? '#eef2fd' : '#fff') +
-                      ';font-weight:' +
-                      (on ? '600' : '400')
-                  )}
-                  onMouseEnter={(e) => {
-                    if (!on) e.currentTarget.style.background = '#f8fafc';
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!on) e.currentTarget.style.background = '#fff';
-                  }}
-                >
-                  <span
-                    style={css(
-                      'width:14px;height:14px;border-radius:3px;border:1px solid ' +
-                        (on ? '#2756d6' : '#cdd2c9') +
-                        ';background:' +
-                        (on ? '#2756d6' : '#fff') +
-                        ';display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex-shrink:0;user-select:none;cursor:pointer'
-                    )}
-                  >
-                    {on ? '✓' : ''}
-                  </span>
-                  <span style={css('user-select:none;cursor:pointer')}>{item.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function DepartmentFilterDropdown({
-  selected,
-  onToggle,
-  onClear,
-}: {
-  selected: ('QA' | 'Non-QA')[];
-  onToggle: (val: 'QA' | 'Non-QA') => void;
-  onClear: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const isOnlyQa = selected.includes('QA') && !selected.includes('Non-QA');
-  const isOnlyNonQa = !selected.includes('QA') && selected.includes('Non-QA');
-  const active = isOnlyQa || isOnlyNonQa;
-
-  let buttonLabel = 'Department';
-  if (isOnlyQa) {
-    buttonLabel = 'QA';
-  } else if (isOnlyNonQa) {
-    buttonLabel = 'Non-QA';
-  }
-
-  return (
-    <div style={css('position:relative')}>
-      <button className="tap"
-        type="button"
-        onClick={() => setOpen(!open)}
-        style={css(
-          'display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:7px;border:1px solid ' +
-            (active ? '#2756d6' : '#dde0d9') +
-            ';background:' +
-            (active ? '#eef2fd' : '#fff') +
-            ';font-size:11.5px;font-weight:' +
-            (active ? '600' : '500') +
-            ';color:' +
-            (active ? '#2756d6' : '#4a504a') +
-            ";cursor:pointer;font-family:'Archivo',sans-serif;transition:all .12s ease"
-        )}
-      >
-        <span>{buttonLabel}</span>
-        {active && (
-          <span
-            role="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClear();
-            }}
-            title="Clear filter"
-            style={css(
-              'display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#2756d6;color:#fff;font-size:10px;line-height:1;margin-left:2px;cursor:pointer'
-            )}
-          >
-            ×
-          </span>
-        )}
-        <span style={css('font-size:9px;color:' + (active ? '#2756d6' : '#8a9088'))}>▾</span>
-      </button>
-
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} style={css('position:fixed;inset:0;z-index:999')} />
-          <div
-            style={css(
-              'position:absolute;top:100%;right:0;z-index:1000;margin-top:4px;background:#fff;border:1px solid #dde0d9;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);min-width:140px;padding:5px'
-            )}
-          >
-            {(['QA', 'Non-QA'] as const).map((dept) => {
-              const isChecked = selected.includes(dept);
-              return (
-                <div
-                  key={dept}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onToggle(dept)}
-                  style={css(
-                    "display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:11.5px;font-family:'Archivo',sans-serif;color:#27272a;user-select:none;outline:none;transition:background .1s ease;" +
-                      (isChecked ? 'background:#eef2fd;font-weight:600;' : 'background:#fff;font-weight:400;')
-                  )}
-                  onMouseEnter={(e) => {
-                    if (!isChecked) e.currentTarget.style.background = '#f8fafc';
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isChecked) e.currentTarget.style.background = '#fff';
-                  }}
-                >
-                  <span
-                    style={css(
-                      'width:14px;height:14px;border-radius:3px;border:1px solid ' +
-                        (isChecked ? '#2756d6' : '#cdd2c9') +
-                        ';background:' +
-                        (isChecked ? '#2756d6' : '#fff') +
-                        ';display:flex;align-items:center;justify-content:center;font-size:9.5px;color:#fff;flex-shrink:0'
-                    )}
-                  >
-                    {isChecked ? '✓' : ''}
-                  </span>
-                  <span>{dept}</span>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function EngineersTable({
   vm,
   users,
-  onNewQmsHost,
+  onUsersChange,
+  onNewUser,
+  onCreateForHost,
+  onEditRow,
 }: {
   vm: VM;
   users: UserRecord[];
-  onNewQmsHost: () => void;
+  onUsersChange: (updater: UserRecord[] | ((prev: UserRecord[]) => UserRecord[])) => void;
+  onNewUser: () => void;
+  onCreateForHost: (row: {
+    engineerId: string;
+    name: string;
+    site: string;
+    department: 'QA' | 'Non-QA' | '';
+  }) => void;
+  onEditRow: (row: {
+    engineerId: string;
+    name: string;
+    site: string;
+    department: 'QA' | 'Non-QA' | '';
+    user?: UserRecord;
+  }) => void;
 }) {
   const [selectedDepartments, setSelectedDepartments] = useState<('QA' | 'Non-QA')[]>([]);
-  const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'has_user' | 'no_user'>('all');
+  const [selectedRoles, setSelectedRoles] = useState<('admin' | 'user')[]>([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
 
-  const handleToggleDepartment = (dept: 'QA' | 'Non-QA') => {
-    setSelectedDepartments((prev) =>
-      prev.includes(dept) ? prev.filter((d) => d !== dept) : [...prev, dept]
-    );
+  const handleSiteFilterChange = (next: string[]) => {
+    const norm = (v: string) => v.toLowerCase().trim();
+    if (next.length === 0) {
+      if (vm.clearAdminFilters) {
+        vm.clearAdminFilters();
+      } else {
+        vm.adminFilterSite.forEach((s) => vm.toggleAdminFilterSite(s));
+      }
+      return;
+    }
+    const prevSet = new Set(vm.adminFilterSite.map(norm));
+    const nextSet = new Set(next.map(norm));
+    for (const s of vm.adminFilterSite) {
+      if (!nextSet.has(norm(s))) vm.toggleAdminFilterSite(s);
+    }
+    for (const s of next) {
+      if (!prevSet.has(norm(s))) vm.toggleAdminFilterSite(s);
+    }
   };
-
-  const handleClearDepartment = () => {
-    setSelectedDepartments([]);
-  };
-
-  // Standard filter is active only if at least one selected standard matches an available standard
-  const activeStandardsCount = vm.adminFilterDept.filter((f) =>
-    vm.adminDeptOptions.some(
-      (opt) =>
-        opt.toLowerCase().trim() === f.toLowerCase().trim() ||
-        opt.replace(/\s+/g, '').toLowerCase() === f.replace(/\s+/g, '').toLowerCase()
-    )
-  ).length;
 
   const hasSiteFilter = vm.adminFilterSite.length > 0;
-  const hasDeptFilter = activeStandardsCount > 0;
-  const hasDepartmentFilter = selectedDepartments.length === 1;
-  const hasUserFilter = userStatusFilter !== 'all';
-  const hasAnyFilter = hasSiteFilter || hasDeptFilter || hasDepartmentFilter || hasUserFilter;
+  const hasDepartmentFilter = selectedDepartments.length > 0;
+  const hasRoleFilter = selectedRoles.length > 0;
+  const hasAnyFilter = hasSiteFilter || hasDepartmentFilter || hasRoleFilter;
 
   const handleClearAllFilters = () => {
     vm.clearAdminFilters?.();
     setSelectedDepartments([]);
-    setUserStatusFilter('all');
+    setSelectedRoles([]);
   };
 
   const filteredEngineers = vm.adminEngineers.filter((e) => {
-    const hasQa = selectedDepartments.includes('QA');
-    const hasNonQa = selectedDepartments.includes('Non-QA');
-    if ((hasQa && !hasNonQa && e.department !== 'QA') || (!hasQa && hasNonQa && e.department !== 'Non-QA')) {
+    if (selectedDepartments.length > 0 && !selectedDepartments.includes(e.department as 'QA' | 'Non-QA')) {
       return false;
     }
-    if (userStatusFilter !== 'all') {
-      const hasUser = Boolean(findUserForHost(e, users));
-      if (userStatusFilter === 'has_user' && !hasUser) return false;
-      if (userStatusFilter === 'no_user' && hasUser) return false;
+    if (selectedRoles.length > 0) {
+      const matchedUser = findUserForHost(e, users);
+      const role = (matchedUser?.role || 'user').toLowerCase() === 'admin' ? 'admin' : 'user';
+      if (!selectedRoles.includes(role)) return false;
     }
     return true;
   });
 
+  const handleConfirmDelete = async (e: (typeof filteredEngineers)[number], matchedUser?: UserRecord) => {
+    setConfirmDeleteId(null);
+    e.onDelete();
+    if (matchedUser && (matchedUser.role || 'user').toLowerCase() !== 'admin') {
+      try {
+        await authClient.deleteUser(matchedUser.id);
+        onUsersChange((prev) => prev.filter((u) => u.id !== matchedUser.id));
+      } catch {}
+    }
+  };
+
   return (
     <div style={css('background:#fff;border:1px solid #e2e5de;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,0.02);overflow:visible;position:relative;z-index:10')}>
       <div style={css('display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #eef1ea;flex-wrap:wrap;gap:10px;position:relative;z-index:40;border-top-left-radius:14px;border-top-right-radius:14px;background:#fff;overflow:visible')}>
-        <div style={css('font-size:13.5px;font-weight:700;color:#15191e')}>QMS Host <span style={css('color:#9aa097;font-weight:500')}>· {filteredEngineers.length}</span></div>
+        <div style={css('font-size:13.5px;font-weight:700;color:#15191e')}>User &amp; Role <span style={css('color:#9aa097;font-weight:500')}>· {filteredEngineers.length}</span></div>
         <div style={css('display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>
-          <AdminFilterDropdown
+          <FilterDropdown
             label="Site"
-            count={vm.adminFilterSite.length}
+            allLabel="All Sites"
+            options={['UTL1', 'UTL2', 'UTL3']}
             selected={vm.adminFilterSite}
-            items={vm.siteCodeOptions.map((s) => ({ value: s, label: s }))}
-            onToggle={vm.toggleAdminFilterSite}
-            onClear={vm.clearAdminFilterSite}
+            onChange={handleSiteFilterChange}
+            caseInsensitive
           />
-          <AdminFilterDropdown
-            label="Standard"
-            count={activeStandardsCount}
-            selected={vm.adminFilterDept}
-            items={vm.adminDeptOptions.map((d) => ({ value: d, label: d }))}
-            onToggle={vm.toggleAdminFilterDept}
-            onClear={vm.clearAdminFilterDept}
-          />
-          <DepartmentFilterDropdown
+          <FilterDropdown
+            label="Department"
+            allLabel="All Departments"
+            options={[
+              { value: 'QA', label: 'QA' },
+              { value: 'Non-QA', label: 'Non-QA' },
+            ]}
             selected={selectedDepartments}
-            onToggle={handleToggleDepartment}
-            onClear={handleClearDepartment}
+            onChange={(next) => setSelectedDepartments(next as ('QA' | 'Non-QA')[])}
           />
-          <select
-            aria-label="Filter by User status"
-            value={userStatusFilter}
-            onChange={(ev) => setUserStatusFilter(ev.target.value as 'all' | 'has_user' | 'no_user')}
-            style={css(
-              'padding:6px 10px;border-radius:7px;border:1px solid ' +
-                (hasUserFilter ? '#2756d6' : '#dde0d9') +
-                ';background:' +
-                (hasUserFilter ? '#eef2fd' : '#fff') +
-                ';font-size:11.5px;font-weight:' +
-                (hasUserFilter ? '600' : '500') +
-                ';color:' +
-                (hasUserFilter ? '#2756d6' : '#4a504a') +
-                ";cursor:pointer;font-family:'Archivo',sans-serif"
-            )}
-          >
-            <option value="all">User: All</option>
-            <option value="has_user">Has User</option>
-            <option value="no_user">No User</option>
-          </select>
+          <FilterDropdown
+            label="Role"
+            allLabel="All Roles"
+            options={[
+              { value: 'admin', label: 'Admin' },
+              { value: 'user', label: 'User' },
+            ]}
+            selected={selectedRoles}
+            onChange={(next) => setSelectedRoles(next as ('admin' | 'user')[])}
+          />
           {hasAnyFilter && (
             <button className="tap"
               type="button"
@@ -492,7 +303,7 @@ function EngineersTable({
               ✕ Clear filters
             </button>
           )}
-          <HButton className="tap" onClick={onNewQmsHost} style={css("background:#15191e;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")} hover={{ background: '#23282e' }}>+ New QMS Host</HButton>
+          <HButton className="tap" onClick={onNewUser} style={css("background:#15191e;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")} hover={{ background: '#23282e' }}>+ New User</HButton>
         </div>
       </div>
       <div style={css('position:relative;z-index:1')}>
@@ -558,7 +369,7 @@ function EngineersTable({
           >
             <div style={css('display:flex;align-items:center;gap:12px;min-width:0;flex:1')}>
               <span style={css('color:#9aa097;font-size:13px;cursor:grab;user-select:none;line-height:1;padding:4px 6px;margin-left:-4px;flex-shrink:0')}>⋮⋮</span>
-              <div onClick={() => vm.openEditEngineer(e.id)} style={css('display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer;flex:1')}>
+              <div style={css('display:flex;align-items:center;gap:12px;min-width:0;flex:1')}>
                 <div style={e.avatarStyle}>{e.initials}</div>
                 <div style={css('min-width:0')}>
                   <div style={css('font-size:13px;font-weight:600;color:#15191e;text-decoration:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap')}>
@@ -575,47 +386,108 @@ function EngineersTable({
                         {e.department}
                       </span>
                     )}
-                    {matchedUser ? (
-                      <span
-                        style={css(
-                          "font-size:10.5px;font-weight:600;padding:2px 7.5px;border-radius:5px;font-family:'IBM Plex Mono',monospace;line-height:1.2;user-select:none;" +
-                            (isMatchedAdmin
-                              ? 'background:#eef2fd;color:#2756d6;border:1px solid #c7d5fa;'
-                              : 'background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;')
-                        )}
-                        title={`Linked user account: ${matchedUser.username} (${isMatchedAdmin ? 'Admin' : 'User'})`}
-                      >
-                        Has User · {matchedUser.username} ({isMatchedAdmin ? 'Admin' : 'User'})
-                      </span>
-                    ) : (
-                      <span
-                        style={css(
-                          "font-size:10.5px;font-weight:600;padding:2px 7.5px;border-radius:5px;font-family:'IBM Plex Mono',monospace;line-height:1.2;user-select:none;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;"
-                        )}
-                      >
-                        No User
-                      </span>
-                    )}
+                    <span
+                      style={css(
+                        `font-size:10.5px;font-weight:700;padding:2px 7.5px;border-radius:5px;font-family:'IBM Plex Mono',monospace;line-height:1.2;user-select:none;` +
+                          (isMatchedAdmin
+                            ? 'background:#eef2fd;color:#2756d6;border:1px solid #c7d5fa;'
+                            : 'background:#f4f6f1;color:#5c625c;border:1px solid #dde0d9;')
+                      )}
+                    >
+                      {isMatchedAdmin ? 'Admin' : 'User'}
+                    </span>
                   </div>
-                  <div style={css('font-size:11px;color:#8a9088;margin-top:2px')}>{e.site || 'UTL1'}{e.subDepartments.length > 0 ? ' · ' + e.subDepartments.join(', ') : ''}</div>
+                  <div style={css('font-size:11px;color:#8a9088;margin-top:2px')}>{e.site || 'UTL1'}</div>
                 </div>
               </div>
             </div>
-            <button className="tap-square"
-              onClick={e.onDelete}
-              title="Remove QMS Host"
-              style={css("background:none;border:none;cursor:pointer;color:#9aa097;font-size:16px;padding:6px 10px;border-radius:6px;transition:all 0.12s;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0")}
-              onMouseEnter={(evt) => {
-                evt.currentTarget.style.color = '#ef4444';
-                evt.currentTarget.style.background = '#fef2f2';
-              }}
-              onMouseLeave={(evt) => {
-                evt.currentTarget.style.color = '#9aa097';
-                evt.currentTarget.style.background = 'none';
-              }}
-            >
-              ×
-            </button>
+            <div style={css('display:flex;align-items:center;gap:6px;flex-shrink:0')}>
+              {!matchedUser && (
+                <button
+                  type="button"
+                  className="tap-square"
+                  aria-label={`Create login account for ${e.name}`}
+                  onClick={(evt) => {
+                    evt.stopPropagation();
+                    setConfirmDeleteId(null);
+                    onCreateForHost({
+                      engineerId: e.id,
+                      name: e.name,
+                      site: e.site || 'UTL1',
+                      department: e.department === 'QA' || e.department === 'Non-QA' ? e.department : '',
+                    });
+                  }}
+                  title={`Create new user (${e.name})`}
+                  style={css('width:30px;height:30px;border:1px solid #dde0d9;background:#f4f6f1;border-radius:7px;cursor:pointer;color:#3c423d;display:flex;align-items:center;justify-content:center')}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 3.5v9M3.5 8h9" />
+                  </svg>
+                </button>
+              )}
+              <button
+                type="button"
+                className="tap-square"
+                aria-label={`Edit ${e.name}`}
+                onClick={(evt) => {
+                  evt.stopPropagation();
+                  setConfirmDeleteId(null);
+                  onEditRow({
+                    engineerId: e.id,
+                    name: e.name,
+                    site: e.site || 'UTL1',
+                    department: e.department === 'QA' || e.department === 'Non-QA' ? e.department : '',
+                    user: matchedUser,
+                  });
+                }}
+                title="Edit User & Role"
+                style={css('width:30px;height:30px;border:1px solid #dde0d9;background:#f4f6f1;border-radius:7px;cursor:pointer;color:#3c423d;font-size:13px;display:flex;align-items:center;justify-content:center')}
+              >
+                ✏️
+              </button>
+              {confirmDeleteId === e.id ? (
+                <div style={css('display:flex;align-items:center;gap:5px')} onClick={(evt) => evt.stopPropagation()}>
+                  <button
+                    type="button"
+                    className="tap"
+                    onClick={() => handleConfirmDelete(e, matchedUser)}
+                    style={css("padding:5px 9px;border-radius:6px;border:0;background:#dc2626;color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(null)}
+                    style={css("padding:5px 8px;border-radius:6px;border:1px solid #dde0d9;background:#fff;color:#4a504a;font-size:11px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="tap-square"
+                  aria-label={`Delete ${e.name}`}
+                  onClick={(evt) => {
+                    evt.stopPropagation();
+                    setConfirmDeleteId(e.id);
+                  }}
+                  title="Delete User & Role"
+                  style={css('width:30px;height:30px;border:1px solid #fecaca;background:#fef2f2;border-radius:7px;cursor:pointer;color:#dc2626;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center')}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
           );
         })}

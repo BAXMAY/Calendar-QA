@@ -33,6 +33,30 @@ body{font-family:'Archivo',system-ui,sans-serif;color:#15191e;background:#e9ebe6
   background: #17191c;
 }
 
+/* daisyUI-style Fieldset & Legend for Appointment form fields */
+.appt-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.appt-fieldset-legend {
+  padding: 0;
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.45px;
+  color: #5c625c;
+  line-height: 1.2;
+}
+.appt-fieldset-legend label {
+  cursor: pointer;
+}
+
 /* Native modal dialog scroll containment & backdrop */
 dialog:modal {
   overscroll-behavior: contain;
@@ -81,6 +105,25 @@ dialog.user-modal {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .theme-swap:hover {
+  background: #eceee8;
+}
+.header-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid #e0e3dc;
+  background: #f6f7f4;
+  color: #3c423d;
+  text-decoration: none;
+  cursor: pointer !important;
+  user-select: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.header-icon-btn:hover {
   background: #eceee8;
 }
 .theme-swap-input {
@@ -232,6 +275,18 @@ textarea:focus-visible,
 [tabindex]:not([tabindex="-1"]):focus-visible {
   outline: 2px solid #2756d6 !important;
   outline-offset: 2px !important;
+}
+/* Combobox/date wrappers in Appointment fields already render the outer #2756d6 focus border */
+.appt-fieldset input:focus-visible,
+.appt-fieldset [tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+.user-modal .appt-fieldset input:focus,
+.user-modal .appt-fieldset select:focus {
+  border-color: #2756d6 !important;
+  box-shadow: 0 0 0 2px rgba(39, 86, 214, 0.12);
+  outline: none !important;
 }
 
 /* Read-only data stays copyable: table cells, history entries, and detail panels.

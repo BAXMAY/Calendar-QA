@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import type { VM } from '../useScheduler';
 import type { ActionType, ActivityLog, EntityType } from '../types';
 import { css, HButton } from '../ui';
+import { FilterDropdown } from './FilterDropdown';
 
 const ACTION_LABELS: Record<string, string> = {
   CREATE: 'Create', UPDATE: 'Update', DELETE: 'Delete', REORDER: 'Reorder', MANAGE_ITEM: 'Manage', RESET: 'Reset', OTHER: 'Other',
@@ -121,8 +122,8 @@ function renderDescription(desc: string) {
 
 export function HistoryView({ vm }: { vm: VM }) {
   const [search, setSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState<string>('ALL');
-  const [entityFilter, setEntityFilter] = useState<string>('ALL');
+  const [actionFilter, setActionFilter] = useState<string[]>([]);
+  const [entityFilter, setEntityFilter] = useState<string[]>([]);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
@@ -141,16 +142,33 @@ export function HistoryView({ vm }: { vm: VM }) {
       );
     }
 
-    if (actionFilter !== 'ALL') {
-      logs = logs.filter((log) => log.actionType === actionFilter);
+    if (actionFilter.length > 0) {
+      logs = logs.filter((log) => actionFilter.includes(log.actionType));
     }
 
-    if (entityFilter !== 'ALL') {
-      if (entityFilter === 'QMS_HOST') {
-        logs = logs.filter((log) => log.entityType === 'QMS_HOST' || log.entityType === 'AUDITOR');
-      } else {
-        logs = logs.filter((log) => log.entityType === entityFilter);
-      }
+    if (entityFilter.length > 0) {
+      logs = logs.filter((log) => {
+        const isAuditResultLog =
+          log.entityType === 'APPOINTMENT' &&
+          log.description.toLowerCase().includes('audit results');
+        if (
+          entityFilter.includes('SCHEDULE_APPOINTMENT') &&
+          log.entityType === 'APPOINTMENT' &&
+          !isAuditResultLog
+        ) {
+          return true;
+        }
+        if (
+          (entityFilter.includes('TABLE_AUDIT_RESULTS') ||
+            entityFilter.includes('SUMMARY_FINDINGS')) &&
+          isAuditResultLog
+        ) {
+          return true;
+        }
+        if (entityFilter.includes(log.entityType)) return true;
+        if (entityFilter.includes('QMS_HOST') && log.entityType === 'AUDITOR') return true;
+        return false;
+      });
     }
 
     if (dateFrom) {
@@ -170,12 +188,12 @@ export function HistoryView({ vm }: { vm: VM }) {
     return logs;
   }, [vm.activityLogs, search, actionFilter, entityFilter, dateFrom, dateTo]);
 
-  const hasFilters = search || actionFilter !== 'ALL' || entityFilter !== 'ALL' || dateFrom || dateTo;
+  const hasFilters = search || actionFilter.length > 0 || entityFilter.length > 0 || dateFrom || dateTo;
 
   const handleResetFilters = () => {
     setSearch('');
-    setActionFilter('ALL');
-    setEntityFilter('ALL');
+    setActionFilter([]);
+    setEntityFilter([]);
     setDateFrom('');
     setDateTo('');
   };
@@ -212,45 +230,61 @@ export function HistoryView({ vm }: { vm: VM }) {
         </div>
 
         {/* Action Type Filter */}
-        <div style={css('display:flex;gap:5px;' + (vm.isMobile ? 'flex:1 1 140px;min-width:0;flex-direction:column;align-items:stretch' : 'align-items:center'))}>
-          <label style={css('font-size:11.5px;font-weight:600;color:#5c625c')}>Action:</label>
-          <select
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
-            style={css("padding:6px 10px;border:1px solid #d8dcd4;border-radius:8px;font-size:12px;color:#15191e;background:#fff;outline:none;font-family:'Archivo',sans-serif;cursor:pointer" + (vm.isMobile ? ';width:100%;min-width:0' : ''))}
-          >
-            <option value="ALL">All Actions</option>
-            <option value="CREATE">{ACTION_LABELS.CREATE}</option>
-            <option value="UPDATE">{ACTION_LABELS.UPDATE}</option>
-            <option value="DELETE">{ACTION_LABELS.DELETE}</option>
-            <option value="REORDER">{ACTION_LABELS.REORDER}</option>
-            <option value="MANAGE_ITEM">{ACTION_LABELS.MANAGE_ITEM}</option>
-            <option value="RESET">{ACTION_LABELS.RESET}</option>
-          </select>
-        </div>
+        <FilterDropdown
+          label="Action"
+          allLabel="All Actions"
+          options={[
+            { value: 'CREATE', label: ACTION_LABELS.CREATE },
+            { value: 'UPDATE', label: ACTION_LABELS.UPDATE },
+            { value: 'DELETE', label: ACTION_LABELS.DELETE },
+            { value: 'REORDER', label: ACTION_LABELS.REORDER },
+            { value: 'MANAGE_ITEM', label: ACTION_LABELS.MANAGE_ITEM },
+            { value: 'RESET', label: ACTION_LABELS.RESET },
+          ]}
+          selected={actionFilter}
+          onChange={setActionFilter}
+        />
 
         {/* Entity Type Filter */}
-        <div style={css('display:flex;gap:5px;' + (vm.isMobile ? 'flex:1 1 140px;min-width:0;flex-direction:column;align-items:stretch' : 'align-items:center'))}>
-          <label style={css('font-size:11.5px;font-weight:600;color:#5c625c')}>Entity:</label>
-          <select
-            value={entityFilter}
-            onChange={(e) => setEntityFilter(e.target.value)}
-            style={css("padding:6px 10px;border:1px solid #d8dcd4;border-radius:8px;font-size:12px;color:#15191e;background:#fff;outline:none;font-family:'Archivo',sans-serif;cursor:pointer" + (vm.isMobile ? ';width:100%;min-width:0' : ''))}
-          >
-            <option value="ALL">All Entities</option>
-            <option value="APPOINTMENT">Appointment</option>
-            <option value="HOLIDAY">Holiday / Restriction</option>
-            <option value="CUSTOMER">Customer</option>
-            <option value="END_CUSTOMER">End Customer</option>
-            <option value="QMS_HOST">QMS Host</option>
-            <option value="SITE">Site</option>
-            <option value="STANDARD">Standard</option>
-            <option value="PURPOSE">Purpose</option>
-            <option value="TARGET_PACKAGE">Target Package</option>
-            <option value="CUSTOMER_NAME">Customer Name</option>
-            <option value="AUDIT_CATEGORY">Audit Category</option>
-          </select>
-        </div>
+        <FilterDropdown
+          label="Entity"
+          allLabel="All Entities"
+          groups={[
+            {
+              id: 'schedule',
+              label: 'Schedule',
+              options: [{ value: 'SCHEDULE_APPOINTMENT', label: 'Appointment' }],
+            },
+            {
+              id: 'table',
+              label: 'Table',
+              options: [{ value: 'TABLE_AUDIT_RESULTS', label: 'Audit Results' }],
+            },
+            {
+              id: 'summary',
+              label: 'Summary',
+              options: [{ value: 'SUMMARY_FINDINGS', label: 'Findings Summary' }],
+            },
+            {
+              id: 'manage',
+              label: 'Manage',
+              options: [
+                { value: 'HOLIDAY', label: 'Holiday / Restriction' },
+                { value: 'QMS_HOST', label: 'QMS Host' },
+                { value: 'CUSTOMER', label: 'Customer' },
+                { value: 'END_CUSTOMER', label: 'End Customer' },
+                { value: 'SITE', label: 'Site' },
+                { value: 'STANDARD', label: 'Standard' },
+                { value: 'PURPOSE', label: 'Purpose' },
+                { value: 'TARGET_PACKAGE', label: 'Target Package' },
+                { value: 'CUSTOMER_NAME', label: 'Customer Name' },
+                { value: 'AUDIT_CATEGORY', label: 'Audit Category' },
+              ],
+            },
+          ]}
+          selected={entityFilter}
+          onChange={setEntityFilter}
+        />
 
         {/* Date Range Filters */}
         <div style={css('display:flex;gap:5px;' + (vm.isMobile ? 'flex:1 1 140px;min-width:0;flex-direction:column;align-items:stretch' : 'align-items:center'))}>

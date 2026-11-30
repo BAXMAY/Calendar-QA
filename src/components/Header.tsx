@@ -38,7 +38,32 @@ export function Header({ vm }: { vm: VM }) {
 
       <div style={css('flex:1')} />
 
-      <ThemeSwap />
+      <div style={css('display:flex;align-items:center;gap:8px;flex-shrink:0')}>
+        <a
+          href="/docs/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="header-icon-btn tap-square"
+          title="Open documentation & user guide"
+          aria-label="Open documentation & user guide"
+        >
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+        </a>
+        <ThemeSwap />
+      </div>
 
       <div style={css('position:relative')}>
         <HButton
