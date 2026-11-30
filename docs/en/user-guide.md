@@ -17,12 +17,11 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
 ### 1.2 Sign in
 
-1. Enter your **User ID** and **Password**, then select **Sign in**. The app opens **Schedule** on the current month.
-2. Tick **Remember me on this device** to stay signed in for up to 30 days. Without it, your session ends when you close the browser, and after 12 hours at most.
-3. New accounts are created by an **Admin** in **Manage → User & Role** (self-registration / **Sign up** is disabled). Ask your QA Admin if you need an account.
-4. To change your password, choose **Change password** and enter your current password first. Changing it ends every session for your account, so sign in again with the new password. There is no "forgot password" reset: if you forget it, ask the administrator.
+1. Enter your **User ID** and **Password**, then select **Sign in**. The app opens **Schedule** on the current month. Your session ends when you close the browser, and after 12 hours at most.
+2. New accounts are created by an **Admin** in **Manage → User & Role** (self-registration / **Sign up** is disabled). Ask your QA Admin if you need an account.
+3. To change your password, choose **Change password** and enter your current password first. Changing it ends every session for your account, so sign in again with the new password. There is no "forgot password" reset: if you forget it, ask the administrator.
 
-![The sign-in screen with User ID, Password, Remember me, and Change password.](../images/login.png "Sign-in screen")
+![The sign-in screen with User ID, Password, and Change password.](../images/login.png "Sign-in screen")
 
 ### 1.3 Find your way around
 
