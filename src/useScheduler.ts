@@ -4792,18 +4792,24 @@ export function useScheduler() {
   }, [computedSiteCodeOptions]);
 
   const computedCustomerDepartmentOptions = useMemo(() => {
-    return getActiveDropdownOptions(
-      S.assignments.filter((a) => a.sectionType !== 'internal'),
+    const active = getActiveDropdownOptions(
+      S.assignments.filter((a) => !isInternalAssignment(a)),
       'department1'
-    ).filter((d) => !removedSet.has(d));
-  }, [S.assignments, removedSet]);
+    );
+    return Array.from(new Set([...(S.customerDepartmentOptions || []), ...active]))
+      .filter((d) => !removedSet.has(d))
+      .sort((a, b) => a.localeCompare(b));
+  }, [S.assignments, S.customerDepartmentOptions, removedSet]);
 
   const computedInternalDepartmentOptions = useMemo(() => {
-    return getActiveDropdownOptions(
-      S.assignments.filter((a) => a.sectionType === 'internal'),
+    const active = getActiveDropdownOptions(
+      S.assignments.filter((a) => isInternalAssignment(a)),
       'department2'
-    ).filter((d) => !removedSet.has(d));
-  }, [S.assignments, removedSet]);
+    );
+    return Array.from(new Set([...(S.internalDepartmentOptions || []), ...active]))
+      .filter((d) => !removedSet.has(d))
+      .sort((a, b) => a.localeCompare(b));
+  }, [S.assignments, S.internalDepartmentOptions, removedSet]);
 
   const computedDepartmentOptions = useMemo(() => {
     const active = S.assignments
@@ -5009,7 +5015,16 @@ export function useScheduler() {
   const standardFilterOptions = useMemo(() => {
     if (isFilterCS) return computedCustomerDepartmentOptions;
     if (isFilterIA) return computedInternalDepartmentOptions;
-    return getActiveDropdownOptions(S.assignments, 'standard').filter((s) => !removedSet.has(s));
+    const active = getActiveDropdownOptions(S.assignments, 'standard');
+    return Array.from(
+      new Set([
+        ...computedCustomerDepartmentOptions,
+        ...computedInternalDepartmentOptions,
+        ...active,
+      ])
+    )
+      .filter((s) => !removedSet.has(s))
+      .sort((a, b) => a.localeCompare(b));
   }, [isFilterCS, isFilterIA, computedCustomerDepartmentOptions, computedInternalDepartmentOptions, S.assignments, removedSet]);
 
   const customerTopicOptions = typeIsIA ? [] : computedCustomerDepartmentOptions;

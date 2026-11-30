@@ -1,4 +1,5 @@
 import type { Assignment } from '../types';
+import { isInternalAssignment } from '../types';
 
 /**
  * Fixed master plant sites list (Single Source of Truth for plant sites).
@@ -117,12 +118,12 @@ export const getActiveDropdownOptions = (
       extractCleanValues(apt.area, uniqueValues);
     } else if (normKey === 'department1') {
       extractCleanValues(apt.department1, uniqueValues);
-      if (apt.standard && apt.sectionType !== 'internal') {
+      if (apt.standard && !isInternalAssignment(apt)) {
         extractCleanValues(apt.standard, uniqueValues);
       }
     } else if (normKey === 'department2') {
       extractCleanValues(apt.department2, uniqueValues);
-      if (apt.standard && apt.sectionType === 'internal') {
+      if (apt.standard && isInternalAssignment(apt)) {
         extractCleanValues(apt.standard, uniqueValues);
       }
     } else {

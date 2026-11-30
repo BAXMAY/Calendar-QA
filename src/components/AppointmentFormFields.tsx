@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Assignment, Engineer } from '../types';
-import { normalizeSite, sortSites } from '../types';
+import { isInternalAssignment, normalizeSite, sortSites } from '../types';
 import {
   getHolidayForDate,
   getShutdownSitesForRange,
@@ -2576,19 +2576,23 @@ export function AppointmentFormFields({
 
   const customerDepartmentSuggestions = useMemo(() => {
     const base = getActiveDropdownOptions(
-      assignments.filter((a) => a.sectionType !== 'internal'),
+      assignments.filter((a) => !isInternalAssignment(a)),
       'department1'
-    ).filter((d) => !removedSet.has(d));
-    return Array.from(new Set([...base, ...(localAdded['department1'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    );
+    return Array.from(new Set([...base, ...(_customerDepartmentOptions || []), ...(localAdded['department1'] || [])]))
+      .filter((d) => !removedSet.has(d))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _customerDepartmentOptions, removedSet, localAdded]);
 
   const internalDepartmentSuggestions = useMemo(() => {
     const base = getActiveDropdownOptions(
-      assignments.filter((a) => a.sectionType === 'internal'),
+      assignments.filter((a) => isInternalAssignment(a)),
       'department2'
-    ).filter((d) => !removedSet.has(d));
-    return Array.from(new Set([...base, ...(localAdded['department2'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    );
+    return Array.from(new Set([...base, ...(_internalDepartmentOptions || []), ...(localAdded['department2'] || [])]))
+      .filter((d) => !removedSet.has(d))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _internalDepartmentOptions, removedSet, localAdded]);
 
   const purposeSuggestions = useMemo(() => {
     const base = getActiveDropdownOptions(assignments, 'purpose');
