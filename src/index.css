@@ -33,6 +33,27 @@ body{font-family:'Archivo',system-ui,sans-serif;color:#15191e;background:#e9ebe6
   background: #17191c;
 }
 
+/* Native modal dialog scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(21, 25, 30, 0.35);
+}
+dialog.user-modal {
+  border: 1px solid #e2e5de;
+  border-radius: 14px;
+  padding: 0;
+  width: min(460px, calc(100vw - 24px));
+  max-width: 100%;
+  background: #fff;
+  color: #15191e;
+  box-shadow: 0 20px 50px rgba(20, 25, 30, 0.22);
+  margin: auto;
+}
+
 /* daisyUI-style Theme Controller Swap */
 .sr-only {
   position: absolute;

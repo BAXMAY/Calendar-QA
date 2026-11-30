@@ -3289,6 +3289,29 @@ export function useScheduler() {
       log('You', `added ${newName.split(' ')[0]}`, '#2756d6');
     }
   };
+  const createEngineerQuick = (input: { name: string; site: string; department: Department | '' }): Engineer => {
+    const newName = input.name.trim();
+    const dept: Department | '' = input.department === 'Non-QA' ? 'Non-QA' : input.department === 'QA' ? 'QA' : '';
+    const site = input.site || (S.siteCodeOptions[0] ? normalizeSite(S.siteCodeOptions[0]) : 'UTL1');
+    const id = 'e' + ids.current.id++;
+    const newEng: Engineer = {
+      id,
+      name: newName,
+      role: 'QA Engineer',
+      site,
+      department: dept,
+      subDepartments: [],
+      isMaster: true,
+    };
+    api.createEngineer(newEng).catch(reportSaveFailure);
+    api.saveOption('auditor', newName).catch(reportSaveFailure);
+    setState((s) => ({
+      engineers: s.engineers.concat([newEng]),
+      auditorOptions: !(s.auditorOptions || []).includes(newName) ? [...(s.auditorOptions || []), newName] : (s.auditorOptions || []),
+    }));
+    log('You', `added ${newName.split(' ')[0]}`, '#2756d6');
+    return newEng;
+  };
   const removeEngineer = (id: string) => {
     const eng = S.engineers.find((e) => e.id === id);
     if (!eng) return;
@@ -5320,6 +5343,7 @@ export function useScheduler() {
     toggleAdminFilterSite, toggleAdminFilterDept,
     clearAdminFilters, clearAdminFilterSite, clearAdminFilterDept,
     addEngineer: openEngForm,
+    createEngineerQuick,
     summaryPeriods, summaryRows, summaryCells, utlRows, utlCells, summaryYear: S.summaryYear,
     setSummaryYear: (y: number) => setState({ summaryYear: y }),
     purposeOptions: computedPurposeOptions,

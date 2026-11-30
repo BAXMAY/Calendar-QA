@@ -26,7 +26,7 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
 ### 1.3 Find your way around
 
-The top bar has five pages: **Schedule** (calendar), **Table** (searchable records), **Summary** (yearly totals), **Manage** (QMS Hosts, options, holidays), and **History** (change log). Open the menu under your name for **Your profile** and **Sign out**. On a phone (any window narrower than 860px) the five pages sit in a bar at the bottom of the screen, and **Table** and **History** show each entry as a card; the filters in **Table** open with **Filters**. On a phone, the bar under **Week / Month / Year** shows the week, month or year you are viewing, with **Today** and arrows to move. In **Week** view, tap a day in the strip of weekdays. In **Month** view, each day shows one dot per appointment in its status color; tap a day to list its appointments under the calendar.
+The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable records), **Summary** (yearly totals), **Manage** (QMS Hosts & Users, options, holidays — visible only to **Admin** accounts), and **History** (change log). On the right side of the header, use the **Sun / Moon theme swap** button to switch between Light and Dark mode, and open the menu under your name for **Your profile** and **Sign out**. On a phone (any window narrower than 860px) the pages sit in a bar at the bottom of the screen, and **Table** and **History** show each entry as a card; the filters in **Table** open with **Filters**. On a phone, the bar under **Week / Month / Year** shows the week, month or year you are viewing, with **Today** and arrows to move. In **Week** view, tap a day in the strip of weekdays. In **Month** view, each day shows one dot per appointment in its status color; tap a day to list its appointments under the calendar.
 
 ![The app header: page tabs on the left, account menu on the right.](../images/app-header.png "App header and account menu (demonstration data)")
 
@@ -151,12 +151,15 @@ You can save before every field is filled, but **Create appointment** stays disa
 
 ## 5. QA Admin: maintain hosts, options, and holidays
 
-### 5.1 QMS Hosts
+### 5.1 QMS Hosts & Users
 
-1. Open **Manage → QMS Host**.
-2. Filter by **Site**, **Standard**, or **Department** to find the right person.
-3. Select **New QMS Host** to add someone, or click a row to edit **Name**, **Site**, **Standard** (Internal Audit / Customer Audit) and **Department** (QA / Non-QA). Save with **Create QMS Host** or **Save Changes**. Renaming a host also renames them on their existing appointments.
-4. To remove a host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
+1. Open **Manage → QMS Host & Users** (accessible only to **Admin** accounts; **User** accounts do not see the **Manage** tab).
+2. The summary cards at the top group QMS Hosts by **Department** (`QA` / `Non-QA`) and **User Account** (`Has User` / `No User`), alongside **Workspace Accounts (Users)** grouped by **Role** (`Admin` / `User`).
+3. Filter QMS Hosts by **Site**, **Standard**, **Department**, or **User** status (`User: All` / `Has User` / `No User`) to find the right person.
+4. Select **+ New QMS Host** to add someone, or click a row to edit **Name**, **Site**, **Standard** (Internal Audit / Customer Audit) and **Department** (QA / Non-QA). Save with **Create QMS Host** or **Save Changes**. Renaming a host also renames them on their existing appointments.
+5. Each QMS Host row shows whether they have a linked login account (`Has User · <User ID> (Admin/User)`) or `No User`. Click **+ Create User** on any `No User` row—or **+ New User** in the **Users & Roles** header—to open the **Create new user** dialog. New accounts are always created with the `user` role.
+6. In **Users & Roles**, an Admin can click **Grant Admin** to promote a `user` to `admin`, or **Delete** to remove a `user`. Existing `admin` accounts are protected and cannot be created directly or deleted by other admins.
+7. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 
 You can drag rows, but the new order is not saved: it resets on reload and others do not see it.
 

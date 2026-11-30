@@ -739,9 +739,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       const denied = requireAdmin();
       if (denied) return denied;
       const { userId, username, password, name, engineerId, role: requestedRole } = body || {};
-      if (requestedRole && String(requestedRole).toLowerCase() === 'admin') {
-        return json({ error: 'Admins cannot create another admin directly.' }, 403);
-      }
+      const nextRole = String(requestedRole || 'user').toLowerCase() === 'admin' ? 'admin' : 'user';
       const rawUser = String(userId || username || '').trim();
       const rawPass = String(password || '');
       if (!rawUser) return json({ error: 'User ID is required.' }, 400);
@@ -762,14 +760,14 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       const linkedEngId = String(engineerId || '').trim();
       await DB.prepare(
         'INSERT INTO users (id, username, password_hash, salt, name, role, engineer_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
-      ).bind(newUserId, rawUser, passwordHash, salt, displayName, 'user', linkedEngId).run();
+      ).bind(newUserId, rawUser, passwordHash, salt, displayName, nextRole, linkedEngId).run();
       return json({
         ok: true,
         user: {
           id: newUserId,
           username: rawUser,
           name: displayName,
-          role: 'user',
+          role: nextRole,
           engineerId: linkedEngId,
         },
       }, 201);

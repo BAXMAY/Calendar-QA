@@ -35,6 +35,24 @@ const past = {
 check('past audit without result is Pending Result', resolveAuditStatus({ ...past, results: { UTL1: zero } }), 'PENDING_RESULT');
 check('past audit with zero findings saved is Complete', resolveAuditStatus({ ...past, results: { UTL1: { ...zero, recorded: true } } }), 'COMPLETE_DATA');
 
+const futureDate = new Date(Date.now() + 14 * 86400000).toISOString();
+const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
+const fourDaysAgo = new Date(Date.now() - 4 * 86400000).toISOString();
+const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString();
+
+check('future audit edited 2 days ago is Updated Data (Blue)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: tenDaysAgo, updatedAt: twoDaysAgo }),
+  'UPDATED_DATA');
+check('future audit edited 4 days ago is Complete Data (Green)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: tenDaysAgo, updatedAt: fourDaysAgo }),
+  'COMPLETE_DATA');
+check('past audit edited 2 days ago without result is Pending Result (Yellow)',
+  resolveAuditStatus({ ...past, createdAt: tenDaysAgo, updatedAt: twoDaysAgo, results: { UTL1: zero } }),
+  'PENDING_RESULT');
+check('past audit edited 2 days ago with result saved is Complete (Green)',
+  resolveAuditStatus({ ...past, createdAt: tenDaysAgo, updatedAt: twoDaysAgo, results: { UTL1: { ...zero, recorded: true } } }),
+  'COMPLETE_DATA');
+
 await server.close();
 console.log(failed ? `${failed} FAILED` : 'ALL PASS');
 process.exit(failed ? 1 : 0);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { VM } from '../useScheduler';
 import { css, HButton, HInput } from '../ui';
 import { authClient, validateUserId, type UserRecord } from '../utils/authClient';
@@ -9,8 +9,7 @@ interface UsersPanelProps {
   loading: boolean;
   initialError?: string | null;
   onUsersChange: (updater: UserRecord[] | ((prev: UserRecord[]) => UserRecord[])) => void;
-  preselectedHost?: { id: string; name: string } | null;
-  onClearPreselectedHost?: () => void;
+  openDialogSeq?: number;
 }
 
 export function UsersPanel({
@@ -19,44 +18,104 @@ export function UsersPanel({
   loading,
   initialError,
   onUsersChange,
-  preselectedHost,
-  onClearPreselectedHost,
+  openDialogSeq = 0,
 }: UsersPanelProps) {
   const [error, setError] = useState<string | null>(initialError || null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const [newUserId, setNewUserId] = useState('');
+  const siteOptions = vm.siteCodeOptions && vm.siteCodeOptions.length > 0 ? vm.siteCodeOptions : ['UTL1'];
+
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newSite, setNewSite] = useState(siteOptions[0] || 'UTL1');
+  const [newDepartment, setNewDepartment] = useState<'QA' | 'Non-QA'>('QA');
+  const [newRole, setNewRole] = useState<'user' | 'admin'>('user');
+  const [newUserId, setNewUserId] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [selectedHostId, setSelectedHostId] = useState('');
   const [creating, setCreating] = useState(false);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmGrantId, setConfirmGrantId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const formRef = useRef<HTMLFormElement>(null);
-  const userIdInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     if (initialError) setError(initialError);
   }, [initialError]);
 
   useEffect(() => {
-    if (preselectedHost) {
-      setSelectedHostId(preselectedHost.id);
-      setNewName(preselectedHost.name);
-      setError(null);
-      setFeedback(null);
-      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => userIdInputRef.current?.focus(), 180);
+    if (openDialogSeq > 0) {
+      setNewName('');
+      setNewSite(siteOptions[0] || 'UTL1');
+      setNewDepartment('QA');
+      setNewRole('user');
+      setNewUserId('');
+      setNewPassword('');
+      setDialogError(null);
+      setDialogOpen(true);
     }
-  }, [preselectedHost]);
+  }, [openDialogSeq]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (dialogOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!dialogOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [dialogOpen]);
+
+  // Fallback for browsers without <dialog closedby="any">
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const outside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    const onDown = (e: PointerEvent) => {
+      if (dialog.open) pressedOutside = outside(e);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (dialog.open && pressedOutside && outside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, []);
 
   if (!vm.canManage) return null;
 
   const hosts = vm.engineers || [];
   const totalUsers = users.length;
+
+  const openCreateDialog = () => {
+    setNewName('');
+    setNewSite(siteOptions[0] || 'UTL1');
+    setNewDepartment('QA');
+    setNewRole('user');
+    setNewUserId('');
+    setNewPassword('');
+    setDialogError(null);
+    setDialogOpen(true);
+  };
+
+  const closeCreateDialog = () => {
+    setDialogOpen(false);
+    setDialogError(null);
+  };
 
   const resolveLinkedHost = (u: UserRecord) => {
     if (u.engineerId) {
@@ -71,50 +130,50 @@ export function UsersPanel({
     });
   };
 
-  const handleHostSelect = (hostId: string) => {
-    setSelectedHostId(hostId);
-    if (!hostId) {
-      onClearPreselectedHost?.();
-      return;
-    }
-    const host = hosts.find((h) => h.id === hostId);
-    if (host && !newName.trim()) {
-      setNewName(host.name);
-    }
-  };
-
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setDialogError(null);
     setFeedback(null);
 
-    const idCheck = validateUserId(newUserId);
+    const cleanName = newName.trim();
+    if (!cleanName) {
+      setDialogError('Display Name is required.');
+      return;
+    }
+    const cleanUserId = newUserId.trim();
+    const idCheck = validateUserId(cleanUserId);
     if (!idCheck.valid) {
-      setError(idCheck.error || 'Invalid User ID.');
+      setDialogError(idCheck.error || 'Invalid User ID.');
       return;
     }
     if (!newPassword || newPassword.length < 4) {
-      setError('Password must be at least 4 characters long.');
+      setDialogError('Password must be at least 4 characters long.');
+      return;
+    }
+    if (users.some((u) => u.username.toLowerCase() === cleanUserId.toLowerCase())) {
+      setDialogError('User ID is already registered.');
       return;
     }
 
     setCreating(true);
     try {
-      const created = await authClient.createUser({
-        userId: newUserId.trim(),
-        name: newName.trim() || undefined,
-        password: newPassword,
-        engineerId: selectedHostId || undefined,
+      const createdHost = vm.createEngineerQuick({
+        name: cleanName,
+        site: newSite,
+        department: newDepartment,
       });
-      onUsersChange((prev) => [...prev, created]);
-      setNewUserId('');
-      setNewName('');
-      setNewPassword('');
-      setSelectedHostId('');
-      onClearPreselectedHost?.();
-      setFeedback(`Created user "${created.username}" with standard user access.`);
+      const createdUser = await authClient.createUser({
+        userId: cleanUserId,
+        name: cleanName,
+        password: newPassword,
+        role: newRole,
+        engineerId: createdHost.id,
+      });
+      onUsersChange((prev) => [...prev, createdUser]);
+      setDialogOpen(false);
+      setFeedback(`Created QMS Host "${cleanName}" (${newSite} · ${newDepartment}) and ${newRole} account "${createdUser.username}".`);
     } catch (err: any) {
-      setError(err?.message || 'Failed to create user.');
+      setDialogError(err?.message || 'Failed to create user.');
     } finally {
       setCreating(false);
     }
@@ -168,95 +227,156 @@ export function UsersPanel({
         </div>
       )}
 
-      {/* Create New User Card */}
-      <form ref={formRef} onSubmit={handleCreateUser} style={css('background:#fff;border:1px solid #e2e5de;border-radius:14px;padding:18px 20px;margin-bottom:18px')}>
-        <div style={css('display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap')}>
-          <div>
-            <div style={css('font-size:14.5px;font-weight:700;color:#15191e')}>Create new user</div>
-            <div style={css('font-size:12px;color:#7a807a;margin-top:2px')}>
-              New accounts are created with the standard <strong>user</strong> role. Admins cannot create or delete other admins directly.
+      {/* Create New User Native Modal Dialog */}
+      <dialog
+        ref={dialogRef}
+        className="user-modal"
+        aria-labelledby={titleId}
+        {...({ closedby: 'any' } as any)}
+        onClose={() => {
+          if (dialogRef.current) dialogRef.current.returnValue = '';
+          closeCreateDialog();
+        }}
+      >
+        <form onSubmit={handleCreateUser}>
+          <div style={css('padding:16px 20px;border-bottom:1px solid #eef1ea;display:flex;align-items:center;justify-content:space-between;gap:12px')}>
+            <div>
+              <h1 id={titleId} style={css('margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px;color:#15191e')}>Create new user</h1>
+              <div style={css('font-size:11.5px;color:#8a9088;margin-top:2px')}>
+                Adds a QMS Host and creates their workspace login account.
+              </div>
+            </div>
+            <HButton
+              type="button"
+              aria-label="Close dialog"
+              className="tap-square"
+              onClick={closeCreateDialog}
+              style={css('width:28px;height:28px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px')}
+              hover={{ background: '#f1f3ee' }}
+            >
+              ✕
+            </HButton>
+          </div>
+
+          <div style={css('padding:18px 20px;display:flex;flex-direction:column;gap:13px')}>
+            {dialogError && (
+              <div role="alert" style={css('padding:9px 12px;background:#fff1f0;border:1px solid #f2b8b5;border-radius:8px;color:#8f211b;font-size:12px')}>
+                {dialogError}
+              </div>
+            )}
+
+            <div>
+              <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>DISPLAY NAME *</label>
+              <HInput
+                type="text"
+                autoFocus
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Jitra S."
+                style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+              />
+            </div>
+
+            <div style={css('display:grid;grid-template-columns:1fr 1fr;gap:10px')}>
+              <div>
+                <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>SITE *</label>
+                <select
+                  value={newSite}
+                  onChange={(e) => setNewSite(e.target.value)}
+                  style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+                >
+                  {siteOptions.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>DEPARTMENT *</label>
+                <select
+                  value={newDepartment}
+                  onChange={(e) => setNewDepartment(e.target.value === 'Non-QA' ? 'Non-QA' : 'QA')}
+                  style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+                >
+                  <option value="QA">QA</option>
+                  <option value="Non-QA">Non-QA</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>ROLE *</label>
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value === 'admin' ? 'admin' : 'user')}
+                style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>USER ID *</label>
+              <HInput
+                type="text"
+                value={newUserId}
+                onChange={(e) => setNewUserId(e.target.value)}
+                placeholder="e.g. 100512"
+                style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+              />
+            </div>
+
+            <div>
+              <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>PASSWORD *</label>
+              <HInput
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 4 characters"
+                style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
+              />
             </div>
           </div>
-          {preselectedHost && (
-            <button
+
+          <div style={css('padding:14px 20px;border-top:1px solid #eef1ea;display:flex;justify-content:flex-end;gap:8px')}>
+            <HButton
               type="button"
-              onClick={() => {
-                setSelectedHostId('');
-                setNewName('');
-                onClearPreselectedHost?.();
-              }}
-              style={css('border:1px solid #dde0d9;background:#f4f6f1;color:#4a504a;font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;cursor:pointer')}
+              onClick={closeCreateDialog}
+              className="tap"
+              style={css("padding:8px 14px;border-radius:8px;border:1px solid #e0e3dc;background:#f4f6f1;color:#3c423d;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+              hover={{ background: '#eaede6' }}
             >
-              Creating for: {preselectedHost.name} ✕
-            </button>
-          )}
-        </div>
-        <div style={css('display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end')}>
-          <div>
-            <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>LINK QMS HOST</label>
-            <select
-              value={selectedHostId}
-              onChange={(e) => handleHostSelect(e.target.value)}
-              style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
-            >
-              <option value="">Optional — none</option>
-              {hosts.map((h) => (
-                <option key={h.id} value={h.id}>{h.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>USER ID *</label>
-            <input
-              ref={userIdInputRef}
-              type="text"
-              value={newUserId}
-              onChange={(e) => setNewUserId(e.target.value)}
-              placeholder="e.g. 100512"
-              style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
-            />
-          </div>
-          <div>
-            <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>DISPLAY NAME</label>
-            <HInput
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Optional display name"
-              style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
-            />
-          </div>
-          <div>
-            <label style={css("display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:.4px;margin-bottom:5px")}>PASSWORD *</label>
-            <HInput
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Min 4 characters"
-              style={css("width:100%;padding:8px 10px;border:1px solid #dde0d9;border-radius:8px;font-size:13px;font-family:'Archivo',sans-serif;color:#15191e;background:#fff")}
-            />
-          </div>
-          <div>
+              Cancel
+            </HButton>
             <HButton
               type="submit"
               disabled={creating}
               className="tap"
-              style={css("width:100%;padding:9px 14px;border-radius:8px;border:0;background:#15191e;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+              style={css("padding:8px 16px;border-radius:8px;border:0;background:#15191e;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
               hover={{ background: '#2a3038' }}
             >
               {creating ? 'Creating…' : '+ Create user'}
             </HButton>
           </div>
-        </div>
-      </form>
+        </form>
+      </dialog>
 
       {/* Users Table */}
       <div style={css('background:#fff;border:1px solid #e2e5de;border-radius:14px;overflow:hidden')}>
-        <div style={css('padding:14px 18px;border-bottom:1px solid #e7eae3;display:flex;align-items:center;justify-content:space-between;gap:10px')}>
-          <div style={css('font-size:14px;font-weight:700;color:#15191e')}>Users &amp; Roles</div>
-          <span style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a9088")}>
-            {loading ? 'Loading…' : `${totalUsers} account${totalUsers === 1 ? '' : 's'}`}
-          </span>
+        <div style={css('padding:14px 20px;border-bottom:1px solid #e7eae3;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap')}>
+          <div style={css('font-size:13.5px;font-weight:700;color:#15191e')}>
+            Users &amp; Roles <span style={css('color:#9aa097;font-weight:500')}>· {loading ? '…' : totalUsers}</span>
+          </div>
+          <HButton
+            type="button"
+            className="tap"
+            onClick={openCreateDialog}
+            style={css("background:#15191e;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+            hover={{ background: '#23282e' }}
+          >
+            + New User
+          </HButton>
         </div>
 
         {!loading && users.length === 0 && (
@@ -277,7 +397,7 @@ export function UsersPanel({
             <div
               key={u.id}
               style={css(
-                'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;flex-wrap:wrap;' +
+                'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;flex-wrap:wrap;' +
                 (idx < users.length - 1 ? 'border-bottom:1px solid #eef1ea;' : '')
               )}
             >

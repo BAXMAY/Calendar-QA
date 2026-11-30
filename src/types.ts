@@ -801,6 +801,7 @@ export function hasAuditResultsEntered(a?: any): boolean {
   return isAuditResultCompleted(a);
 }
 
+export const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000; // 259,200,000 ms
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000; // 604,800,000 ms
 
 export function parseTimestamp(val?: string | number): number {
@@ -871,12 +872,13 @@ export function isAppointmentDatePastOrToday(apt: any, now: Date = new Date()): 
 }
 
 /**
- * Strict Status Priority Order:
+ * Status Priority Order:
  * 1. Red (Incomplete Data): Required fields are missing or unassigned.
- * 2. Blue (Updated Data): Data is complete AND updatedAt exists AND (now - updatedAt) <= 7 days (and updatedAt > createdAt).
- * 3. Purple (New Data): Data is complete AND (now - createdAt) <= 7 days (future OR backdated past), unless a more recent edit qualifies as blue.
- * 4. Yellow (Pending Result): Data is complete, older than 7 days since creation/update, AND appointmentDate is in the past without a recorded audit result.
- * 5. Green (Complete Data): Default fallback when data is complete and older than 7 days.
+ * 2. Green (Complete Data): Audit result has already been entered/saved.
+ * 3. Yellow (Pending Result): Appointment date is today or in the past without a recorded audit result.
+ * 4. Blue (Updated Data): Data is complete AND updatedAt exists AND (now - updatedAt) <= 3 days (and updatedAt > createdAt).
+ * 5. Purple (New Data): Data is complete AND (now - createdAt) <= 7 days, unless a more recent edit qualifies as blue.
+ * 6. Green (Complete Data): Default fallback when data is complete and outside the above windows.
  */
 export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditStatusKey => {
   if (!apt) return 'COMPLETE_DATA';
@@ -890,28 +892,32 @@ export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditS
   const createdTime = parseTimestamp(apt.createdAt);
   const updatedTime = parseTimestamp(apt.updatedAt);
 
-  // 2. A recent edit takes precedence over the new-data window, so editing
-  //    a newly created assignment (for example, changing its site) turns it blue.
+  // 2. Recorded audit results always show as Complete (Green)
+  if (isAuditResultCompleted(apt)) {
+    return 'COMPLETE_DATA';
+  }
+
+  // 3. Past or on audit date without recorded result -> Pending Result (Yellow)
+  if (isAppointmentDatePastOrToday(apt, new Date(now))) {
+    return 'PENDING_RESULT';
+  }
+
+  // 4. A recent edit within 3 days -> Updated Data (Blue)
   if (
     updatedTime > 0 &&
     (!createdTime || updatedTime > createdTime + 1000) &&
-    (now - updatedTime) <= SEVEN_DAYS_MS &&
+    (now - updatedTime) <= THREE_DAYS_MS &&
     now >= updatedTime
   ) {
     return 'UPDATED_DATA';
   }
 
-  // 3. Newly created within 7 days -> Purple (even if appointmentDate in the past)
+  // 5. Newly created within 7 days -> New Data (Purple)
   if (createdTime > 0 && (now - createdTime) <= SEVEN_DAYS_MS && createdTime <= now + 60000) {
     return 'NEW_DATA';
   }
 
-  // 4. Pending result -> Yellow (appointmentDate in past without recorded result, older than 7 days)
-  if (isAppointmentDatePastOrToday(apt, new Date(now)) && !isAuditResultCompleted(apt)) {
-    return 'PENDING_RESULT';
-  }
-
-  // 5. Default fallback -> Green
+  // 6. Default fallback -> Green
   return 'COMPLETE_DATA';
 };
 

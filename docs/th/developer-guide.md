@@ -109,7 +109,7 @@ Vite ที่ `http://localhost:5173` เหมาะกับงาน layout 
 | `custom_holidays` | `date` | กฎวันหยุด shutdown no-customer-audit และ working-day พร้อมไซต์ที่ล็อก |
 | `activity` | `id` | activity feed แบบเก่า (แสดงในหน้า Profile) และแถว audit ของการเปลี่ยนวันหยุด โดยระบุบัญชีที่ sign-in อยู่ หน้า History ไม่ได้ใช้ตารางนี้ |
 | `history_log` | `id` | History ที่ใช้ร่วมกัน (migration `0021`): หนึ่งแถวต่อหนึ่งการเปลี่ยนแปลง โดย Worker กำหนดผู้ใช้และเวลาจาก session ส่วน action, entity, คำอธิบาย และ metadata มาจากเบราว์เซอร์ |
-| `users` | `id` | ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท |
+| `users` | `id` | ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท (`admin` / `user`) และ `engineer_id` (ไม่บังคับ) |
 | `sessions` | `token_hash` | session ฝั่งเซิร์ฟเวอร์ (เชื่อม `users` เชิงตรรกะ ไม่มี foreign key) แถวที่หมดอายุแล้วไม่ถูกลบทิ้ง |
 
 อ่าน migration ตามลำดับเลขตั้งแต่ `0001_init.sql` ห้ามแก้ migration ที่อาจ apply ไปแล้ว ให้เพิ่มไฟล์หมายเลขถัดไป
@@ -134,6 +134,7 @@ Worker ยังแก้ schema ตอน runtime ด้วย: ใน request 
 | `state` | `GET` | ข้อมูลทั้งหมดที่แอปใช้ตอนเริ่ม |
 | `assignments` · `assignments/:id` | `GET` `POST` · `PUT` `DELETE` | วันของนัดหมาย `PUT` จะ merge body บางส่วนเข้ากับแถวที่เก็บไว้ |
 | `orders` · `orders/:id` | `GET` `POST` · `PUT` `DELETE` | Orders `DELETE` จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย |
+| `users` · `users/:id/role` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `DELETE` | จัดการผู้ใช้สำหรับ Admin เท่านั้น: ดูรายการ สร้างบัญชี `user` เลื่อนสิทธิ์ `user` เป็น `admin` และลบ `user` (ห้ามสร้างหรือลบ `admin` โดยตรง) |
 | `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Host `DELETE` จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย |
 | `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | plant แบบเก่า (UI ไม่ได้ใช้) |
 | `comments` · `comments/:id` | `POST` · `DELETE` | บันทึกของวัน |
@@ -156,7 +157,7 @@ session ใช้ cookie `qa_session` แบบ HttpOnly (`SameSite=Lax` แล�
 | สถานะ: Incomplete → Updated → New → Pending Result → Complete ด้วยกรอบเวลา 7 วัน การตรวจนับว่ามีผลตรวจเมื่อบันทึกผลตรวจของไซต์แล้ว (`recorded: true` ซึ่งตั้งโดย **Save Results**) หรือมีจำนวนใดมากกว่า 0 ส่วน **Clear Results** จะบันทึกค่า 0 โดยไม่มี flag นี้ | `resolveAuditStatus()`, `isAuditResultCompleted()` และ `STATUS_COLOR_MAP` ใน `src/types.ts` |
 | สีพื้นและขอบการ์ดมาจากสถานะ (`getApptCardColors()`) แถบซ้ายมาจากสีไซต์ (`siteColorsOfAssignment()` + `getAccentStyle()`) | `src/useScheduler.ts`; สีไซต์คือ `initialSiteColors` (`src/data.ts`) ที่ถูกทับด้วยตัวเลือก `site_code` จาก D1 แก้ได้ที่ Manage → Options → Site |
 | Public Holiday และวันหยุดสุดสัปดาห์ถูกข้ามออกจากช่วงวันที่; No Customer Audits ปิด CS; Shutdown Plant ปิด CS ทุกไซต์ และปิด IA เฉพาะไซต์ที่ล็อก; Working Day ยกเว้นวันหยุดในตัว (built-in) | `src/holidays.ts` บังคับใช้**เฉพาะในเบราว์เซอร์** ใน `submitCreate()` / `submitEdit()` การลากย้าย (drag-move), duplicate, copy-week และ Worker ไม่ได้ตรวจกฎเหล่านี้ |
-| ตัวเลือก dropdown มาจากนัดหมายที่ใช้งานอยู่ ยกเว้น Site (รายการคงที่) | `getActiveDropdownOptions()` ใน `src/utils/auditOptionsHelper.ts` |
+| ตัวเลือก dropdown มาจากนัดหมายที่ใช้งานอยู่ ยกเว้น Site (รายการคงที่) และ QMS Host (รวม `engineers` และ `auditorOptions` ด้วย) | `getActiveDropdownOptions()` ใน `src/utils/auditOptionsHelper.ts`; `auditorSuggestions` ใน `src/components/AppointmentFormFields.tsx` |
 | วันที่มีประเภท entity ไซต์ และ purpose เดียวกัน นับเป็นการตรวจ 1 ครั้งเมื่อห่างกันไม่เกิน 1 วันตามปฏิทิน (ดังนั้นศุกร์ → จันทร์นับเป็น 2 ครั้ง และวันหยุดจะตัดช่วงต่อเนื่องออกจากกัน) สำหรับ IA entity คือ standard / category / area และ purpose คือ area | `calculateAuditStats()` ใน `src/utils/auditMetricsHelper.ts` (`calculateUnifiedAuditMetrics` เป็น alias) |
 | ข้อความรองของการ์ด: "purpose - host" หากไม่มี host การ์ดจะแสดง "purpose - Unassigned" และแสดง "Unassigned" เมื่อไม่มีทั้งสองค่า | `formatCardSubtitle()` ใน `src/types.ts` |
 | ตัวคั่นฟิลด์หลายค่า: Site `/`; Standard, QMS Host, Purpose, Target Package, Customer Name `, `; Area ` / ` ส่วน Worker รวม array `qmsHost` ด้วย `, ` และ array `standard` ด้วย `/` | ฟิลด์ในฟอร์มอยู่ใน `AppointmentFormFields.tsx`; normalizer อยู่ใน `src/types.ts` |

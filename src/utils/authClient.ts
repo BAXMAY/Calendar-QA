@@ -413,15 +413,16 @@ export const authClient = {
   },
 
   /**
-   * Create a new standard user account (Admin only; always created with role 'user')
+   * Create a new user account (Admin only)
    */
-  async createUser(input: { userId: string; password: string; name?: string; engineerId?: string }): Promise<UserRecord> {
+  async createUser(input: { userId: string; password: string; name?: string; role?: 'admin' | 'user'; engineerId?: string }): Promise<UserRecord> {
     const cleanUser = input.userId.trim();
     const check = validateUserId(cleanUser);
     if (!check.valid) throw new Error(check.error);
     if (!input.password || input.password.length < 4) {
       throw new Error('Password must be at least 4 characters long.');
     }
+    const targetRole: 'admin' | 'user' = input.role === 'admin' ? 'admin' : 'user';
 
     try {
       const res = await fetch('/api/users', {
@@ -433,7 +434,7 @@ export const authClient = {
           password: input.password,
           name: input.name?.trim() || cleanUser,
           engineerId: input.engineerId || '',
-          role: 'user',
+          role: targetRole,
         }),
       });
       if (res.ok) {
@@ -458,7 +459,7 @@ export const authClient = {
       id: 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       username: cleanUser,
       name: input.name?.trim() || cleanUser,
-      role: 'user',
+      role: targetRole,
       engineerId: input.engineerId || '',
       salt,
       passwordHash,

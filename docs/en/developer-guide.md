@@ -109,7 +109,7 @@ If the screen is empty, check which mode you are in (Vite only or Worker + D1), 
 | `custom_holidays` | `date` | Holiday, shutdown, no-customer-audit, and working-day rules, with locked sites |
 | `activity` | `id` | The legacy activity feed (shown on Profile) and audit rows for holiday changes, attributed to the signed-in account. Not used by the History screen. |
 | `history_log` | `id` | The shared History (migration `0021`): one row per change, with the user and time set by the Worker from the session; action, entity, description and metadata come from the browser. |
-| `users` | `id` | Username, password hash and salt, display name, role |
+| `users` | `id` | Username, password hash and salt, display name, role (`admin` / `user`), optional `engineer_id` link |
 | `sessions` | `token_hash` | Server sessions (logical link to `users`; no foreign key). Expired rows are not purged. |
 
 Read the migrations in numeric order from `0001_init.sql`. Never edit a migration that may already be applied; add the next number.
@@ -134,6 +134,7 @@ All routes are same-origin under `/api/`. The Worker answers a cross-origin requ
 | `state` | `GET` | Everything the app needs at startup |
 | `assignments` · `assignments/:id` | `GET` `POST` · `PUT` `DELETE` | Appointment days. `PUT` merges a partial body onto the stored row. |
 | `orders` · `orders/:id` | `GET` `POST` · `PUT` `DELETE` | Orders. `DELETE` also deletes every linked assignment and its comments. |
+| `users` · `users/:id/role` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `DELETE` | Admin-only user management: list accounts, create a `user` account, promote a `user` to `admin`, and delete a `user` (cannot create or delete `admin` accounts) |
 | `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Hosts. `DELETE` also deletes every linked assignment and its comments. |
 | `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | Legacy plants (unused by the UI) |
 | `comments` · `comments/:id` | `POST` · `DELETE` | Day notes |
@@ -156,7 +157,7 @@ Each rule has one home in code. Change it there, not in a component.
 | Status: Incomplete → Updated → New → Pending Result → Complete, 7-day windows. An audit has a result when a site result is saved (`recorded: true`, set by **Save Results**) or any count is above 0; **Clear Results** saves zeros without the flag. | `resolveAuditStatus()`, `isAuditResultCompleted()` and `STATUS_COLOR_MAP` in `src/types.ts` |
 | Card fill and border from status (`getApptCardColors()`); left strip from the site color (`siteColorsOfAssignment()` + `getAccentStyle()`) | `src/useScheduler.ts`; site colors are `initialSiteColors` (`src/data.ts`) overlaid with D1 `site_code` options, edited in Manage → Options → Site |
 | Public Holiday and weekends are skipped from a range; No Customer Audits blocks CS; Shutdown Plant blocks CS at all sites and IA only at locked sites; Working Day overrides a built-in holiday | `src/holidays.ts`; enforced **only in the browser**, in `submitCreate()` / `submitEdit()`. Drag-move, duplicate, copy-week and the Worker do not check them. |
-| Dropdown suggestions come from appointments in use, except Site (fixed list) | `getActiveDropdownOptions()` in `src/utils/auditOptionsHelper.ts` |
+| Dropdown suggestions come from appointments in use, except Site (fixed list) and QMS Host (also includes `engineers` and `auditorOptions`) | `getActiveDropdownOptions()` in `src/utils/auditOptionsHelper.ts`; `auditorSuggestions` in `src/components/AppointmentFormFields.tsx` |
 | Days with the same type, entity, site and purpose count as one audit when they are at most 1 calendar day apart (so Friday → Monday counts twice, and a holiday splits a run). For IA the entity is standard / category / area and the purpose is the area. | `calculateAuditStats()` in `src/utils/auditMetricsHelper.ts` (`calculateUnifiedAuditMetrics` is an alias) |
 | Card subtitle: "purpose - host"; cards show "purpose - Unassigned" when there is no host, "Unassigned" when there is neither | `formatCardSubtitle()` in `src/types.ts` |
 | Multi-value separators: Site `/`; Standard, QMS Host, Purpose, Target Package, Customer Name `, `; Area ` / `. The Worker joins a `qmsHost` array with `, ` and a `standard` array with `/`. | Form fields in `AppointmentFormFields.tsx`; normalizers in `src/types.ts` |

@@ -21,7 +21,7 @@ export function Admin({ vm }: { vm: VM }) {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
-  const [preselectedHost, setPreselectedHost] = useState<{ id: string; name: string } | null>(null);
+  const [createDialogSeq, setCreateDialogSeq] = useState(0);
 
   useEffect(() => {
     if (!vm.canManage) return;
@@ -51,8 +51,6 @@ export function Admin({ vm }: { vm: VM }) {
   const qaCount = hosts.filter((h) => h.department === 'QA').length;
   const nonQaCount = hosts.filter((h) => h.department === 'Non-QA').length;
   const unassignedCount = totalHosts - qaCount - nonQaCount;
-  const hostsWithUserCount = hosts.filter((h) => Boolean(findUserForHost(h, users))).length;
-  const hostsWithoutUserCount = totalHosts - hostsWithUserCount;
 
   const totalUsers = users.length;
   const adminCount = users.filter((u) => (u.role || 'user').toLowerCase() === 'admin').length;
@@ -83,26 +81,25 @@ export function Admin({ vm }: { vm: VM }) {
                 <div style={css("font-size:28px;font-weight:800;color:#15191e;margin-top:4px;line-height:1.1;font-family:'Archivo',sans-serif")}>
                   {totalHosts}
                 </div>
-                <div style={css('display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;user-select:none')}>
-                  <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd")}>
-                    {qaCount} QA
-                  </span>
-                  <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#fef3c7;color:#92400e;border:1px solid #fde68a")}>
-                    {nonQaCount} Non-QA
-                  </span>
-                  {unassignedCount > 0 && (
-                    <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11px;font-weight:500;font-family:'Archivo',sans-serif;background:#f4f4f5;color:#71717a;border:1px solid #e4e4f7")}>
-                      {unassignedCount} Unassigned
+                <div style={css('margin-top:12px;padding-top:10px;border-top:1px solid #f1f3ee;display:flex;flex-direction:column;gap:9px;user-select:none')}>
+                  <div style={css('display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap')}>
+                    <span style={css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:0.4px;text-transform:uppercase")}>
+                      User Account
                     </span>
-                  )}
-                </div>
-                <div style={css('display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;user-select:none')}>
-                  <span style={css("display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Archivo',sans-serif;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0")}>
-                    {hostsWithUserCount} Has User
-                  </span>
-                  <span style={css("display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Archivo',sans-serif;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa")}>
-                    {hostsWithoutUserCount} No User
-                  </span>
+                    <div style={css('display:flex;align-items:center;gap:6px;flex-wrap:wrap')}>
+                      <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd")}>
+                        {qaCount} QA
+                      </span>
+                      <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#fef3c7;color:#92400e;border:1px solid #fde68a")}>
+                        {nonQaCount} Non-QA
+                      </span>
+                      {unassignedCount > 0 && (
+                        <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11px;font-weight:500;font-family:'Archivo',sans-serif;background:#f4f4f5;color:#71717a;border:1px solid #e4e4f7")}>
+                          {unassignedCount} Unassigned
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -113,14 +110,18 @@ export function Admin({ vm }: { vm: VM }) {
                 <div style={css("font-size:28px;font-weight:800;color:#15191e;margin-top:4px;line-height:1.1;font-family:'Archivo',sans-serif")}>
                   {usersLoading ? '…' : totalUsers}
                 </div>
-                <div style={css('display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;user-select:none')}>
-                  <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#eef2fd;color:#2756d6;border:1px solid #c7d5fa")}>
-                    {adminCount} Admin
+                <div style={css('margin-top:12px;padding-top:10px;border-top:1px solid #f1f3ee;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;user-select:none')}>
+                  <span style={css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#8a9088;letter-spacing:0.4px;text-transform:uppercase")}>
+                    Role
                   </span>
-                  <span style={css('color:#d4d4d8;font-size:13px')}>·</span>
-                  <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#f4f6f1;color:#3c423d;border:1px solid #dde0d9")}>
-                    {standardUserCount} User
-                  </span>
+                  <div style={css('display:flex;align-items:center;gap:6px;flex-wrap:wrap')}>
+                    <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#eef2fd;color:#2756d6;border:1px solid #c7d5fa")}>
+                      {adminCount} Admin
+                    </span>
+                    <span style={css("display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;background:#f4f6f1;color:#3c423d;border:1px solid #dde0d9")}>
+                      {standardUserCount} User
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -128,7 +129,7 @@ export function Admin({ vm }: { vm: VM }) {
             <EngineersTable
               vm={vm}
               users={users}
-              onCreateUserForHost={(host) => setPreselectedHost({ id: host.id, name: host.name })}
+              onNewQmsHost={() => setCreateDialogSeq((n) => n + 1)}
             />
 
             <div style={css('margin-top:20px')}>
@@ -138,8 +139,7 @@ export function Admin({ vm }: { vm: VM }) {
                 loading={usersLoading}
                 initialError={usersError}
                 onUsersChange={setUsers}
-                preselectedHost={preselectedHost}
-                onClearPreselectedHost={() => setPreselectedHost(null)}
+                openDialogSeq={createDialogSeq}
               />
             </div>
           </>
@@ -378,11 +378,11 @@ function DepartmentFilterDropdown({
 function EngineersTable({
   vm,
   users,
-  onCreateUserForHost,
+  onNewQmsHost,
 }: {
   vm: VM;
   users: UserRecord[];
-  onCreateUserForHost: (host: { id: string; name: string }) => void;
+  onNewQmsHost: () => void;
 }) {
   const [selectedDepartments, setSelectedDepartments] = useState<('QA' | 'Non-QA')[]>([]);
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'has_user' | 'no_user'>('all');
@@ -492,7 +492,7 @@ function EngineersTable({
               ✕ Clear filters
             </button>
           )}
-          <HButton className="tap" onClick={vm.addEngineer} style={css("background:#15191e;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")} hover={{ background: '#23282e' }}>+ New QMS Host</HButton>
+          <HButton className="tap" onClick={onNewQmsHost} style={css("background:#15191e;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")} hover={{ background: '#23282e' }}>+ New QMS Host</HButton>
         </div>
       </div>
       <div style={css('position:relative;z-index:1')}>
@@ -601,37 +601,21 @@ function EngineersTable({
                 </div>
               </div>
             </div>
-            <div style={css('display:flex;align-items:center;gap:6px;flex-shrink:0')}>
-              {!matchedUser && (
-                <button
-                  type="button"
-                  className="tap"
-                  onClick={(evt) => {
-                    evt.stopPropagation();
-                    onCreateUserForHost({ id: e.id, name: e.name });
-                  }}
-                  style={css("padding:5px 10px;border-radius:7px;border:1px solid #c7d5fa;background:#eef2fd;color:#2756d6;font-size:11px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
-                  title={`Create login user for ${e.name}`}
-                >
-                  + Create User
-                </button>
-              )}
-              <button className="tap-square"
-                onClick={e.onDelete}
-                title="Remove QMS Host"
-                style={css("background:none;border:none;cursor:pointer;color:#9aa097;font-size:16px;padding:6px 10px;border-radius:6px;transition:all 0.12s;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0")}
-                onMouseEnter={(evt) => {
-                  evt.currentTarget.style.color = '#ef4444';
-                  evt.currentTarget.style.background = '#fef2f2';
-                }}
-                onMouseLeave={(evt) => {
-                  evt.currentTarget.style.color = '#9aa097';
-                  evt.currentTarget.style.background = 'none';
-                }}
-              >
-                ×
-              </button>
-            </div>
+            <button className="tap-square"
+              onClick={e.onDelete}
+              title="Remove QMS Host"
+              style={css("background:none;border:none;cursor:pointer;color:#9aa097;font-size:16px;padding:6px 10px;border-radius:6px;transition:all 0.12s;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0")}
+              onMouseEnter={(evt) => {
+                evt.currentTarget.style.color = '#ef4444';
+                evt.currentTarget.style.background = '#fef2f2';
+              }}
+              onMouseLeave={(evt) => {
+                evt.currentTarget.style.color = '#9aa097';
+                evt.currentTarget.style.background = 'none';
+              }}
+            >
+              ×
+            </button>
           </div>
           );
         })}
