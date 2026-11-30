@@ -19,10 +19,10 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
 1. Enter your **User ID** and **Password**, then select **Sign in**. The app opens **Schedule** on the current month.
 2. Tick **Remember me on this device** to stay signed in for up to 30 days. Without it, your session ends when you close the browser, and after 12 hours at most.
-3. New account: choose **Sign up** and fill in **User ID** (at least 3 characters: letters, digits, `.`, `_` or `-`), **Staff registration code** (from your administrator), **Password** (at least 4 characters) and **Confirm password**. The app then returns to **Sign in**; sign in with the new account.
+3. New accounts are created by an **Admin** in **Manage → User & Role** (self-registration / **Sign up** is disabled). Ask your QA Admin if you need an account.
 4. To change your password, choose **Change password** and enter your current password first. Changing it ends every session for your account, so sign in again with the new password. There is no "forgot password" reset: if you forget it, ask the administrator.
 
-![The sign-in screen with User ID, Password, Remember me, Change password, and Sign up.](../images/login.png "Sign-in screen")
+![The sign-in screen with User ID, Password, Remember me, and Change password.](../images/login.png "Sign-in screen")
 
 ### 1.3 Find your way around
 
@@ -205,7 +205,14 @@ Open **Summary** for the year's totals: audits, customer visits by site and mont
 
 ### 6.3 History
 
-Open **History** to see what everyone changed: appointments, results, options, and holiday rules. The server records who made each change and when, so the name shown is the account that was signed in. Filter by text, **All Actions**, **All Entities** (grouped into expandable categories: **Schedule**, **Table**, **Summary**, and **Manage**, with **Select All | Clear**), and date range; times are shown in your local time. History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list in Manage are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
+Open **History** to see what everyone changed: appointments, results, options, and holiday rules. The server records who made each change and when, so the name shown is the account that was signed in. Filter by text, **All Actions**, **All Entities**, and date range; times are shown in your local time.
+
+- **All Entities** is organized into four expandable categories (with **Select All | Clear**):
+  - **Schedule**: `Appointment` (creating, editing, moving, or deleting appointments)
+  - **Table**: `Audit Results` (saving or updating audit findings)
+  - **Summary**: `Findings Summary` (findings summary updates)
+  - **Manage**: `Holiday / Restriction`, `QMS Host`, `Customer`, `End Customer`, `Site`, `Standard`, `Purpose`, `Target Package`, `Customer Name`, and `Audit Category`
+- History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list order are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
 
 > [!NOTE]
 > An entry marked **This browser only** is stored only on this computer: it was recorded before History moved to the server, or it could not be saved there (a warning appears when that happens). Colleagues do not see it, and clearing browser data erases it.
@@ -233,9 +240,9 @@ Open **History** to see what everyone changed: appointments, results, options, a
 | Cannot book an IA | Every day is a weekend or public holiday, or a `Shutdown Plant` day in the range locks one of your sites. |
 | Cannot open an appointment from Schedule | Its day became a public holiday. Open it from **Table**. |
 | Data looks out of date, or every change shows "A change could not be saved to the shared calendar" | Your session has ended (browser closed without Remember me, the 12-hour or 30-day limit, or a password change), but the app kept showing this browser's copy. Choose **Sign out**, then sign in again. |
-| A change disappeared after refresh | Read the warning and check your connection; report it before retrying. |
+| A change disappeared after refresh | The screen updates immediately (optimistic UI) while saving to the server in the background. If your session expired or the connection dropped (showing *"A change could not be saved..."*), reloading overwrites unsaved local edits with the server state. Sign out and sign in again before retrying. |
 | Export does not match | Filters, date range, year, and result count. |
 | Sign-in screen appears every time | InPrivate/Incognito, or the browser clears site data on exit. |
-| Cannot sign in or sign up | Check User ID and password. Ask the administrator for a registration code, or to reset a forgotten password. |
+| Cannot sign in | Check User ID and password. Ask your QA Admin to create your account in **Manage → User & Role** or reset a forgotten password. |
 
 When you report a problem, include the page, the time, the site, and what you did. Remove customer details from screenshots.

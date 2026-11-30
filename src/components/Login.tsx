@@ -3,14 +3,13 @@ import type { VM } from '../useScheduler';
 import { css, HButton, HInput } from '../ui';
 import { authClient, validateUserId } from '../utils/authClient';
 
-type AuthMode = 'signin' | 'signup' | 'reset';
+type AuthMode = 'signin' | 'reset';
 
 export function Login({ vm }: { vm: VM }) {
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
-  const [registrationCode, setRegistrationCode] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -24,14 +23,6 @@ export function Login({ vm }: { vm: VM }) {
     if (vm.setLoginEmail) vm.setLoginEmail('');
     if (vm.setLoginPass) vm.setLoginPass('');
   }, []);
-
-  const switchToSignUp = () => {
-    setAuthMode('signup');
-    setError(null);
-    setSuccess(null);
-    setPassword('');
-    setConfirmPassword('');
-  };
 
   const switchToSignIn = () => {
     setAuthMode('signin');
@@ -74,51 +65,6 @@ export function Login({ vm }: { vm: VM }) {
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please check your credentials.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignUp = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const cleanId = userId.trim();
-    const idCheck = validateUserId(cleanId);
-    if (!idCheck.valid) {
-      setError(idCheck.error || 'Please enter a valid User ID.');
-      return;
-    }
-
-    if (!password) {
-      setError('Password is required.');
-      return;
-    }
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters long.');
-      return;
-    }
-    if (!confirmPassword) {
-      setError('Please confirm your password.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match. Please ensure both passwords are identical.');
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const res = await authClient.register(cleanId, password, undefined, registrationCode);
-      if (res.ok) {
-        setAuthMode('signin');
-        setPassword('');
-        setConfirmPassword('');
-        setSuccess(`Account registered for ${cleanId}! Please sign in with your password.`);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -216,120 +162,6 @@ export function Login({ vm }: { vm: VM }) {
 
       <div style={vm.loginFormWrapStyle}>
         <div style={css('width:100%;max-width:360px;animation:fadeUp .35s ease')}>
-          {authMode === 'signup' && (
-            /* --- Sign Up View --- */
-            <form onSubmit={handleSignUp} noValidate autoComplete="off">
-              <div style={css('font-size:21px;font-weight:700;letter-spacing:-.3px;margin-bottom:5px')}>
-                Create an account
-              </div>
-              <div style={css('font-size:13px;color:#7a807a;margin-bottom:22px')}>
-                Enter your User ID to register
-              </div>
-
-              {error && (
-                <div style={css('display:flex;align-items:flex-start;gap:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:12.5px;margin-bottom:16px;line-height:1.4')}>
-                  <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" style={{ flexShrink: 0, marginTop: '2px' }}>
-                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <label htmlFor="signup-user-id" style={css('font-size:11px;font-weight:600;color:#5c625c;display:block;margin-bottom:6px')}>
-                User ID
-              </label>
-              <HInput
-                id="signup-user-id"
-                type="text"
-                autoComplete="off"
-                placeholder="Enter your User ID"
-                value={userId}
-                onChange={(e) => {
-                  setUserId(e.target.value);
-                  vm.setLoginEmail(e.target.value);
-                  if (error) setError(null);
-                }}
-                disabled={loading}
-                style={css("width:100%;border:1px solid #dde0d9;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:'Archivo',sans-serif;color:#23282a;outline:none;margin-bottom:14px;background:#fff")}
-                focus={{ borderColor: '#9bb0e8' }}
-              />
-
-              <label htmlFor="signup-registration-code" style={css('font-size:11px;font-weight:600;color:#5c625c;display:block;margin-bottom:6px')}>
-                Staff registration code
-              </label>
-              <HInput
-                id="signup-registration-code"
-                type="password"
-                autoComplete="off"
-                placeholder="Enter the code provided by your administrator"
-                value={registrationCode}
-                onChange={(e) => {
-                  setRegistrationCode(e.target.value);
-                  if (error) setError(null);
-                }}
-                disabled={loading}
-                style={css("width:100%;border:1px solid #dde0d9;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:'Archivo',sans-serif;color:#23282a;outline:none;margin-bottom:14px;background:#fff")}
-                focus={{ borderColor: '#9bb0e8' }}
-              />
-
-              <label htmlFor="signup-pass" style={css('font-size:11px;font-weight:600;color:#5c625c;display:block;margin-bottom:6px')}>
-                Password
-              </label>
-              <HInput
-                id="signup-pass"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                disabled={loading}
-                style={css("width:100%;border:1px solid #dde0d9;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:'Archivo',sans-serif;color:#23282a;outline:none;margin-bottom:14px;background:#fff")}
-                focus={{ borderColor: '#9bb0e8' }}
-              />
-
-              <label htmlFor="signup-confirm-pass" style={css('font-size:11px;font-weight:600;color:#5c625c;display:block;margin-bottom:6px')}>
-                Confirm password
-              </label>
-              <HInput
-                id="signup-confirm-pass"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                disabled={loading}
-                style={css("width:100%;border:1px solid #dde0d9;border-radius:9px;padding:11px 13px;font-size:13.5px;font-family:'Archivo',sans-serif;color:#23282a;outline:none;margin-bottom:20px;background:#fff")}
-                focus={{ borderColor: '#9bb0e8' }}
-              />
-
-              <HButton
-                type="submit"
-                disabled={loading}
-                style={css(`width:100%;background:#15191e;color:#fff;border:none;border-radius:9px;padding:12px;font-size:14px;font-weight:600;cursor:${loading ? 'not-allowed' : 'pointer'};font-family:'Archivo',sans-serif;margin-bottom:16px;opacity:${loading ? 0.75 : 1}`)}
-                hover={{ background: '#23282e' }}
-              >
-                {loading ? 'Creating account...' : 'Sign up'}
-              </HButton>
-
-              <div style={css('font-size:13px;color:#6b726c;text-align:center;margin-bottom:26px')}>
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={switchToSignIn}
-                  style={css("background:none;border:none;padding:0;color:#15191e;font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline;font-family:'Archivo',sans-serif")}
-                >
-                  Sign in
-                </button>
-              </div>
-            </form>
-          )}
-
           {authMode === 'reset' && (
             /* --- Reset Password View --- */
             <form onSubmit={handleResetPassword} noValidate autoComplete="off">
@@ -537,22 +369,11 @@ export function Login({ vm }: { vm: VM }) {
               <HButton
                 type="submit"
                 disabled={loading}
-                style={css(`width:100%;background:#15191e;color:#fff;border:none;border-radius:9px;padding:12px;font-size:14px;font-weight:600;cursor:${loading ? 'not-allowed' : 'pointer'};font-family:'Archivo',sans-serif;margin-bottom:16px;opacity:${loading ? 0.75 : 1}`)}
+                style={css(`width:100%;background:#15191e;color:#fff;border:none;border-radius:9px;padding:12px;font-size:14px;font-weight:600;cursor:${loading ? 'not-allowed' : 'pointer'};font-family:'Archivo',sans-serif;margin-bottom:26px;opacity:${loading ? 0.75 : 1}`)}
                 hover={{ background: '#23282e' }}
               >
                 {loading ? 'Signing in...' : 'Sign in'}
               </HButton>
-
-              <div style={css('font-size:13px;color:#6b726c;text-align:center;margin-bottom:26px')}>
-                Don&apos;t have an account?{' '}
-                <button
-                  type="button"
-                  onClick={switchToSignUp}
-                  style={css("background:none;border:none;padding:0;color:#15191e;font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline;font-family:'Archivo',sans-serif")}
-                >
-                  Sign up
-                </button>
-              </div>
             </form>
           )}
 
