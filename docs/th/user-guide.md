@@ -154,7 +154,7 @@
 ### 5.1 QMS Host และ Users
 
 1. เปิด **Manage → User & Role** (เข้าถึงได้เฉพาะบัญชี **Admin** เท่านั้น บัญชี **User** จะไม่เห็นแท็บ **Manage**)
-2. การ์ดสรุปด้านบนแยกข้อมูล QMS Host ตาม **Department** (`QA` / `Non-QA`) และ **User Account** (`Has User` / `No User`) คู่กับการ์ด **Workspace Accounts (Users)** ที่แยกตาม **Role** (`Admin` / `User`)
+2. การ์ดสรุปด้านบนแสดงจำนวน **UTL Auditors (QMS Host)** แยกตาม **Department** (`QA` / `Non-QA` และ `Unassigned` หากมี) คู่กับการ์ด **Workspace Accounts (Users)** ที่แยกตาม **Role** (`Admin` / `User`)
 3. กรองรายชื่อด้วย Dropdown แบบเลือกหลายรายการ **All Sites**, **All Departments** และ **All Roles** (มีแถบ **Select All | Clear**)
 4. เลือก **+ New User** เพื่อสร้างบัญชีผู้ใช้และ QMS Host หรือคลิกปุ่มแก้ไขท้ายแถวเพื่อแก้ **Display Name**, **Site**, **Department** และ **Role** การเปลี่ยนชื่อ host จะเปลี่ยนชื่อในนัดหมายที่มีอยู่ของคนนั้นด้วย
 5. สำหรับแถวที่ยังไม่มีบัญชีล็อกอิน จะมีปุ่ม **`+`** แบบมินิมอลอยู่ด้านหน้าปุ่มแก้ไขและลบ เมื่อกด **`+`** จะเปิดหน้าต่าง **Create new user** โดยเติมเฉพาะ **Display Name** จากแถวนั้น ส่วน **Site**, **Department**, **Role**, **User ID** และ **Password** จะเป็นค่า Default
@@ -162,7 +162,7 @@
 
 คุณลากแถวได้ แต่ลำดับใหม่จะไม่ถูกบันทึก: ลำดับจะกลับเป็นแบบเดิมเมื่อโหลดหน้าใหม่ และคนอื่นจะไม่เห็นลำดับนั้น
 
-![หน้า Manage แท็บ QMS Host](../images/manage-qms-host.png "Manage → QMS Host (ข้อมูลตัวอย่าง)")
+![หน้า Manage แท็บ User & Role](../images/manage-qms-host.png "Manage → User & Role (ข้อมูลตัวอย่าง)")
 
 ### 5.2 ตัวเลือกในแบบฟอร์ม
 

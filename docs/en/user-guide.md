@@ -154,7 +154,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 ### 5.1 QMS Hosts & Users
 
 1. Open **Manage → User & Role** (accessible only to **Admin** accounts; **User** accounts do not see the **Manage** tab).
-2. The summary cards at the top group QMS Hosts by **Department** (`QA` / `Non-QA`) and **User Account** (`Has User` / `No User`), alongside **Workspace Accounts (Users)** grouped by **Role** (`Admin` / `User`).
+2. The summary cards at the top show **UTL Auditors (QMS Host)** broken down by **Department** (`QA` / `Non-QA`, plus `Unassigned` if any) and **Workspace Accounts (Users)** broken down by **Role** (`Admin` / `User`).
 3. Filter entries with the **All Sites**, **All Departments**, and **All Roles** multi-select dropdowns (each with **Select All | Clear**).
 4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, and **Role**. Renaming a host also renames them on their existing appointments.
 5. On any QMS Host row that does not yet have a login account, a minimalist **`+`** button appears beside the edit and delete buttons. Clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
@@ -162,7 +162,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 
 You can drag rows, but the new order is not saved: it resets on reload and others do not see it.
 
-![Manage, QMS Host tab.](../images/manage-qms-host.png "Manage → QMS Host (demonstration data)")
+![Manage, User & Role tab.](../images/manage-qms-host.png "Manage → User & Role (demonstration data)")
 
 ### 5.2 Form options
 
