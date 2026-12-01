@@ -53,7 +53,7 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 - **Within a single filter (OR):** Selecting multiple values in one dropdown (e.g., `UTL1` + `UTL2` in `Site`) matches any of the selected values.
 - **Across different filters (AND):** Combining filters (e.g., `Audit Type = CS` and `Site = UTL1`) shows only records matching all active filters.
 - **Filter styles by page:**
-  - **Schedule:** Sidebar dropdowns include a **prefix-matching** search box (filters from starting characters).
+  - **Schedule:** Sidebar multi-select checkbox dropdowns with a **Clear all** button when any filter is active.
   - **Table**, **Manage → User & Role**, and **History:** Checkbox dropdowns with **Select All | Clear** and a **`×`** badge on the button to clear that filter immediately.
 
 ### 1.5 How the system works
