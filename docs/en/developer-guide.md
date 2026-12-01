@@ -15,7 +15,7 @@ A React 19 and TypeScript single-page app, built by Vite. One Cloudflare Worker 
 |---|---|---|
 | Screens | `src/components/` | Render views and call callbacks from the view model |
 | State hub | `src/useScheduler.ts` | State, navigation, filters, validation, create/edit/delete, and the view model (`VM`) |
-| Domain rules | `src/types.ts`, `src/holidays.ts`, `src/utils/` | Types, normalization, required fields, status, day rules, metrics, dropdown options |
+| Business Logics | `src/types.ts`, `src/holidays.ts`, `src/utils/` | Types, normalization, required fields, status, day rules, metrics, dropdown options |
 | API client | `src/api.ts`, `src/utils/authClient.ts` | Same-origin calls to `/api/*`; sign-in and session |
 | Worker | `worker/index.ts` | Session checks, API routing, D1 SQL, static asset fallback |
 | Schema | `migrations/*.sql`, plus `ensure*()` in `worker/index.ts` | Ordered D1 migrations; the Worker also makes some schema changes at runtime (see 4.1) |
@@ -146,7 +146,7 @@ All routes are same-origin under `/api/`. The Worker answers a cross-origin requ
 
 Sessions use the HttpOnly `qa_session` cookie (`SameSite=Lax`, `Secure` only over HTTPS). With **Remember me** the cookie lasts 30 days; without it the cookie has no expiry, so it ends when the browser closes, and the server expires it after 12 hours. The constants are at the top of `worker/index.ts`. A 500 response returns the raw exception text, and the Worker does not log it.
 
-## 6. Business rules
+## 6. Business Logics
 
 Each rule has one home in code. Change it there, not in a component.
 

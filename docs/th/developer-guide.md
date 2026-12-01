@@ -1,6 +1,6 @@
 # คู่มือนักพัฒนา
 
-อธิบายว่า UTAC QA Calendar (QMS-CASS) สร้างอย่างไร รันในเครื่องอย่างไร และแก้ไขอย่างไรโดยไม่ทำให้การเชื่อมต่อระหว่างหน้าจอ กฎธุรกิจ API และฐานข้อมูลเสียหาย เรื่องการดูแลระบบจริง (เจ้าของระบบ การ release การกู้คืน และการทบทวนความปลอดภัย) อยู่ใน [คู่มือส่งมอบ IT](it-handover.md)
+อธิบายว่า UTAC QA Calendar (QMS-CASS) สร้างอย่างไร รันในเครื่องอย่างไร และแก้ไขอย่างไรโดยไม่ทำให้การเชื่อมต่อระหว่างหน้าจอ Business Logics, API และฐานข้อมูลเสียหาย เรื่องการดูแลระบบจริง (เจ้าของระบบ การ release การกู้คืน และการทบทวนความปลอดภัย) อยู่ใน [คู่มือส่งมอบ IT](it-handover.md)
 
 > [!CAUTION]
 > `npm run deploy` และ `npm run migrate:remote` เปลี่ยน Worker และฐานข้อมูลจริง ให้ทำงานกับ local D1 และรันคำสั่ง production เฉพาะเมื่อได้รับอนุมัติจาก IT และเจ้าของข้อมูล QA
@@ -15,7 +15,7 @@
 |---|---|---|
 | หน้าจอ | `src/components/` | แสดงผลและเรียก callback จาก view model |
 | ศูนย์กลาง state | `src/useScheduler.ts` | state, navigation, filter, validation, สร้าง/แก้/ลบ และ view model (`VM`) |
-| กฎธุรกิจ | `src/types.ts`, `src/holidays.ts`, `src/utils/` | types, normalization, ฟิลด์บังคับ, สถานะ, กฎวัน, metrics, ตัวเลือก dropdown |
+| Business Logics | `src/types.ts`, `src/holidays.ts`, `src/utils/` | types, normalization, ฟิลด์บังคับ, สถานะ, กฎวัน, metrics, ตัวเลือก dropdown |
 | API client | `src/api.ts`, `src/utils/authClient.ts` | เรียก `/api/*` แบบ same-origin, sign-in และ session |
 | Worker | `worker/index.ts` | ตรวจ session, routing API, SQL กับ D1, fallback ไปยังไฟล์ static |
 | Schema | `migrations/*.sql` และ `ensure*()` ใน `worker/index.ts` | migration ของ D1 ตามลำดับ และ Worker ยังแก้ schema บางส่วนตอน runtime ด้วย (ดู 4.1) |
@@ -146,7 +146,7 @@ Worker ยังแก้ schema ตอน runtime ด้วย: ใน request 
 
 session ใช้ cookie `qa_session` แบบ HttpOnly (`SameSite=Lax` และ `Secure` เฉพาะเมื่อใช้ HTTPS) เมื่อเลือก **Remember me** cookie จะอยู่ได้ 30 วัน หากไม่เลือก cookie จะไม่มีวันหมดอายุ จึงหมดไปเมื่อปิดเบราว์เซอร์ และเซิร์ฟเวอร์จะให้หมดอายุหลัง 12 ชั่วโมง ค่าคงที่อยู่ต้นไฟล์ `worker/index.ts` response 500 จะส่งข้อความ exception ดิบกลับไป และ Worker ไม่ได้ log ไว้
 
-## 6. กฎธุรกิจ
+## 6. Business Logics
 
 กฎแต่ละข้อมีที่อยู่เดียวในโค้ด ให้แก้ที่นั่น ไม่ใช่ใน component
 
