@@ -174,30 +174,16 @@ function renderApptSubtitle(
 
 function MultiSelect({ label, items, selected, onToggle }: { label: string; items: { value: string; label: string }[]; selected: string[]; onToggle: (v: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
-        setQuery('');
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
-  useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    } else {
-      setQuery('');
-    }
-  }, [open]);
-  const q = query.trimStart().toLowerCase();
-  const filteredItems = q
-    ? items.filter((item) => item.label.toLowerCase().startsWith(q))
-    : items;
   const selCount = selected.length;
   return (
     <div ref={ref} style={css('position:relative')}>
@@ -207,29 +193,13 @@ function MultiSelect({ label, items, selected, onToggle }: { label: string; item
       </button>
       {open && (
         <div style={css('position:absolute;top:100%;left:0;right:0;z-index:30;margin-top:3px;background:#fff;border:1px solid #dde0d9;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);overflow:hidden')}>
-          <div style={css('padding:5px;border-bottom:1px solid #edf0ea;background:#fafbfa')}>
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setOpen(false);
-                  setQuery('');
-                }
-              }}
-              placeholder={`Search ${label.toLowerCase()}...`}
-              style={css("width:100%;box-sizing:border-box;padding:4px 7px;border:1px solid #dde0d9;border-radius:4px;font-size:11px;font-family:'Archivo',sans-serif;color:#23282a;background:#fff;outline:none")}
-            />
-          </div>
           <div style={css('max-height:200px;overflow-y:auto;padding:4px')}>
-            {filteredItems.length === 0 ? (
+            {items.length === 0 ? (
               <div style={css('padding:8px;text-align:center;font-size:11px;color:#8a9088;font-style:italic')}>
-                No matching options
+                No options
               </div>
             ) : (
-              filteredItems.map((item) => {
+              items.map((item) => {
                 const on = selected.includes(item.value);
                 return (
                   <div key={item.value} onClick={() => onToggle(item.value)} style={css('display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:4px;cursor:pointer;font-size:11px;font-family:\'Archivo\',sans-serif;color:#3c423d;background:' + (on ? '#eef2fd' : '#fff') + ';font-weight:' + (on ? '600' : '400'))}>
@@ -747,6 +717,31 @@ function Sidebar({ vm }: { vm: VM }) {
           <div style={css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#9aa097;letter-spacing:.6px")}>FILTERS</div>
           {vm.hasFilters && (
             <button onClick={vm.clearFilters} style={css("font-size:10.5px;color:#5b7fd6;background:none;border:none;cursor:pointer;font-family:'Archivo',sans-serif;font-weight:600;padding:0")}>Clear all</button>
+          )}
+        </div>
+        <div style={css('position:relative;margin-bottom:8px')}>
+          <input
+            type="text"
+            value={vm.searchQuery || ''}
+            onChange={(e) => vm.setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && vm.searchQuery) {
+                vm.setSearchQuery('');
+              }
+            }}
+            placeholder="Search customer, site, host, standard..."
+            aria-label="Search and filter schedule"
+            style={css("width:100%;box-sizing:border-box;padding:6px 24px 6px 8px;border:1px solid #dde0d9;border-radius:6px;background:#fff;font-size:11px;font-family:'Archivo',sans-serif;color:#23282a;outline:none")}
+          />
+          {vm.searchQuery && (
+            <button
+              type="button"
+              onClick={() => vm.setSearchQuery('')}
+              aria-label="Clear search"
+              style={css('position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#9aa097;font-size:11px;padding:0;line-height:1')}
+            >
+              ✕
+            </button>
           )}
         </div>
         <div style={css('display:flex;flex-direction:column;gap:6px')}>

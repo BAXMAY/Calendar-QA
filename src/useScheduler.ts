@@ -762,6 +762,44 @@ export function useScheduler() {
     }
 
     if (S.filterApptType.length > 0 && !S.filterApptType.includes(apptAbbr(a))) return false;
+
+    const q = (S.searchQuery || '').trim().toLowerCase();
+    if (q) {
+      const e = engById(a.eng);
+      const isInternal = isInternalAssignment(a);
+      const baseDate = new Date(2026, 5, 29 + a.week * 7);
+      baseDate.setDate(baseDate.getDate() + a.day);
+      const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      const mon = months[baseDate.getMonth()];
+      const dayNum = baseDate.getDate();
+      const yr = baseDate.getFullYear();
+      const haystack = [
+        isInternal ? 'ia internal audit' : 'cs customer audit',
+        a.customer || o.customer || '',
+        a.customerNames || '',
+        a.endCustomer || '',
+        a.area || '',
+        a.purpose || o.purpose || '',
+        a.site1 || '',
+        a.site2 || '',
+        o.plant || '',
+        normalizeSites(a.site1 || a.site2 || o.plant || ''),
+        a.auditor1 || '',
+        a.auditor2 || '',
+        e ? e.name : '',
+        a.eng || '',
+        a.department1 || '',
+        a.department2 || '',
+        a.targetPackage || '',
+        a.auditCategory || '',
+        a.resultSummary || '',
+        fmtISO(baseDate),
+        `${mon} ${dayNum} ${yr}`,
+        `${dayNum} ${mon} ${yr}`,
+      ].join(' ').toLowerCase();
+      if (!q.split(/\s+/).every((term) => haystack.includes(term))) return false;
+    }
+
     return true;
   };
   const chipDimmed = (a: Assignment) => {
@@ -964,7 +1002,7 @@ export function useScheduler() {
   const openTimetable = (engId: string) => setState({ timetableOpenEng: engId, selected: null });
   const closeTimetable = () => setState({ timetableOpenEng: null });
   const clearFilters = () =>
-    setState({ filterEmp: [], filterSite: [], filterCompany: [], filterAuditType: [], filterAuditTopic: [], filterTargetPackage: [], filterCustomerName: [], filterAuditCategory: [], filterApptType: [], activePlants: Object.fromEntries(S.plants.map((p) => [p.id, true])) });
+    setState({ searchQuery: '', filterEmp: [], filterSite: [], filterCompany: [], filterAuditType: [], filterAuditTopic: [], filterTargetPackage: [], filterCustomerName: [], filterAuditCategory: [], filterApptType: [], activePlants: Object.fromEntries(S.plants.map((p) => [p.id, true])) });
   const openDayDialog = (weekOffset: number, day: number) => {
     const baseDate = new Date(2026, 5, 29);
     const targetDate = new Date(baseDate);
@@ -5144,6 +5182,7 @@ export function useScheduler() {
   const auditTypes = typeIsIA ? [] : computedPurposeOptions;
   const apptTypeOptions = [{ value: 'CS', label: 'Customer Audit (CS)' }, { value: 'IA', label: 'Internal Audit (IA)' }];
   const hasFilters = !!(
+    (S.searchQuery || '').trim() ||
     S.filterEmp.length ||
     S.filterSite.length ||
     S.filterCompany.length ||
