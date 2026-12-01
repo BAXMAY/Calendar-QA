@@ -36,7 +36,7 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 
 ### 2.1 Sites
 
-The calendar covers 3 main sites (with sub-sites `UTL2A`, `UTL2B` under `UTL2`, and `UTL3A`, `UTL3T` under `UTL3`). Each has a color used for the strip on the left edge of its cards. The current colors are under **Site Color Code** in the Schedule sidebar. Administrators can change a color, and add or remove sites, in **Manage → Options → Site** (the color square beside each site). A `Shutdown Plant` rule can lock only the site codes below.
+The calendar covers 3 main sites (with sub-sites `UTL2A`, `UTL2B` under `UTL2`, and `UTL3A`, `UTL3T` under `UTL3`). Each has a color used for the strip on the left edge of its cards. The current colors are under **Site Color Code** in the Schedule sidebar, and site colors can be changed in accordance with company requirements. Administrators can change a color, and add or remove sites, in **Manage → Options → Site** (the color square beside each site). A `Shutdown Plant` rule can lock only the site codes below.
 
 | Site | Default color |
 |---|---|
