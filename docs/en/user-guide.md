@@ -29,6 +29,20 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 
 ![The app header: page tabs on the left, account menu on the right.](../images/app-header.png "App header and account menu (demonstration data)")
 
+**Top header bar buttons and controls:**
+
+| Button / Item | Purpose |
+|---|---|
+| **Calendar Auditor · UTAC** | App title and organization badge |
+| **Schedule** | Main calendar with **Week / Month / Year** views, sidebar filters, **Incomplete Appointments**, and **+ New appointment** |
+| **Table** | Searchable, sortable table of all appointment days with filters, inline actions, and CSV / Excel export |
+| **Summary** | Yearly dashboard showing CS / IA / Total Findings and Site × Month matrices with Excel export |
+| **Manage** *(Admin only)* | Workspace administration with 3 tabs: **User & Role**, **Options**, and **Holidays** (hidden for `User` accounts) |
+| **History** | Activity Audit Log with search, Action, grouped Entity filters, and date range |
+| **📖 (Documentation)** | Minimalist book button that opens the documentation portal (`/docs/index.html`) |
+| **☀️ / 🌙 (Theme Swap)** | Toggles between **Light Mode** and **Dark Mode** |
+| **Avatar + Account Name** | Opens a pop-up menu with **Your profile** and **Sign out** |
+
 > [!WARNING]
 > On a shared computer, choose **Sign out** when you finish. Signing out ends your session, but the browser keeps its copy of the calendar (appointments, customer names, notes). Do not use shared or public computers for sensitive audit records.
 
@@ -82,6 +96,8 @@ A card's background color shows its status. The app works the status out for you
 The app checks completeness first (red), then recorded results (green), then past/today pending results (amber), then recent edits within **3 days** (blue), then newly created within **7 days** (purple), and finally green. An updated appointment stays **blue for 3 days**, then switches to **purple** (if still within 7 days of creation) or **green**.
 
 ![Schedule month view showing cards in all five status colors and a No Customer Audits day.](../images/schedule-month.png "Schedule, month view: every status color, site strips, and a No Customer Audits day (demonstration data)")
+
+![Schedule year view showing all 12 months with appointment and holiday markers.](../images/schedule-year.png "Schedule, year view (demonstration data)")
 
 ### 2.3 Day rules
 
@@ -187,6 +203,8 @@ Entries are sorted alphabetically by name.
 1. Open **Manage → Options**. Every group is listed: **Site** (with its color square), **Standard** (Internal Audit and Customer Audit), **Customer**, **End Customer**, **Purpose**, **Target Package**, **Customer Name** and **Audit Category**.
 2. Add a value with the text box and **+ Add** (or Enter). Drag values to reorder them; remove one with **✕**. Check spelling and duplicates first.
 3. The app refuses to remove a value while any appointment uses it (every group except Audit Category). Deleting the last appointment that uses a Customer, End Customer, Purpose or Audit Category also removes that value from Options.
+
+![Manage, Options tab: managing Site colors, Standard, Customer, Purpose, and other form tags.](../images/manage-options.png "Manage → Options (demonstration data)")
 
 ### 5.3 Holidays and restrictions
 

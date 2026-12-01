@@ -225,6 +225,8 @@ async function capture(wsUrl) {
   await click('›');
   await shot('schedule-holidays');
   await click('‹');
+  await click('Year');
+  await shot('schedule-year');
   await click('Week');
   for (let i = 0; i < 12 && !(await pageText()).includes('CURRENT WEEK'); i++) {
     const forward = !/WK BACK/.test(await pageText()) ? '‹' : '›';
@@ -269,6 +271,8 @@ async function capture(wsUrl) {
   await shot('summary');
   await click('Manage');
   await shot('manage-qms-host');
+  await click('Options');
+  await shot('manage-options');
   await click('Holidays');
   await shot('manage-holidays');
   await click('History');
