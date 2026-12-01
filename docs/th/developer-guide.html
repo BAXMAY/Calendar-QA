@@ -290,6 +290,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <tr><td>migration ล้มเหลวด้วย &quot;duplicate column name&quot;</td><td>คอลัมน์ถูกสร้างไว้แล้วโดยฟังก์ชัน <code>ensure*()</code> (ข้อ 9 ขั้นตอนที่ 3)</td></tr>
 <tr><td>migration ล้มเหลวด้วยสาเหตุอื่น</td><td>schema และประวัติ migration ในเครื่อง ให้เพิ่ม migration ใหม่แทนการแก้ไฟล์เดิม</td></tr>
 <tr><td>API ทำงานแต่หน้าเว็บไม่ขึ้น</td><td><code>npm run build</code>, โฟลเดอร์ <code>dist/</code>, <code>[assets]</code> และ <code>ASSETS</code> ใน <code>wrangler.toml</code></td></tr>
+<tr><td>นัดหมายขึ้นใน Table แต่ไม่ขึ้นใน Schedule</td><td>ขาด <code>order</code> หรือ <code>engineer</code> ที่ตรงกัน (<code>!orderById(a.order) || !engById(a.eng)</code> ใน <code>matchesFilters</code>); <code>submitCreate()</code> จะรอ <code>createOrder</code>/<code>createEngineer</code> เสร็จก่อนสร้าง <code>assignments</code></td></tr>
 </tbody></table></div>
 
 <footer class="sheet-foot"><a href="#9-migration-และ-release" rel="prev"><span class="dir">← ก่อนหน้า</span>Migration และ release</a><span class="folio">10 / 12</span><a href="#11-ข้อควรระวังด้านความปลอดภัย" rel="next"><span class="dir">ถัดไป →</span>ข้อควรระวังด้านความปลอดภัย</a></footer>
@@ -301,9 +302,9 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <ul>
 <li><code>admin</code> / <code>user</code> เป็นเพียงป้ายชื่อ ไม่ใช่สิทธิ์ฝั่งเซิร์ฟเวอร์ อย่าสมมติว่า route ของ Manage ใช้ได้เฉพาะ admin</li>
 <li>Worker เชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และ id ถูกสร้างในเบราว์เซอร์</li>
-<li><code>localStorage</code> ยังเก็บ snapshot ของปฏิทิน บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น</li>
+<li><code>localStorage</code> เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง <code>customHolidays</code> และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น</li>
 <li>History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์</li>
-<li>การสมัครใช้ <code>REGISTRATION_CODE</code> ร่วมกันค่าเดียว รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร และไม่มี rate limiting</li>
+<li>หน้า <strong>Sign up</strong> ถูกนำออกจาก <code>Login.tsx</code> แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน <strong>Manage → User &amp; Role</strong> (<code>PATCH /api/users/:id/password</code>) รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร</li>
 <li>ห้าม log credential, cookie, session token, registration code หรือข้อมูลลูกค้าที่ไม่จำเป็น</li>
 </ul>
 

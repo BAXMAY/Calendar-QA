@@ -270,6 +270,7 @@ npm run build
 | migration ล้มเหลวด้วย "duplicate column name" | คอลัมน์ถูกสร้างไว้แล้วโดยฟังก์ชัน `ensure*()` (ข้อ 9 ขั้นตอนที่ 3) |
 | migration ล้มเหลวด้วยสาเหตุอื่น | schema และประวัติ migration ในเครื่อง ให้เพิ่ม migration ใหม่แทนการแก้ไฟล์เดิม |
 | API ทำงานแต่หน้าเว็บไม่ขึ้น | `npm run build`, โฟลเดอร์ `dist/`, `[assets]` และ `ASSETS` ใน `wrangler.toml` |
+| นัดหมายขึ้นใน Table แต่ไม่ขึ้นใน Schedule | ขาด `order` หรือ `engineer` ที่ตรงกัน (`!orderById(a.order) \|\| !engById(a.eng)` ใน `matchesFilters`); `submitCreate()` จะรอ `createOrder`/`createEngineer` เสร็จก่อนสร้าง `assignments` |
 
 ## 11. ข้อควรระวังด้านความปลอดภัย
 
@@ -277,9 +278,9 @@ npm run build
 
 - `admin` / `user` เป็นเพียงป้ายชื่อ ไม่ใช่สิทธิ์ฝั่งเซิร์ฟเวอร์ อย่าสมมติว่า route ของ Manage ใช้ได้เฉพาะ admin
 - Worker เชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และ id ถูกสร้างในเบราว์เซอร์
-- `localStorage` ยังเก็บ snapshot ของปฏิทิน บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น
+- `localStorage` เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง `customHolidays` และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น
 - History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์
-- การสมัครใช้ `REGISTRATION_CODE` ร่วมกันค่าเดียว รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร และไม่มี rate limiting
+- หน้า **Sign up** ถูกนำออกจาก `Login.tsx` แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน **Manage → User & Role** (`PATCH /api/users/:id/password`) รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร
 - ห้าม log credential, cookie, session token, registration code หรือข้อมูลลูกค้าที่ไม่จำเป็น
 
 ## 12. แผนที่อ่านโค้ด

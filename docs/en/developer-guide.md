@@ -270,6 +270,7 @@ There is no staging environment in `wrangler.toml`. Local is not staging, and pr
 | Migration fails with "duplicate column name" | The column was already created by an `ensure*()` function (9, step 3) |
 | Migration fails otherwise | Local schema and migration history; add a new migration instead of editing one |
 | API works but the page does not load | `npm run build`, the `dist/` folder, `[assets]` and `ASSETS` in `wrangler.toml` |
+| Appointment appears in Table but not Schedule | Missing matching `order` or `engineer` (`!orderById(a.order) \|\| !engById(a.eng)` in `matchesFilters`); `submitCreate()` awaits `createOrder`/`createEngineer` before `createAssignment` |
 
 ## 11. Security notes
 
@@ -277,9 +278,9 @@ Read the [security findings](it-handover.md#4-security-findings) before widening
 
 - `admin` / `user` is a label, not a server-side permission. Do not assume Manage routes are admin-only.
 - The Worker trusts the browser for required fields and holiday rules, and ids are generated in the browser.
-- `localStorage` keeps the calendar snapshot, notes, History entries not yet saved to the server, and the remembered user after sign-out; with an ended session the app still opens on that cached data.
+- `localStorage` keeps the full calendar snapshot (including `customHolidays` and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out; with an ended session the app still opens on that cached data.
 - History records the real user and time, but the description is written by the browser.
-- Sign-up uses one shared `REGISTRATION_CODE`; passwords are salted SHA-256 with a 4-character minimum, and there is no rate limiting.
+- Self sign-up is removed from `Login.tsx`; Admins create accounts and reset passwords in **Manage → User & Role** (`PATCH /api/users/:id/password`). Passwords use salted SHA-256 with a 4-character minimum.
 - Never log credentials, cookies, session tokens, registration codes, or unneeded customer data.
 
 ## 12. Code map

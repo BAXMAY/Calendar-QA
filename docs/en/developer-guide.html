@@ -290,6 +290,7 @@ It must also work with the Worker that is <strong>currently live</strong>: <code
 <tr><td>Migration fails with &quot;duplicate column name&quot;</td><td>The column was already created by an <code>ensure*()</code> function (9, step 3)</td></tr>
 <tr><td>Migration fails otherwise</td><td>Local schema and migration history; add a new migration instead of editing one</td></tr>
 <tr><td>API works but the page does not load</td><td><code>npm run build</code>, the <code>dist/</code> folder, <code>[assets]</code> and <code>ASSETS</code> in <code>wrangler.toml</code></td></tr>
+<tr><td>Appointment appears in Table but not Schedule</td><td>Missing matching <code>order</code> or <code>engineer</code> (<code>!orderById(a.order) || !engById(a.eng)</code> in <code>matchesFilters</code>); <code>submitCreate()</code> awaits <code>createOrder</code>/<code>createEngineer</code> before <code>createAssignment</code></td></tr>
 </tbody></table></div>
 
 <footer class="sheet-foot"><a href="#9-migrations-and-release" rel="prev"><span class="dir">← Previous</span>Migrations and release</a><span class="folio">10 / 12</span><a href="#11-security-notes" rel="next"><span class="dir">Next →</span>Security notes</a></footer>
@@ -301,9 +302,9 @@ It must also work with the Worker that is <strong>currently live</strong>: <code
 <ul>
 <li><code>admin</code> / <code>user</code> is a label, not a server-side permission. Do not assume Manage routes are admin-only.</li>
 <li>The Worker trusts the browser for required fields and holiday rules, and ids are generated in the browser.</li>
-<li><code>localStorage</code> keeps the calendar snapshot, notes, History entries not yet saved to the server, and the remembered user after sign-out; with an ended session the app still opens on that cached data.</li>
+<li><code>localStorage</code> keeps the full calendar snapshot (including <code>customHolidays</code> and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out; with an ended session the app still opens on that cached data.</li>
 <li>History records the real user and time, but the description is written by the browser.</li>
-<li>Sign-up uses one shared <code>REGISTRATION_CODE</code>; passwords are salted SHA-256 with a 4-character minimum, and there is no rate limiting.</li>
+<li>Self sign-up is removed from <code>Login.tsx</code>; Admins create accounts and reset passwords in <strong>Manage → User &amp; Role</strong> (<code>PATCH /api/users/:id/password</code>). Passwords use salted SHA-256 with a 4-character minimum.</li>
 <li>Never log credentials, cookies, session tokens, registration codes, or unneeded customer data.</li>
 </ul>
 
