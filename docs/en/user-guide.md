@@ -55,12 +55,12 @@ A card's background color shows its status. The app works the status out for you
 | Color | Status | Meaning | What to do |
 |---|---|---|---|
 | 🔴 Red | Incomplete Data | A required field or the date range is missing | Find it under **Incomplete Appointments** in the Schedule sidebar; each entry shows "Missing: …". Click it to open the form. |
-| 🔵 Blue | Updated Data | Complete, and edited in the last 7 days (saving results counts as an edit) | Check that the change is correct |
+| 🔵 Blue | Updated Data | Complete, future date (or no result yet), and edited in the last **3 days** | Check that the change is correct |
 | 🟣 Purple | New Data | Complete, and created in the last 7 days | Nothing; it is a new booking |
-| 🟡 Amber | Pending Result | The first day has arrived, no result above 0 is recorded, and it was not created or edited in the last 7 days | Record the results |
-| 🟢 Green | Complete Data | Complete, with nothing pending | Nothing |
+| 🟡 Amber | Pending Result | The audit date has arrived and results have not been recorded yet (this color clears once results are saved or the appointment is edited) | Record the results |
+| 🟢 Green | Complete Data | Complete, with results recorded or no pending window | Nothing |
 
-The app checks in the order shown: red first, then blue, purple, amber, and finally green. So an appointment created this week and then edited shows blue, not purple, and an audit whose date has passed shows purple or blue, not amber, while it is less than 7 days old.
+The app checks completeness first (red), then recorded results (green), then past/today pending results (amber), then recent edits within **3 days** (blue), then newly created within **7 days** (purple), and finally green. An updated appointment stays **blue for 3 days**, then switches to **purple** (if still within 7 days of creation) or **green**.
 
 ![Schedule month view showing cards in all five status colors and a No Customer Audits day.](../images/schedule-month.png "Schedule, month view: every status color, site strips, and a No Customer Audits day (demonstration data)")
 
@@ -140,7 +140,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 2. Enter **Major**, **Minor**, **OFI**, **OBS** and **Finding(s)** for each site. The rows cover every site in the series (one **General** row if there is no site).
 3. Check the numbers and the site, then select **Save Results**. Results apply to the whole multi-day series.
 4. For handover remarks, expand the card and use **NOTES**. A note belongs to that day only and does not record who wrote it or when (every note shows "You" and "just now"), so put your name and the date in the text.
-5. After **Save Results** the card turns blue for 7 days, then green.
+5. After **Save Results**, the card turns **green** (`Complete Data`); if you edit an upcoming appointment without results, it turns **blue** for **3 days**, then switches to **purple** (if within 7 days of creation) or **green**.
 
 > [!IMPORTANT]
 > **Save Results** records a result even when every count is 0, so an audit with no findings turns green. **Clear Results** removes the result, and the card goes back to amber. Results saved as all zeros with an older version of the app still count as "no result": open **Audit Results** and select **Save Results** again.
@@ -178,6 +178,12 @@ Entries are sorted alphabetically by name.
 5. Select the **Public Holidays** card to see the year's holidays in date order. Use **Reset to Normal Day** to clear a date's rule.
 
 ![Manage, Holidays tab: rule counts, legend, configured rules, and the year calendar.](../images/manage-holidays.png "Manage → Holidays (demonstration data)")
+
+Once **Public Holiday**, **Shutdown Plant**, or **No Customer Audits** rules are added, both the **Schedule** calendar and the date picker inside the appointment form reflect the blocked dates and site restrictions automatically:
+
+![Schedule calendar showing Public Holiday, Shutdown Plant, and No Customer Audits cells.](../images/schedule-holidays.png "Schedule calendar with holiday & restriction rules (demonstration data)")
+
+![Appointment form availability calendar showing blocked dates and site restrictions.](../images/form-holiday-rules.png "Appointment form date picker with Public Holiday, Shutdown Plant, and No Customer Audits (demonstration data)")
 
 > [!NOTE]
 > There is no Excel or CSV holiday import. Add rules on the calendar or with **Add Date Range Rule**.

@@ -129,6 +129,7 @@ export const getAccentStyle = (colors: string[], borderPx = 3): CSSProperties =>
   };
 };
 
+export const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000; // 259,200,000 ms
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000; // 604,800,000 ms
 
 export function isNewlyCreated(item?: { createdAt?: string | number }, nowMs: number = Date.now()): boolean {
@@ -142,7 +143,7 @@ export function isRecentlyUpdated(item?: { updatedAt?: string | number }, nowMs:
   if (!item || !item.updatedAt) return false;
   const t = parseTimestamp(item.updatedAt);
   if (t <= 0) return false;
-  return nowMs - t <= SEVEN_DAYS_MS && nowMs >= t;
+  return nowMs - t <= THREE_DAYS_MS && nowMs >= t;
 }
 
 export type ApptPriority = 'incomplete' | 'recently_created' | 'recently_updated' | 'pending_result' | 'default';
@@ -204,7 +205,7 @@ export function getApptCardColors(
     };
   }
 
-  // Priority 3: RECENTLY UPDATED (Light Blue - 7 Days)
+  // Priority 3: RECENTLY UPDATED (Light Blue - 3 Days)
   if (status === 'UPDATED_DATA') {
     return {
       priority: 'recently_updated',

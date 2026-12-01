@@ -79,6 +79,8 @@ function buildData() {
   const rule = (offset, type, note, lockedSites) => ({ date: iso(day(offset)), type, note, ...(lockedSites ? { lockedSites } : {}) });
   const customHolidays = [
     rule(7, 'NO_CUSTOMER_AUDITS', 'Management review day'),
+    rule(8, 'PUBLIC_HOLIDAY', 'Company Holiday'),
+    rule(11, 'SHUTDOWN_PLANT', 'Planned maintenance', ['UTL1', 'UTL2']),
     rule(28, 'SHUTDOWN_PLANT', 'Planned maintenance', ['UTL1', 'UTL2']),
     rule(29, 'SHUTDOWN_PLANT', 'Planned maintenance', ['UTL1', 'UTL2']),
     rule(30, 'SHUTDOWN_PLANT', 'Planned maintenance', ['UTL1', 'UTL2']),
@@ -213,6 +215,9 @@ async function capture(wsUrl) {
   await shot('app-header', { x: 0, y: 0, width: VIEW.width, height: 58 });
   await click('Month');
   await shot('schedule-month');
+  await click('›');
+  await shot('schedule-holidays');
+  await click('‹');
   await click('Week');
   for (let i = 0; i < 12 && !(await pageText()).includes('CURRENT WEEK'); i++) {
     const forward = !/WK BACK/.test(await pageText()) ? '‹' : '›';
@@ -242,6 +247,13 @@ async function capture(wsUrl) {
   })()`);
   await sleep(500);
   await shot('form-customer-audit');
+  await evaluate(`(() => {
+    const picker = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /DATE SELECTION/i.test(e.textContent) && e.offsetParent);
+    if (picker) picker.scrollIntoView({ block: 'start' });
+    return true;
+  })()`);
+  await sleep(400);
+  await shot('form-holiday-rules');
   await click('Cancel');
 
   await click('Table');
