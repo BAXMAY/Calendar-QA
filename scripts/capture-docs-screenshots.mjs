@@ -174,6 +174,7 @@ async function capture(wsUrl) {
   await p('Runtime.enable');
   await p('Fetch.enable', { patterns: [{ urlPattern: '*/api/*', requestStage: 'Request' }] });
   await p('Emulation.setDeviceMetricsOverride', { ...VIEW, mobile: false });
+  await p('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
   const evaluate = async (expression) => (await p('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
   const load = async () => { await p('Page.navigate', { url: APP }); await sleep(2500); };
