@@ -201,8 +201,6 @@ function EngineersTable({
   const [selectedDepartments, setSelectedDepartments] = useState<('QA' | 'Non-QA')[]>([]);
   const [selectedRoles, setSelectedRoles] = useState<('admin' | 'user')[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
-  const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
 
   const handleSiteFilterChange = (next: string[]) => {
     const norm = (v: string) => v.toLowerCase().trim();
@@ -235,17 +233,20 @@ function EngineersTable({
     setSelectedRoles([]);
   };
 
-  const filteredEngineers = vm.adminEngineers.filter((e) => {
-    if (selectedDepartments.length > 0 && !selectedDepartments.includes(e.department as 'QA' | 'Non-QA')) {
-      return false;
-    }
-    if (selectedRoles.length > 0) {
-      const matchedUser = findUserForHost(e, users);
-      const role = (matchedUser?.role || 'user').toLowerCase() === 'admin' ? 'admin' : 'user';
-      if (!selectedRoles.includes(role)) return false;
-    }
-    return true;
-  });
+  const filteredEngineers = vm.adminEngineers
+    .filter((e) => {
+      if (selectedDepartments.length > 0 && !selectedDepartments.includes(e.department as 'QA' | 'Non-QA')) {
+        return false;
+      }
+      if (selectedRoles.length > 0) {
+        const matchedUser = findUserForHost(e, users);
+        const role = (matchedUser?.role || 'user').toLowerCase() === 'admin' ? 'admin' : 'user';
+        if (!selectedRoles.includes(role)) return false;
+      }
+      return true;
+    })
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 
   const handleConfirmDelete = async (e: (typeof filteredEngineers)[number], matchedUser?: UserRecord) => {
     setConfirmDeleteId(null);
@@ -314,61 +315,20 @@ function EngineersTable({
           return (
           <div
             key={e.id}
-            draggable
-            onDragStart={(evt) => {
-              setDraggedIdx(idx);
-              evt.dataTransfer.effectAllowed = 'move';
-              evt.dataTransfer.setData('text/plain', String(idx));
-            }}
-            onDragOver={(evt) => {
-              evt.preventDefault();
-              evt.dataTransfer.dropEffect = 'move';
-              if (dropTargetIdx !== idx) setDropTargetIdx(idx);
-            }}
-            onDrop={(evt) => {
-              evt.preventDefault();
-              if (draggedIdx !== null && dropTargetIdx !== null && draggedIdx !== dropTargetIdx) {
-                const draggedItem = filteredEngineers[draggedIdx];
-                const targetItem = filteredEngineers[dropTargetIdx];
-                if (draggedItem && targetItem) {
-                  const next = [...vm.adminEngineers];
-                  const from = next.findIndex((item) => item.id === draggedItem.id);
-                  const to = next.findIndex((item) => item.id === targetItem.id);
-                  if (from !== -1 && to !== -1) {
-                    const [moved] = next.splice(from, 1);
-                    next.splice(to, 0, moved);
-                    vm.reorderEngineers(next);
-                  }
-                }
-              }
-              setDraggedIdx(null);
-              setDropTargetIdx(null);
-            }}
-            onDragEnd={() => {
-              setDraggedIdx(null);
-              setDropTargetIdx(null);
-            }}
             style={css(
               'display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:' +
                 (isLast ? 'none' : '1px solid #f1f3ee') +
-                ';transition:background 0.15s ease, transform 0.15s ease;background:' +
-                (dropTargetIdx === idx && draggedIdx !== idx ? '#eef2fd' : '#fff') +
-                ';opacity:' +
-                (draggedIdx === idx ? '0.4' : '1') +
-                ';box-shadow:' +
-                (draggedIdx === idx ? '0 4px 12px rgba(0,0,0,0.12)' : 'none') +
-                ';cursor:grab;' +
+                ';transition:background 0.15s ease;background:#fff;' +
                 (isLast ? 'border-bottom-left-radius:14px;border-bottom-right-radius:14px;' : '')
             )}
             onMouseEnter={(evt) => {
-              if (dropTargetIdx !== idx) evt.currentTarget.style.background = '#f9faf7';
+              evt.currentTarget.style.background = '#f9faf7';
             }}
             onMouseLeave={(evt) => {
-              if (dropTargetIdx !== idx) evt.currentTarget.style.background = '#fff';
+              evt.currentTarget.style.background = '#fff';
             }}
           >
             <div style={css('display:flex;align-items:center;gap:12px;min-width:0;flex:1')}>
-              <span style={css('color:#9aa097;font-size:13px;cursor:grab;user-select:none;line-height:1;padding:4px 6px;margin-left:-4px;flex-shrink:0')}>⋮⋮</span>
               <div style={css('display:flex;align-items:center;gap:12px;min-width:0;flex:1')}>
                 <div style={e.avatarStyle}>{e.initials}</div>
                 <div style={css('min-width:0')}>

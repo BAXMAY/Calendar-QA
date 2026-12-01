@@ -159,7 +159,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 5. On any QMS Host row that does not yet have a login account, a minimalist **`+`** button appears beside the edit and delete buttons. Clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
 6. Clicking the delete (`✕`) button shows inline **Confirm** / **Cancel** buttons. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 
-You can drag rows, but the new order is not saved: it resets on reload and others do not see it.
+Entries are sorted alphabetically by name.
 
 ![Manage, User & Role tab.](../images/manage-qms-host.png "Manage → User & Role (demonstration data)")
 
