@@ -9,7 +9,7 @@ Everything UTAC IT needs to take over UTAC QA Calendar (QMS-CASS): what to verif
 
 - **What it is:** a shared web app for planning Customer Audits (CS) and Internal Audits (IA) across 3 main UTAC sites (including sub-sites: `UTL1`, `UTL2`, `UTL2A`, `UTL2B`, `UTL3`, `UTL3A`, `UTL3T`), replacing spreadsheets. The app calls itself "Calendar Auditor".
 - **Stack:** React 19, TypeScript, Vite; one Cloudflare Worker serving static assets and the `/api/*` API; Cloudflare D1 (SQLite).
-- **Users:** QA Planners, QMS Hosts, QA Admins, and report users on Microsoft Edge or Google Chrome.
+- **Users:** QMS Department, using Microsoft Edge or Google Chrome.
 - **Data in D1:** audit schedules, customer names, QMS Host names, results, notes, holiday rules, the shared History (`history_log`), user accounts, and sessions.
 - **Data in each browser (`localStorage`):** a copy of the schedule (`calendar_qa_snapshot`, which also holds option lists and any History entries that could not be saved to the server), notes (`calendar_qa_comments`), the remembered user (`calendar_qa_session_user`), and accounts created in that browser (`calendar_qa_users`).
 

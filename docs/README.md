@@ -4,7 +4,7 @@ Three guides, one per audience, each in Thai and English.
 
 | Guide | ไทย | English | For |
 |---|---|---|---|
-| User Guide · คู่มือผู้ใช้ | [th/user-guide.md](th/user-guide.md) | [en/user-guide.md](en/user-guide.md) | QA Planners, QMS Hosts, QA Admins, report users |
+| User Guide · คู่มือผู้ใช้ | [th/user-guide.md](th/user-guide.md) | [en/user-guide.md](en/user-guide.md) | แผนก QMS (QMS Department) |
 | Developer Guide · คู่มือนักพัฒนา | [th/developer-guide.md](th/developer-guide.md) | [en/developer-guide.md](en/developer-guide.md) | Developers maintaining the app |
 | IT Handover · คู่มือส่งมอบ IT | [th/it-handover.md](th/it-handover.md) | [en/it-handover.md](en/it-handover.md) | UTAC IT: ownership, releases, security findings |
 

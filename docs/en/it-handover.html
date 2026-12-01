@@ -44,7 +44,7 @@
 <ul>
 <li><strong>What it is:</strong> a shared web app for planning Customer Audits (CS) and Internal Audits (IA) across 3 main UTAC sites (including sub-sites: <span class="site" style="--c:#c0392b">UTL1</span>, <span class="site" style="--c:#2e7d32">UTL2</span>, <span class="site" style="--c:#66bb6a">UTL2A</span>, <span class="site" style="--c:#1b5e20">UTL2B</span>, <span class="site" style="--c:#1e5fa8">UTL3</span>, <span class="site" style="--c:#4a90d9">UTL3A</span>, <span class="site" style="--c:#123f73">UTL3T</span>), replacing spreadsheets. The app calls itself &quot;Calendar Auditor&quot;.</li>
 <li><strong>Stack:</strong> React 19, TypeScript, Vite; one Cloudflare Worker serving static assets and the <code>/api/*</code> API; Cloudflare D1 (SQLite).</li>
-<li><strong>Users:</strong> QA Planners, QMS Hosts, QA Admins, and report users on Microsoft Edge or Google Chrome.</li>
+<li><strong>Users:</strong> QMS Department, using Microsoft Edge or Google Chrome.</li>
 <li><strong>Data in D1:</strong> audit schedules, customer names, QMS Host names, results, notes, holiday rules, the shared History (<code>history_log</code>), user accounts, and sessions.</li>
 <li><strong>Data in each browser (<code>localStorage</code>):</strong> a copy of the schedule (<code>calendar_qa_snapshot</code>, which also holds option lists and any History entries that could not be saved to the server), notes (<code>calendar_qa_comments</code>), the remembered user (<code>calendar_qa_session_user</code>), and accounts created in that browser (<code>calendar_qa_users</code>).</li>
 </ul>
