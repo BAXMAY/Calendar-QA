@@ -719,31 +719,6 @@ function Sidebar({ vm }: { vm: VM }) {
             <button onClick={vm.clearFilters} style={css("font-size:10.5px;color:#5b7fd6;background:none;border:none;cursor:pointer;font-family:'Archivo',sans-serif;font-weight:600;padding:0")}>Clear all</button>
           )}
         </div>
-        <div style={css('position:relative;margin-bottom:8px')}>
-          <input
-            type="text"
-            value={vm.searchQuery || ''}
-            onChange={(e) => vm.setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && vm.searchQuery) {
-                vm.setSearchQuery('');
-              }
-            }}
-            placeholder="Search customer, site, host, standard..."
-            aria-label="Search and filter schedule"
-            style={css("width:100%;box-sizing:border-box;padding:6px 24px 6px 8px;border:1px solid #dde0d9;border-radius:6px;background:#fff;font-size:11px;font-family:'Archivo',sans-serif;color:#23282a;outline:none")}
-          />
-          {vm.searchQuery && (
-            <button
-              type="button"
-              onClick={() => vm.setSearchQuery('')}
-              aria-label="Clear search"
-              style={css('position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#9aa097;font-size:11px;padding:0;line-height:1')}
-            >
-              ✕
-            </button>
-          )}
-        </div>
         <div style={css('display:flex;flex-direction:column;gap:6px')}>
           <MultiSelect label="Audit Type" items={vm.apptTypeOptions} selected={vm.filterApptType} onToggle={vm.toggleFilterApptType} />
           <MultiSelect label="QMS Host" items={vm.employeeOptions.filter((o) => o.value).map((o) => ({ value: o.value, label: o.label }))} selected={vm.filterEmp} onToggle={vm.toggleFilterEmp} />
