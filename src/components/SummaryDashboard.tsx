@@ -914,7 +914,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
             </div>
             <div style={css('display:flex;align-items:center;gap:6px;margin-top:14px;min-height:28px')}>
               <span style={css("font-size:11.5px;color:#71786e;font-family:'Archivo',sans-serif;font-weight:500")}>
-                Across 5 sites (Major, Minor, OFI, OBS, Findings)
+                Across 3 sites (Major, Minor, OFI, OBS, Findings)
               </span>
             </div>
           </div>
@@ -1050,7 +1050,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
                 Audit Findings by Site
               </div>
               <div style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a9088;margin-top:2px")}>
-                {targetSitesList.length} Sites ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
+                3 Sites ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
               </div>
             </div>
 

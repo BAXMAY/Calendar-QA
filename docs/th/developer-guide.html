@@ -29,7 +29,7 @@
 <main id="main" class="binder" style="--tab:#1e5fa8">
 <nav class="tabs" aria-label="คู่มือ"><div class="tabs-in"><a class="tab" style="--c:#2e7d32" href="../th/user-guide.html">คู่มือผู้ใช้</a><a class="tab on" style="--c:#1e5fa8" href="../th/developer-guide.html" aria-current="page">นักพัฒนา</a><a class="tab" style="--c:#123f73" href="../th/it-handover.html">ส่งมอบ IT</a></div></nav>
 <section class="sheet cover" id="top" data-ch="0">
-<div class="runhead"><span>คู่มือนักพัฒนา</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา</span><span>ปรับปรุง 2026-12-01</span></div>
 <h1>คู่มือนักพัฒนา</h1>
 <p class="lede">อธิบายว่า UTAC QA Calendar (QMS-CASS) สร้างอย่างไร รันในเครื่องอย่างไร และแก้ไขอย่างไรโดยไม่ทำให้การเชื่อมต่อระหว่างหน้าจอ กฎธุรกิจ API และฐานข้อมูลเสียหาย เรื่องการดูแลระบบจริง (เจ้าของระบบ การ release การกู้คืน และการทบทวนความปลอดภัย) อยู่ใน <a href="it-handover.html">คู่มือส่งมอบ IT</a></p>
 <aside class="callout caution" role="note"><span class="badge">ข้อควรระวัง</span><p><code>npm run deploy</code> และ <code>npm run migrate:remote</code> เปลี่ยน Worker และฐานข้อมูลจริง ให้ทำงานกับ local D1 และรันคำสั่ง production เฉพาะเมื่อได้รับอนุมัติจาก IT และเจ้าของข้อมูล QA</p>
@@ -39,7 +39,7 @@
 <ol class="contents"><li><a href="#1-สถาปัตยกรรม"><span class="n">1</span><span class="ct"><span class="cn">สถาปัตยกรรม</span></span></a></li><li><a href="#2-รันในเครื่อง"><span class="n">2</span><span class="ct"><span class="cn">รันในเครื่อง</span><span class="cs">ติดตั้ง · เฉพาะ frontend · Worker พร้อม local D1 · คำสั่ง</span></span></a></li><li><a href="#3-แอปเริ่มทำงานอย่างไร"><span class="n">3</span><span class="ct"><span class="cn">แอปเริ่มทำงานอย่างไร</span></span></a></li><li><a href="#4-โครงสร้างข้อมูล"><span class="n">4</span><span class="ct"><span class="cn">โครงสร้างข้อมูล</span><span class="cs">ตารางใน D1 · นัดหมายหลายวัน</span></span></a></li><li><a href="#5-api"><span class="n">5</span><span class="ct"><span class="cn">API</span></span></a></li><li><a href="#6-กฎธุรกิจ"><span class="n">6</span><span class="ct"><span class="cn">กฎธุรกิจ</span></span></a></li><li><a href="#7-การแก้ไขระบบ"><span class="n">7</span><span class="ct"><span class="cn">การแก้ไขระบบ</span><span class="cs">แก้หน้าจอ · เพิ่มฟิลด์ในนัดหมาย · เพิ่ม API route · เปลี่ยนสีหรือกฎสถานะ · เปลี่ยนกฎวันหยุด · เปลี่ยนการส่งออกไฟล์ · เพิ่มไซต์</span></span></a></li><li><a href="#8-ตรวจงานก่อนส่ง"><span class="n">8</span><span class="ct"><span class="cn">ตรวจงานก่อนส่ง</span></span></a></li><li><a href="#9-migration-และ-release"><span class="n">9</span><span class="ct"><span class="cn">Migration และ release</span></span></a></li><li><a href="#10-แก้ปัญหาที่พบบ่อย"><span class="n">10</span><span class="ct"><span class="cn">แก้ปัญหาที่พบบ่อย</span></span></a></li><li><a href="#11-ข้อควรระวังด้านความปลอดภัย"><span class="n">11</span><span class="ct"><span class="cn">ข้อควรระวังด้านความปลอดภัย</span></span></a></li><li><a href="#12-แผนที่อ่านโค้ด"><span class="n">12</span><span class="ct"><span class="cn">แผนที่อ่านโค้ด</span></span></a></li></ol>
 </section>
 <section class="sheet" id="ch-1" data-ch="1">
-<div class="runhead"><span>คู่มือนักพัฒนา · 1</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 1</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="1-สถาปัตยกรรม"><span class="num">1</span><span class="ht">สถาปัตยกรรม</span><a class="anchor" href="#1-สถาปัตยกรรม" aria-label="ลิงก์ไปยังหัวข้อนี้: สถาปัตยกรรม"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>แอปเป็น single-page app ด้วย React 19 และ TypeScript ที่ build ด้วย Vite มี Cloudflare Worker ตัวเดียวทำหน้าที่ให้บริการไฟล์ที่ build แล้วและ API <code>/api/*</code> ข้อมูลที่ใช้ร่วมกันเก็บใน Cloudflare D1 (SQLite)</p>
 <figure class="diagram"><a class="shot" href="../images/architecture.th.svg" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/architecture.th.svg" alt="สถาปัตยกรรม: เบราว์เซอร์ Worker D1 และ snapshot cache ในเครื่อง" width="720" height="590" loading="lazy" decoding="async"></a><figcaption><span class="fig">ภาพที่ 1</span> สถาปัตยกรรมระบบ</figcaption></figure>
@@ -56,7 +56,7 @@
 <footer class="sheet-foot"><span></span><span class="folio">1 / 12</span><a href="#2-รันในเครื่อง" rel="next"><span class="dir">ถัดไป →</span>รันในเครื่อง</a></footer>
 </section>
 <section class="sheet" id="ch-2" data-ch="2">
-<div class="runhead"><span>คู่มือนักพัฒนา · 2</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 2</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="2-รันในเครื่อง"><span class="num">2</span><span class="ht">รันในเครื่อง</span><a class="anchor" href="#2-รันในเครื่อง" aria-label="ลิงก์ไปยังหัวข้อนี้: รันในเครื่อง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="21-ติดตั้ง"><span class="num">2.1</span><span class="ht">ติดตั้ง</span><a class="anchor" href="#21-ติดตั้ง" aria-label="ลิงก์ไปยังหัวข้อนี้: ติดตั้ง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>ใช้ <strong>Node.js 22.12 ขึ้นไป</strong> (Wrangler ต้องใช้ 22+ ส่วน Vite และ oxlint ต้องใช้ 22.12+) แล้วรันจาก root ของ repository:</p>
@@ -103,7 +103,7 @@
 <footer class="sheet-foot"><a href="#1-สถาปัตยกรรม" rel="prev"><span class="dir">← ก่อนหน้า</span>สถาปัตยกรรม</a><span class="folio">2 / 12</span><a href="#3-แอปเริ่มทำงานอย่างไร" rel="next"><span class="dir">ถัดไป →</span>แอปเริ่มทำงานอย่างไร</a></footer>
 </section>
 <section class="sheet" id="ch-3" data-ch="3">
-<div class="runhead"><span>คู่มือนักพัฒนา · 3</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 3</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="3-แอปเริ่มทำงานอย่างไร"><span class="num">3</span><span class="ht">แอปเริ่มทำงานอย่างไร</span><a class="anchor" href="#3-แอปเริ่มทำงานอย่างไร" aria-label="ลิงก์ไปยังหัวข้อนี้: แอปเริ่มทำงานอย่างไร"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li><code>src/main.tsx</code> mount <code>&lt;App /&gt;</code> แล้ว <code>src/App.tsx</code> เรียก <code>useScheduler()</code> และแสดง Login หรือแอป</li>
@@ -117,7 +117,7 @@
 <footer class="sheet-foot"><a href="#2-รันในเครื่อง" rel="prev"><span class="dir">← ก่อนหน้า</span>รันในเครื่อง</a><span class="folio">3 / 12</span><a href="#4-โครงสร้างข้อมูล" rel="next"><span class="dir">ถัดไป →</span>โครงสร้างข้อมูล</a></footer>
 </section>
 <section class="sheet" id="ch-4" data-ch="4">
-<div class="runhead"><span>คู่มือนักพัฒนา · 4</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 4</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="4-โครงสร้างข้อมูล"><span class="num">4</span><span class="ht">โครงสร้างข้อมูล</span><a class="anchor" href="#4-โครงสร้างข้อมูล" aria-label="ลิงก์ไปยังหัวข้อนี้: โครงสร้างข้อมูล"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="41-ตารางใน-d1"><span class="num">4.1</span><span class="ht">ตารางใน D1</span><a class="anchor" href="#41-ตารางใน-d1" aria-label="ลิงก์ไปยังหัวข้อนี้: ตารางใน D1"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <div class="table"><table><thead><tr><th scope="col">ตาราง</th><th scope="col">คีย์</th><th scope="col">เก็บอะไร</th></tr></thead><tbody>
@@ -141,7 +141,7 @@
 <footer class="sheet-foot"><a href="#3-แอปเริ่มทำงานอย่างไร" rel="prev"><span class="dir">← ก่อนหน้า</span>แอปเริ่มทำงานอย่างไร</a><span class="folio">4 / 12</span><a href="#5-api" rel="next"><span class="dir">ถัดไป →</span>API</a></footer>
 </section>
 <section class="sheet" id="ch-5" data-ch="5">
-<div class="runhead"><span>คู่มือนักพัฒนา · 5</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 5</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="5-api"><span class="num">5</span><span class="ht">API</span><a class="anchor" href="#5-api" aria-label="ลิงก์ไปยังหัวข้อนี้: API"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ทุก route อยู่ใต้ <code>/api/</code> แบบ same-origin Worker ตอบ request ข้าม origin (ตรวจ Origin หรือ <code>Sec-Fetch-Site</code>) ด้วย 403 &quot;Cross-origin request denied.&quot; ทุก route ต้องมี session ที่ใช้ได้ ยกเว้น <code>auth/session</code> (ตอบ 401 เอง), <code>auth/logout</code>, <code>auth/login</code>, <code>auth/register</code> และ <code>auth/reset-password</code> ส่วน alias <code>auth/signin</code>, <code>auth/signup</code> และ <code>auth/reset</code> ทำงานเหมือนกัน</p>
 <div class="table"><table><thead><tr><th scope="col">Route</th><th scope="col">Methods</th><th scope="col">หน้าที่</th></tr></thead><tbody>
@@ -167,7 +167,7 @@
 <footer class="sheet-foot"><a href="#4-โครงสร้างข้อมูล" rel="prev"><span class="dir">← ก่อนหน้า</span>โครงสร้างข้อมูล</a><span class="folio">5 / 12</span><a href="#6-กฎธุรกิจ" rel="next"><span class="dir">ถัดไป →</span>กฎธุรกิจ</a></footer>
 </section>
 <section class="sheet" id="ch-6" data-ch="6">
-<div class="runhead"><span>คู่มือนักพัฒนา · 6</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 6</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="6-กฎธุรกิจ"><span class="num">6</span><span class="ht">กฎธุรกิจ</span><a class="anchor" href="#6-กฎธุรกิจ" aria-label="ลิงก์ไปยังหัวข้อนี้: กฎธุรกิจ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>กฎแต่ละข้อมีที่อยู่เดียวในโค้ด ให้แก้ที่นั่น ไม่ใช่ใน component</p>
 <div class="table"><table><thead><tr><th scope="col">กฎ</th><th scope="col">ตำแหน่ง</th></tr></thead><tbody>
@@ -187,7 +187,7 @@
 <footer class="sheet-foot"><a href="#5-api" rel="prev"><span class="dir">← ก่อนหน้า</span>API</a><span class="folio">6 / 12</span><a href="#7-การแก้ไขระบบ" rel="next"><span class="dir">ถัดไป →</span>การแก้ไขระบบ</a></footer>
 </section>
 <section class="sheet" id="ch-7" data-ch="7">
-<div class="runhead"><span>คู่มือนักพัฒนา · 7</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 7</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="7-การแก้ไขระบบ"><span class="num">7</span><span class="ht">การแก้ไขระบบ</span><a class="anchor" href="#7-การแก้ไขระบบ" aria-label="ลิงก์ไปยังหัวข้อนี้: การแก้ไขระบบ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="71-แก้หน้าจอ"><span class="num">7.1</span><span class="ht">แก้หน้าจอ</span><a class="anchor" href="#71-แก้หน้าจอ" aria-label="ลิงก์ไปยังหัวข้อนี้: แก้หน้าจอ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -242,7 +242,7 @@
 <footer class="sheet-foot"><a href="#6-กฎธุรกิจ" rel="prev"><span class="dir">← ก่อนหน้า</span>กฎธุรกิจ</a><span class="folio">7 / 12</span><a href="#8-ตรวจงานก่อนส่ง" rel="next"><span class="dir">ถัดไป →</span>ตรวจงานก่อนส่ง</a></footer>
 </section>
 <section class="sheet" id="ch-8" data-ch="8">
-<div class="runhead"><span>คู่มือนักพัฒนา · 8</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 8</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="8-ตรวจงานก่อนส่ง"><span class="num">8</span><span class="ht">ตรวจงานก่อนส่ง</span><a class="anchor" href="#8-ตรวจงานก่อนส่ง" aria-label="ลิงก์ไปยังหัวข้อนี้: ตรวจงานก่อนส่ง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ก่อนส่ง review:</p>
 <div class="code"><pre><code data-lang="bash">npm test          # audit type and audit result regression tests
@@ -261,7 +261,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <footer class="sheet-foot"><a href="#7-การแก้ไขระบบ" rel="prev"><span class="dir">← ก่อนหน้า</span>การแก้ไขระบบ</a><span class="folio">8 / 12</span><a href="#9-migration-และ-release" rel="next"><span class="dir">ถัดไป →</span>Migration และ release</a></footer>
 </section>
 <section class="sheet" id="ch-9" data-ch="9">
-<div class="runhead"><span>คู่มือนักพัฒนา · 9</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 9</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="9-migration-และ-release"><span class="num">9</span><span class="ht">Migration และ release</span><a class="anchor" href="#9-migration-และ-release" aria-label="ลิงก์ไปยังหัวข้อนี้: Migration และ release"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li>ตั้งหมายเลข migration ต่อจากไฟล์ล่าสุดที่ commit และตั้งชื่อให้สื่อความหมาย</li>
@@ -277,7 +277,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <footer class="sheet-foot"><a href="#8-ตรวจงานก่อนส่ง" rel="prev"><span class="dir">← ก่อนหน้า</span>ตรวจงานก่อนส่ง</a><span class="folio">9 / 12</span><a href="#10-แก้ปัญหาที่พบบ่อย" rel="next"><span class="dir">ถัดไป →</span>แก้ปัญหาที่พบบ่อย</a></footer>
 </section>
 <section class="sheet" id="ch-10" data-ch="10">
-<div class="runhead"><span>คู่มือนักพัฒนา · 10</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 10</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="10-แก้ปัญหาที่พบบ่อย"><span class="num">10</span><span class="ht">แก้ปัญหาที่พบบ่อย</span><a class="anchor" href="#10-แก้ปัญหาที่พบบ่อย" aria-label="ลิงก์ไปยังหัวข้อนี้: แก้ปัญหาที่พบบ่อย"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <div class="table"><table><thead><tr><th scope="col">อาการ</th><th scope="col">ตรวจ</th></tr></thead><tbody>
 <tr><td>เปิดแอปได้แต่ไม่มีข้อมูลหรือข้อมูลแปลก</td><td>ใช้ Vite อย่างเดียว (<code>npm run dev</code>) หรือ Worker (<code>npm run dev:worker</code>)? Vite ไม่ได้ให้บริการ <code>/api</code> จึงแสดง banner การโหลดและการบันทึกเสมอ</td></tr>
@@ -295,7 +295,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <footer class="sheet-foot"><a href="#9-migration-และ-release" rel="prev"><span class="dir">← ก่อนหน้า</span>Migration และ release</a><span class="folio">10 / 12</span><a href="#11-ข้อควรระวังด้านความปลอดภัย" rel="next"><span class="dir">ถัดไป →</span>ข้อควรระวังด้านความปลอดภัย</a></footer>
 </section>
 <section class="sheet" id="ch-11" data-ch="11">
-<div class="runhead"><span>คู่มือนักพัฒนา · 11</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 11</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="11-ข้อควรระวังด้านความปลอดภัย"><span class="num">11</span><span class="ht">ข้อควรระวังด้านความปลอดภัย</span><a class="anchor" href="#11-ข้อควรระวังด้านความปลอดภัย" aria-label="ลิงก์ไปยังหัวข้อนี้: ข้อควรระวังด้านความปลอดภัย"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>อ่าน <a href="it-handover.html#4-ข้อค้นพบด้านความปลอดภัย">ข้อค้นพบด้านความปลอดภัย</a> ก่อนเปิดให้ใช้งานกว้างขึ้น โดยสรุป:</p>
 <ul>
@@ -310,7 +310,7 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <footer class="sheet-foot"><a href="#10-แก้ปัญหาที่พบบ่อย" rel="prev"><span class="dir">← ก่อนหน้า</span>แก้ปัญหาที่พบบ่อย</a><span class="folio">11 / 12</span><a href="#12-แผนที่อ่านโค้ด" rel="next"><span class="dir">ถัดไป →</span>แผนที่อ่านโค้ด</a></footer>
 </section>
 <section class="sheet" id="ch-12" data-ch="12">
-<div class="runhead"><span>คู่มือนักพัฒนา · 12</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือนักพัฒนา · 12</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="12-แผนที่อ่านโค้ด"><span class="num">12</span><span class="ht">แผนที่อ่านโค้ด</span><a class="anchor" href="#12-แผนที่อ่านโค้ด" aria-label="ลิงก์ไปยังหัวข้อนี้: แผนที่อ่านโค้ด"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <div class="table"><table><thead><tr><th scope="col">ต้องการเข้าใจหรือแก้</th><th scope="col">เริ่มที่</th></tr></thead><tbody>
 <tr><td>โครงแอปและ navigation</td><td><code>src/App.tsx</code>, <code>src/components/Header.tsx</code></td></tr>

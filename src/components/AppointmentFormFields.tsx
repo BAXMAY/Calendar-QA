@@ -549,7 +549,7 @@ function AutocompleteInput({
     const unique = Array.from(new Set(suggestions.map((s) => s.replace(/^\$+/, '').trim()).filter(Boolean)));
     const filtered = unique.filter((s) => !removedItems.has(s));
     if (!trimmedVal) return filtered;
-    return filtered.filter((s) => s.toLowerCase().includes(trimmedVal));
+    return filtered.filter((s) => s.toLowerCase().startsWith(trimmedVal));
   }, [suggestions, trimmedVal, removedItems]);
 
   const exactMatchExists = suggestions.some(
@@ -911,7 +911,7 @@ function MultiSelectCombobox({
     const q = inputVal.trim().toLowerCase();
     const unique = Array.from(new Set(suggestions.map((s) => s.replace(/^\$+/, '').trim()).filter(Boolean)))
       .filter((s) => !removedItems.has(s));
-    return q ? unique.filter((s) => s.toLowerCase().includes(q)) : unique;
+    return q ? unique.filter((s) => s.toLowerCase().startsWith(q)) : unique;
   }, [suggestions, inputVal, removedItems]);
 
   return (
@@ -1342,7 +1342,7 @@ function MultiStandardSelect({
     const q = inputVal.trim().toLowerCase();
     const unique = Array.from(new Set(suggestions.map((s) => s.replace(/^\$+/, '').trim()).filter(Boolean)))
       .filter((s) => !removedItems.has(s));
-    return q ? unique.filter((s) => s.toLowerCase().includes(q)) : unique;
+    return q ? unique.filter((s) => s.toLowerCase().startsWith(q)) : unique;
   }, [suggestions, inputVal, removedItems]);
 
   return (
@@ -1755,7 +1755,7 @@ function MultiAuditorSelect({
     const q = inputVal.trim().toLowerCase();
     const unique = Array.from(new Set(suggestions.map((s) => s.replace(/^\$+/, '').trim()).filter(Boolean)))
       .filter((s) => !removedItems.has(s));
-    return q ? unique.filter((s) => s.toLowerCase().includes(q)) : unique;
+    return q ? unique.filter((s) => s.toLowerCase().startsWith(q)) : unique;
   }, [suggestions, inputVal, removedItems]);
 
   return (
@@ -2137,7 +2137,7 @@ function MultiAreaSelect({
     const q = inputVal.trim().toLowerCase();
     const unique = Array.from(new Set(suggestions.map((s) => s.trim().replace(/^\$+/, '').trim()).filter(Boolean)))
       .filter((s) => !removedItems.has(s));
-    return q ? unique.filter((s) => s.toLowerCase().includes(q)) : unique;
+    return q ? unique.filter((s) => s.toLowerCase().startsWith(q)) : unique;
   }, [suggestions, inputVal, removedItems]);
 
   return (

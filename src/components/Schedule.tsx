@@ -174,12 +174,30 @@ function renderApptSubtitle(
 
 function MultiSelect({ label, items, selected, onToggle }: { label: string; items: { value: string; label: string }[]; selected: string[]; onToggle: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+  useEffect(() => {
+    if (open) {
+      inputRef.current?.focus();
+    } else {
+      setQuery('');
+    }
+  }, [open]);
+  const q = query.trimStart().toLowerCase();
+  const filteredItems = q
+    ? items.filter((item) => item.label.toLowerCase().startsWith(q))
+    : items;
   const selCount = selected.length;
   return (
     <div ref={ref} style={css('position:relative')}>
@@ -188,16 +206,40 @@ function MultiSelect({ label, items, selected, onToggle }: { label: string; item
         <span style={css('font-size:8px;color:#9aa097')}>{open ? '\u25B2' : '\u25BC'}</span>
       </button>
       {open && (
-        <div style={css('position:absolute;top:100%;left:0;right:0;z-index:30;margin-top:3px;background:#fff;border:1px solid #dde0d9;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);max-height:200px;overflow-y:auto;padding:4px')}>
-          {items.map((item) => {
-            const on = selected.includes(item.value);
-            return (
-              <div key={item.value} onClick={() => onToggle(item.value)} style={css('display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:4px;cursor:pointer;font-size:11px;font-family:\'Archivo\',sans-serif;color:#3c423d;background:' + (on ? '#eef2fd' : '#fff') + ';font-weight:' + (on ? '600' : '400'))}>
-                <span style={css('width:14px;height:14px;border-radius:3px;border:1px solid ' + (on ? '#2756d6' : '#cdd2c9') + ';background:' + (on ? '#2756d6' : '#fff') + ';display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex-shrink:0')}>{on ? '\u2713' : ''}</span>
-                {item.label}
+        <div style={css('position:absolute;top:100%;left:0;right:0;z-index:30;margin-top:3px;background:#fff;border:1px solid #dde0d9;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);overflow:hidden')}>
+          <div style={css('padding:5px;border-bottom:1px solid #edf0ea;background:#fafbfa')}>
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setOpen(false);
+                  setQuery('');
+                }
+              }}
+              placeholder={`Search ${label.toLowerCase()}...`}
+              style={css("width:100%;box-sizing:border-box;padding:4px 7px;border:1px solid #dde0d9;border-radius:4px;font-size:11px;font-family:'Archivo',sans-serif;color:#23282a;background:#fff;outline:none")}
+            />
+          </div>
+          <div style={css('max-height:200px;overflow-y:auto;padding:4px')}>
+            {filteredItems.length === 0 ? (
+              <div style={css('padding:8px;text-align:center;font-size:11px;color:#8a9088;font-style:italic')}>
+                No matching options
               </div>
-            );
-          })}
+            ) : (
+              filteredItems.map((item) => {
+                const on = selected.includes(item.value);
+                return (
+                  <div key={item.value} onClick={() => onToggle(item.value)} style={css('display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:4px;cursor:pointer;font-size:11px;font-family:\'Archivo\',sans-serif;color:#3c423d;background:' + (on ? '#eef2fd' : '#fff') + ';font-weight:' + (on ? '600' : '400'))}>
+                    <span style={css('width:14px;height:14px;border-radius:3px;border:1px solid ' + (on ? '#2756d6' : '#cdd2c9') + ';background:' + (on ? '#2756d6' : '#fff') + ';display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex-shrink:0')}>{on ? '\u2713' : ''}</span>
+                    {item.label}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
     </div>

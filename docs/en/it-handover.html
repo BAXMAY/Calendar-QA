@@ -29,7 +29,7 @@
 <main id="main" class="binder" style="--tab:#123f73">
 <nav class="tabs" aria-label="Guides"><div class="tabs-in"><a class="tab" style="--c:#2e7d32" href="../en/user-guide.html">User Guide</a><a class="tab" style="--c:#1e5fa8" href="../en/developer-guide.html">Developer</a><a class="tab on" style="--c:#123f73" href="../en/it-handover.html" aria-current="page">IT Handover</a></div></nav>
 <section class="sheet cover" id="top" data-ch="0">
-<div class="runhead"><span>IT Handover</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover</span><span>Rev 2026-12-01</span></div>
 <h1>IT Handover</h1>
 <p class="lede">Everything UTAC IT needs to take over UTAC QA Calendar (QMS-CASS): what to verify, who should own what, the open security findings and known issues, and how to release, migrate, recover, and respond to incidents. For how the code works, see the <a href="developer-guide.html">Developer Guide</a>.</p>
 <aside class="callout important" role="note"><span class="badge">Important</span><p>Reviewed against the repository on 27 November 2026. The live Cloudflare account, URL, deployed version, and database have <strong>not</strong> been verified from the repository. Confirm them before treating this as a production runbook.</p>
@@ -39,7 +39,7 @@
 <ol class="contents"><li><a href="#1-system-at-a-glance"><span class="n">1</span><span class="ct"><span class="cn">System at a glance</span></span></a></li><li><a href="#2-configuration-to-verify"><span class="n">2</span><span class="ct"><span class="cn">Configuration to verify</span></span></a></li><li><a href="#3-ownership-and-takeover"><span class="n">3</span><span class="ct"><span class="cn">Ownership and takeover</span><span class="cs">Proposed owners · Takeover checklist</span></span></a></li><li><a href="#4-security-findings"><span class="n">4</span><span class="ct"><span class="cn">Security findings</span></span></a></li><li><a href="#5-release-and-database-runbook"><span class="n">5</span><span class="ct"><span class="cn">Release and database runbook</span><span class="cs">Code release · D1 schema migration · Rollback and recovery</span></span></a></li><li><a href="#6-monitoring-and-incidents"><span class="n">6</span><span class="ct"><span class="cn">Monitoring and incidents</span></span></a></li><li><a href="#7-known-application-issues"><span class="n">7</span><span class="ct"><span class="cn">Known application issues</span></span></a></li><li><a href="#8-handover-acceptance"><span class="n">8</span><span class="ct"><span class="cn">Handover acceptance</span></span></a></li><li><a href="#references"><span class="n"></span><span class="ct"><span class="cn">References</span></span></a></li></ol>
 </section>
 <section class="sheet" id="ch-1" data-ch="1">
-<div class="runhead"><span>IT Handover · 1</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 1</span><span>Rev 2026-12-01</span></div>
 <h2 id="1-system-at-a-glance"><span class="num">1</span><span class="ht">System at a glance</span><a class="anchor" href="#1-system-at-a-glance" aria-label="Link to this section: System at a glance"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ul>
 <li><strong>What it is:</strong> a shared web app for planning Customer Audits (CS) and Internal Audits (IA) across 3 main UTAC sites (including sub-sites: <span class="site" style="--c:#c0392b">UTL1</span>, <span class="site" style="--c:#2e7d32">UTL2</span>, <span class="site" style="--c:#66bb6a">UTL2A</span>, <span class="site" style="--c:#1b5e20">UTL2B</span>, <span class="site" style="--c:#1e5fa8">UTL3</span>, <span class="site" style="--c:#4a90d9">UTL3A</span>, <span class="site" style="--c:#123f73">UTL3T</span>), replacing spreadsheets. The app calls itself &quot;Calendar Auditor&quot;.</li>
@@ -53,7 +53,7 @@
 <footer class="sheet-foot"><span></span><span class="folio">1 / 9</span><a href="#2-configuration-to-verify" rel="next"><span class="dir">Next →</span>Configuration to verify</a></footer>
 </section>
 <section class="sheet" id="ch-2" data-ch="2">
-<div class="runhead"><span>IT Handover · 2</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 2</span><span>Rev 2026-12-01</span></div>
 <h2 id="2-configuration-to-verify"><span class="num">2</span><span class="ht">Configuration to verify</span><a class="anchor" href="#2-configuration-to-verify" aria-label="Link to this section: Configuration to verify"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>These values come from the repository. Confirm each one in the company&#39;s Cloudflare and GitHub accounts.</p>
 <div class="table"><table><thead><tr><th scope="col">Item</th><th scope="col">Repository value</th><th scope="col">Notes</th></tr></thead><tbody>
@@ -73,7 +73,7 @@
 <footer class="sheet-foot"><a href="#1-system-at-a-glance" rel="prev"><span class="dir">← Previous</span>System at a glance</a><span class="folio">2 / 9</span><a href="#3-ownership-and-takeover" rel="next"><span class="dir">Next →</span>Ownership and takeover</a></footer>
 </section>
 <section class="sheet" id="ch-3" data-ch="3">
-<div class="runhead"><span>IT Handover · 3</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 3</span><span>Rev 2026-12-01</span></div>
 <h2 id="3-ownership-and-takeover"><span class="num">3</span><span class="ht">Ownership and takeover</span><a class="anchor" href="#3-ownership-and-takeover" aria-label="Link to this section: Ownership and takeover"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="31-proposed-owners"><span class="num">3.1</span><span class="ht">Proposed owners</span><a class="anchor" href="#31-proposed-owners" aria-label="Link to this section: Proposed owners"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>Replace each role with a named person and escalation contact during the formal handover.</p>
@@ -99,7 +99,7 @@
 <footer class="sheet-foot"><a href="#2-configuration-to-verify" rel="prev"><span class="dir">← Previous</span>Configuration to verify</a><span class="folio">3 / 9</span><a href="#4-security-findings" rel="next"><span class="dir">Next →</span>Security findings</a></footer>
 </section>
 <section class="sheet" id="ch-4" data-ch="4">
-<div class="runhead"><span>IT Handover · 4</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 4</span><span>Rev 2026-12-01</span></div>
 <h2 id="4-security-findings"><span class="num">4</span><span class="ht">Security findings</span><a class="anchor" href="#4-security-findings" aria-label="Link to this section: Security findings"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Decide on each of these before broad production use.</p>
 <div class="table"><table><thead><tr><th scope="col">#</th><th scope="col">Finding</th><th scope="col">Risk</th><th scope="col">Suggested decision</th></tr></thead><tbody>
@@ -117,7 +117,7 @@
 <footer class="sheet-foot"><a href="#3-ownership-and-takeover" rel="prev"><span class="dir">← Previous</span>Ownership and takeover</a><span class="folio">4 / 9</span><a href="#5-release-and-database-runbook" rel="next"><span class="dir">Next →</span>Release and database runbook</a></footer>
 </section>
 <section class="sheet" id="ch-5" data-ch="5">
-<div class="runhead"><span>IT Handover · 5</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 5</span><span>Rev 2026-12-01</span></div>
 <h2 id="5-release-and-database-runbook"><span class="num">5</span><span class="ht">Release and database runbook</span><a class="anchor" href="#5-release-and-database-runbook" aria-label="Link to this section: Release and database runbook"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>The repository has one Wrangler configuration and no staging environment. Run production commands only from an IT-controlled checkout after confirming the target account and database.</p>
 <h3 id="51-code-release"><span class="num">5.1</span><span class="ht">Code release</span><a class="anchor" href="#51-code-release" aria-label="Link to this section: Code release"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
@@ -153,7 +153,7 @@
 <footer class="sheet-foot"><a href="#4-security-findings" rel="prev"><span class="dir">← Previous</span>Security findings</a><span class="folio">5 / 9</span><a href="#6-monitoring-and-incidents" rel="next"><span class="dir">Next →</span>Monitoring and incidents</a></footer>
 </section>
 <section class="sheet" id="ch-6" data-ch="6">
-<div class="runhead"><span>IT Handover · 6</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 6</span><span>Rev 2026-12-01</span></div>
 <h2 id="6-monitoring-and-incidents"><span class="num">6</span><span class="ht">Monitoring and incidents</span><a class="anchor" href="#6-monitoring-and-incidents" aria-label="Link to this section: Monitoring and incidents"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ol>
 <li>Stream live requests from an authorized checkout with <code>npx wrangler tail</code>; check status codes, and read the body of any 500 (it contains the exception text, which the Worker does not log). Check the <code>utac-qa-calendar</code> Worker logs in the dashboard if Workers Logs is enabled.</li>
@@ -166,7 +166,7 @@
 <footer class="sheet-foot"><a href="#5-release-and-database-runbook" rel="prev"><span class="dir">← Previous</span>Release and database runbook</a><span class="folio">6 / 9</span><a href="#7-known-application-issues" rel="next"><span class="dir">Next →</span>Known application issues</a></footer>
 </section>
 <section class="sheet" id="ch-7" data-ch="7">
-<div class="runhead"><span>IT Handover · 7</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 7</span><span>Rev 2026-12-01</span></div>
 <h2 id="7-known-application-issues"><span class="num">7</span><span class="ht">Known application issues</span><a class="anchor" href="#7-known-application-issues" aria-label="Link to this section: Known application issues"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Behaviour confirmed in the current code that users and support should know about. Each is a candidate for a fix.</p>
 <div class="table"><table><thead><tr><th scope="col">Issue</th><th scope="col">Effect</th></tr></thead><tbody>
@@ -183,7 +183,7 @@
 <footer class="sheet-foot"><a href="#6-monitoring-and-incidents" rel="prev"><span class="dir">← Previous</span>Monitoring and incidents</a><span class="folio">7 / 9</span><a href="#8-handover-acceptance" rel="next"><span class="dir">Next →</span>Handover acceptance</a></footer>
 </section>
 <section class="sheet" id="ch-8" data-ch="8">
-<div class="runhead"><span>IT Handover · 8</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 8</span><span>Rev 2026-12-01</span></div>
 <h2 id="8-handover-acceptance"><span class="num">8</span><span class="ht">Handover acceptance</span><a class="anchor" href="#8-handover-acceptance" aria-label="Link to this section: Handover acceptance"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Complete jointly, with an owner and evidence for each line.</p>
 <ul>
@@ -200,7 +200,7 @@
 <footer class="sheet-foot"><a href="#7-known-application-issues" rel="prev"><span class="dir">← Previous</span>Known application issues</a><span class="folio">8 / 9</span><a href="#references" rel="next"><span class="dir">Next →</span>References</a></footer>
 </section>
 <section class="sheet" id="ch-9" data-ch="9">
-<div class="runhead"><span>IT Handover · 9</span><span>Rev 2026-11-30</span></div>
+<div class="runhead"><span>IT Handover · 9</span><span>Rev 2026-12-01</span></div>
 <h2 id="references"><span class="ht">References</span><a class="anchor" href="#references" aria-label="Link to this section: References"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>Cloudflare documentation (check for changes before each operation): <a href="https://developers.cloudflare.com/workers/wrangler/commands/workers/" rel="noopener">Workers deploy and rollback</a> · <a href="https://developers.cloudflare.com/d1/wrangler-commands/" rel="noopener">D1 migrations</a> · <a href="https://developers.cloudflare.com/d1/reference/time-travel/" rel="noopener">D1 Time Travel and backups</a> · <a href="https://developers.cloudflare.com/workers/configuration/secrets/" rel="noopener">Worker secrets</a> · <a href="https://developers.cloudflare.com/workers/observability/logs/" rel="noopener">Worker logs</a> · <a href="https://developers.cloudflare.com/workers/authorization/workers/" rel="noopener">Workers roles and permissions</a></p>
 
