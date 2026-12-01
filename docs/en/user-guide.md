@@ -43,6 +43,8 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 | **☀️ / 🌙 (Theme Swap)** | Toggles between **Light Mode** and **Dark Mode** |
 | **Avatar + Account Name** | Opens a pop-up menu with **Your profile** and **Sign out** |
 
+![Mobile view with the bottom navigation bar and day schedule.](../images/mobile-schedule.png "Mobile Schedule view (demonstration data)")
+
 > [!WARNING]
 > On a shared computer, choose **Sign out** when you finish. Signing out ends your session, but the browser keeps its copy of the calendar (appointments, customer names, notes). Do not use shared or public computers for sensitive audit records.
 
@@ -171,6 +173,8 @@ You can save before every field is filled, but **Create appointment** stays disa
 4. For handover remarks, expand the card and use **NOTES**. A note belongs to that day only and does not record who wrote it or when (every note shows "You" and "just now"), so put your name and the date in the text.
 5. After **Save Results**, the card turns **green** (`Complete Data`); if you edit an upcoming appointment without results, it turns **blue** for **3 days**, then switches to **purple** (if within 7 days of creation) or **green**.
 
+![Audit Results modal for entering Major, Minor, OFI, OBS, and Findings per site.](../images/form-audit-results.png "Audit Results modal (demonstration data)")
+
 > [!IMPORTANT]
 > **Save Results** records a result even when every count is 0, so an audit with no findings turns green. **Clear Results** removes the result, and the card goes back to amber. Results saved as all zeros with an older version of the app still count as "no result": open **Audit Results** and select **Save Results** again.
 
@@ -191,6 +195,8 @@ You can save before every field is filled, but **Create appointment** stays disa
 Entries are sorted alphabetically by name.
 
 ![Manage, User & Role tab.](../images/manage-qms-host.png "Manage → User & Role (demonstration data)")
+
+![Edit User & Role modal showing Display Name, Site, Department, Role, and New Password (Reset).](../images/manage-edit-user.png "Edit User & Role modal (demonstration data)")
 
 ### 5.2 Form options
 

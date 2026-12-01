@@ -234,6 +234,32 @@ async function capture(wsUrl) {
   }
   await shot('schedule-week');
 
+  // Open an appointment card -> Audit Results modal
+  await evaluate(`(() => {
+    const card = [...document.querySelectorAll('div')].find((e) => e.offsetParent && /Northwind Semiconductor/.test(e.textContent) && e.querySelectorAll('*').length < 8);
+    if (card) card.click();
+    return Boolean(card);
+  })()`);
+  await sleep(600);
+  const openedResults = await evaluate(`(() => {
+    const btn = document.querySelector('button[title="Audit Results"], button[aria-label*="Audit Results"]') ||
+      [...document.querySelectorAll('button')].find((b) => b.offsetParent && /Audit Results/i.test(b.textContent || b.title || ''));
+    if (btn) { btn.click(); return true; }
+    return false;
+  })()`);
+  if (openedResults) {
+    await sleep(500);
+    await shot('form-audit-results');
+    await click('Cancel');
+  }
+  await evaluate(`(() => {
+    const close = [...document.querySelectorAll('button')].find((b) => b.offsetParent && (/close/i.test(b.textContent.trim()) || /close/i.test(b.getAttribute('aria-label') || '') || /^[×✕]$/.test(b.textContent.trim())));
+    if (close) close.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return true;
+  })()`);
+  await sleep(300);
+
   await click('New appointment');
   const rect = await evaluate(`(() => {
     const label = [...document.querySelectorAll('*')].find((e) => e.children.length <= 1 && /^STANDARD/.test(e.textContent.trim()) && e.offsetParent);
@@ -271,12 +297,33 @@ async function capture(wsUrl) {
   await shot('summary');
   await click('Manage');
   await shot('manage-qms-host');
+  const openedEditUser = await evaluate(`(() => {
+    const btn = document.querySelector('button[title="Edit User & Role"]');
+    if (btn) { btn.click(); return true; }
+    return false;
+  })()`);
+  if (openedEditUser) {
+    await sleep(500);
+    await shot('manage-edit-user');
+    await click('Cancel');
+  }
   await click('Options');
   await shot('manage-options');
   await click('Holidays');
   await shot('manage-holidays');
   await click('History');
   await shot('history');
+
+  await click('Schedule');
+  await evaluate(`(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const close = [...document.querySelectorAll('[role="dialog"] button, .fixed button')].find((b) => b.offsetParent && (/close/i.test(b.textContent.trim()) || /close/i.test(b.getAttribute('aria-label') || '') || /^[×✕]$/.test(b.textContent.trim()) || (b.querySelector('svg') && !b.textContent.trim())));
+    if (close) close.click();
+    return true;
+  })()`);
+  await p('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(600);
+  await shot('mobile-schedule');
 
   if (errors.length) console.warn('Page errors:', errors.slice(0, 5));
   await send('Target.closeTarget', { targetId });
