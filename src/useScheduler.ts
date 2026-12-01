@@ -591,13 +591,19 @@ export function useScheduler() {
         purposeOptions: state.purposeOptions,
         customerDepartmentOptions: state.customerDepartmentOptions,
         internalDepartmentOptions: state.internalDepartmentOptions,
+        departmentOptions: state.departmentOptions,
         siteCodeOptions: state.siteCodeOptions,
         siteColors: state.siteColors,
         customerOptions: state.customerOptions,
         endCustomerOptions: state.endCustomerOptions,
+        auditorOptions: state.auditorOptions,
+        targetPackageOptions: state.targetPackageOptions,
+        customerNameOptions: state.customerNameOptions,
+        auditCategoryOptions: state.auditCategoryOptions,
         removedOptions: state.removedOptions,
         activePlants: state.activePlants,
         plants: state.plants,
+        customHolidays: state.customHolidays,
       };
       localStorage.setItem('calendar_qa_snapshot', JSON.stringify(snapshot));
     } catch (e) {
@@ -614,13 +620,19 @@ export function useScheduler() {
     state.purposeOptions,
     state.customerDepartmentOptions,
     state.internalDepartmentOptions,
+    state.departmentOptions,
     state.siteCodeOptions,
     state.siteColors,
     state.customerOptions,
     state.endCustomerOptions,
+    state.auditorOptions,
+    state.targetPackageOptions,
+    state.customerNameOptions,
+    state.auditCategoryOptions,
     state.removedOptions,
     state.activePlants,
     state.plants,
+    state.customHolidays,
   ]);
 
   const S = state;
@@ -1741,8 +1753,6 @@ export function useScheduler() {
       plant: d.sectionType === 'internal' ? (cleanStr(d.department2) || normalizeSites(cleanStr(d.site2)) || '') : (normalizeSites(cleanStr(d.site1)) || ''), purpose: cleanStr(d.purpose),
     };
     const newEngineer = { id: engId, name: auditorPrimary, role: 'QA', site: siteToSiteCode(d.sectionType === 'internal' ? d.site2 : d.site1), department: (d.department || 'QA') as Department, subDepartments: [], isMaster: false };
-    api.createOrder(newOrder).catch(reportSaveFailure);
-    if (!existingEng) api.createEngineer(newEngineer).catch(reportSaveFailure);
     const newCustomer = d.sectionType === 'customer' && d.customer ? cleanStr(d.customer) : '';
     const newAuditCategory = d.sectionType === 'internal' && d.auditCategory ? cleanStr(d.auditCategory) : '';
     const newEndCustomer = d.sectionType === 'customer' && d.endCustomer ? cleanStr(d.endCustomer) : '';
@@ -1789,7 +1799,12 @@ export function useScheduler() {
       });
     }
     newAuditorNames.forEach((n) => { api.saveOption('auditor', n).catch(reportSaveFailure); });
-    newAssignments.forEach((a) => api.createAssignment(a).catch(reportSaveFailure));
+    Promise.all([
+      api.createOrder(newOrder),
+      !existingEng ? api.createEngineer(newEngineer) : Promise.resolve(),
+    ])
+      .then(() => Promise.all(newAssignments.map((a) => api.createAssignment(a))))
+      .catch(reportSaveFailure);
 
     setState((s) => {
       const cleanCust = newCustomer.trim();

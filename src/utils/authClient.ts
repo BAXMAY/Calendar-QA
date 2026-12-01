@@ -1,3 +1,5 @@
+import { isDemoDevMode } from '../demoData';
+
 export interface UserRecord {
   id: string;
   username: string;
@@ -389,6 +391,16 @@ export const authClient = {
    * List all user accounts (Admin only)
    */
   async listUsers(): Promise<UserRecord[]> {
+    if (isDemoDevMode()) {
+      return getLocalUsers().map((u) => ({
+        id: u.id,
+        username: u.username,
+        name: u.name || u.username,
+        role: (u.role || 'user').toLowerCase(),
+        engineerId: u.engineerId || '',
+        createdAt: u.createdAt,
+      }));
+    }
     try {
       const res = await fetch('/api/users', { headers: { 'Content-Type': 'application/json' } });
       if (res.ok) {
