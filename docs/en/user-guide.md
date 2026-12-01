@@ -46,18 +46,7 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 > [!WARNING]
 > On a shared computer, choose **Sign out** when you finish. Signing out ends your session, but the browser keeps its copy of the calendar (appointments, customer names, notes). Do not use shared or public computers for sensitive audit records.
 
-### 1.4 Pop-ups and dialogs
-
-| Page / Area | Button / Action | Pop-up opened |
-|---|---|---|
-| **Top header** | Account name + Avatar | Menu with **Your profile** and **Sign out** |
-| **Schedule** | **+ New appointment** / click a day | **New appointment** modal (Customer Audit / Internal Audit) |
-| **Schedule** | Click a card or day | Day details pop-up with **Audit Results**, **👁 (Details)**, **✏️ (Edit)**, and **✕ (Delete)** *(multi-day series ask **This day only** or **Entire appointment**)* |
-| **Manage → User & Role** | **`+`** (hosts without login) | **Create new user** modal (Display Name pre-filled) |
-| **Manage → User & Role** | **✏️** / **✕** | **Edit User & Role** modal / inline **Confirm / Cancel** buttons |
-| **Manage → Holidays** | **+ Add Date Range Rule** / click a day | **Configure Calendar Status** modal for holidays and site locks |
-
-### 1.5 How filtering works
+### 1.4 How filtering works
 
 - **Within a single filter (OR):** Selecting multiple values in one dropdown (e.g., `UTL1` + `UTL2` in `Site`) matches any of the selected values.
 - **Across different filters (AND):** Combining filters (e.g., `Audit Type = CS` and `Site = UTL1`) shows only records matching all active filters.
@@ -65,7 +54,7 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
   - **Schedule:** Sidebar dropdowns include a **prefix-matching** search box (filters from starting characters).
   - **Table**, **Manage → User & Role**, and **History:** Checkbox dropdowns with **Select All | Clear** and a **`×`** badge on the button to clear that filter immediately.
 
-### 1.6 How the system works
+### 1.5 How the system works
 
 - Shared records are stored in **Cloudflare D1** behind a Cloudflare Worker, with a local browser cache (`calendar_qa_snapshot`) for fast display.
 - Changes update the screen immediately (**Optimistic UI**) and save to the server in the background; if a save fails (expired session or dropped connection), a red alert banner appears at the top.
