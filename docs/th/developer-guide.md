@@ -152,7 +152,7 @@ session ใช้ cookie `qa_session` แบบ HttpOnly (`SameSite=Lax` แล�
 
 | กฎ | ตำแหน่ง |
 |---|---|
-| 7 ไซต์ `UTL1` `UTL2` `UTL2A` `UTL2B` `UTL3` `UTL3A` `UTL3T` และ normalize ค่าเก่า | `normalizeSite()` / `normalizeSites()` ใน `src/types.ts`; `MASTER_PLANT_SITES` ใน `src/utils/auditOptionsHelper.ts` |
+| 3 ไซต์หลักและไซต์ย่อย `UTL1` `UTL2` `UTL2A` `UTL2B` `UTL3` `UTL3A` `UTL3T` และ normalize ค่าเก่า | `normalizeSite()` / `normalizeSites()` ใน `src/types.ts`; `MASTER_PLANT_SITES` ใน `src/utils/auditOptionsHelper.ts` |
 | ประเภท Customer หรือ Internal Audit: เก็บใน `audit_type` (migration `0020`) หากไม่มีค่า ให้ตัดสินจากเนื้อหา: มีฟิลด์ลูกค้า → CS, มี area / audit category → IA ห้ามใช้ `site2`, `auditor2`, `department2` เพราะเป็นค่าสำเนาเพื่อความเข้ากันได้ที่มีในทุกแถว id, order, code หรือ title ที่ขึ้นต้นด้วย "IA" ก็ถือเป็น IA เช่นกัน | `isInternalAssignment()` ใน `src/types.ts` ทดสอบด้วย `npm test` |
 | CS ต้องมี 8 ฟิลด์ IA ต้องมี 5 ฟิลด์ และทั้งคู่ต้องมีช่วงวันที่ที่ถูกต้อง | `getMissingFields()` และ `isAppointmentFormIncomplete()` ใน `src/types.ts` |
 | สถานะ: Incomplete → Updated → New → Pending Result → Complete ด้วยกรอบเวลา 7 วัน การตรวจนับว่ามีผลตรวจเมื่อบันทึกผลตรวจของไซต์แล้ว (`recorded: true` ซึ่งตั้งโดย **Save Results**) หรือมีจำนวนใดมากกว่า 0 ส่วน **Clear Results** จะบันทึกค่า 0 โดยไม่มี flag นี้ | `resolveAuditStatus()`, `isAuditResultCompleted()` และ `STATUS_COLOR_MAP` ใน `src/types.ts` |
@@ -219,7 +219,7 @@ export อยู่ใน `TableView.tsx` (`handleExportExcel`, `handleExportCSV
 
 1. `MASTER_PLANT_SITES` (`src/utils/auditOptionsHelper.ts`), `SITE_ORDER` (`src/types.ts`), `initialSiteCodeOptions` และ `initialSiteColors` (`src/data.ts`), `SHUTDOWN_SITE_OPTIONS` (`src/holidays.ts`)
 2. pattern ของ `normalizeSite` ใน `src/types.ts` และ `worker/index.ts` รวมถึง `cleanSite` ใน `src/utils/auditMetricsHelper.ts` ซึ่ง match เฉพาะรหัสปัจจุบันเท่านั้น
-3. ใน `SummaryDashboard.tsx`: `CANONICAL_SITE_ORDER`, `DEFAULT_SITE_PALETTE`, `normalizeToTargetSite`, ค่าเริ่มต้นของ `expandedSites` และข้อความ "7 Sites (…)"
+3. ใน `SummaryDashboard.tsx`: `CANONICAL_SITE_ORDER`, `DEFAULT_SITE_PALETTE`, `normalizeToTargetSite`, ค่าเริ่มต้นของ `expandedSites` และข้อความ "3 Sites (…)"
 4. `SITE_ORDER` ของ Worker (ใช้กำหนด label "All Sites" ด้วย) และตัวกรองไซต์ของ IA ใน `AppointmentFormFields.tsx`
 5. แถว `options` ใน D1 ที่มี category `site_code` และสีใน `meta` เพิ่มได้ที่ Manage → Options → Site หรือผ่าน migration รายการไซต์ในแอปมาจาก D1
 6. ไม่บังคับ: `SITE_COLORS` ใน `scripts/build-docs.mjs` สำหรับเอกสาร

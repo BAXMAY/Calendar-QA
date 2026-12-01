@@ -29,7 +29,7 @@
 <main id="main" class="binder" style="--tab:#2e7d32">
 <nav class="tabs" aria-label="คู่มือ"><div class="tabs-in"><a class="tab on" style="--c:#2e7d32" href="../th/user-guide.html" aria-current="page">คู่มือผู้ใช้</a><a class="tab" style="--c:#1e5fa8" href="../th/developer-guide.html">นักพัฒนา</a><a class="tab" style="--c:#123f73" href="../th/it-handover.html">ส่งมอบ IT</a></div></nav>
 <section class="sheet cover" id="top" data-ch="0">
-<div class="runhead"><span>คู่มือผู้ใช้</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้</span><span>ปรับปรุง 2026-12-01</span></div>
 <h1>คู่มือผู้ใช้</h1>
 <p class="lede">วิธีวางแผน Customer Audit (CS) และ Internal Audit (IA) ใน UTAC QA Calendar (QMS-CASS) ซึ่งในแอปแสดงชื่อว่า <strong>Calendar Auditor</strong> รวมถึงการบันทึกผลตรวจ การดูแลข้อมูลที่อยู่เบื้องหลัง และการจัดทำรายงาน ส่วนแรกอธิบายว่าปฏิทินทำงานอย่างไร ส่วนที่สองเป็นขั้นตอนการทำงานแยกตามบทบาท</p>
 <aside class="callout note" role="note"><span class="badge">หมายเหตุ</span><p>บทบาทในคู่มือนี้บอกว่าใครมักทำงานใด ระบบไม่ได้ซ่อนเมนูตามบทบาท ดังนั้นก่อนแก้ข้อมูลที่ใช้ร่วมกัน ให้ทำตามขั้นตอนอนุมัติของหน่วยงาน</p>
@@ -39,7 +39,7 @@
 <ol class="contents"><li><a href="#1-ก่อนเริ่มใช้งาน"><span class="n">1</span><span class="ct"><span class="cn">ก่อนเริ่มใช้งาน</span><span class="cs">เบราว์เซอร์ · เข้าสู่ระบบ · เมนูหลัก</span></span></a></li><li><a href="#2-ปฏิทินทำงานอย่างไร"><span class="n">2</span><span class="ct"><span class="cn">ปฏิทินทำงานอย่างไร</span><span class="cs">ไซต์ · สถานะของนัดหมาย · กฎของวัน · ฟิลด์ที่จำเป็น</span></span></a></li><li><a href="#3-qa-planner-วางแผนการตรวจ"><span class="n">3</span><span class="ct"><span class="cn">QA Planner: วางแผนการตรวจ</span><span class="cs">สร้าง Customer Audit (CS) · สร้าง Internal Audit (IA) · ค้นหา แก้ไข หรือลบนัดหมาย</span></span></a></li><li><a href="#4-qms-host-ตรวจตารางและบันทึกผล"><span class="n">4</span><span class="ct"><span class="cn">QMS Host: ตรวจตารางและบันทึกผล</span><span class="cs">ตรวจการตรวจที่ได้รับมอบหมาย · บันทึกผลตรวจ</span></span></a></li><li><a href="#5-qa-admin-ดูแล-qms-host-ตัวเลือก-และวันหยุด"><span class="n">5</span><span class="ct"><span class="cn">QA Admin: ดูแล QMS Host ตัวเลือก และวันหยุด</span><span class="cs">QMS Host และ Users · ตัวเลือกในแบบฟอร์ม · วันหยุดและข้อจำกัด</span></span></a></li><li><a href="#6-รายงาน-ค้นหา-ส่งออก-และดูประวัติ"><span class="n">6</span><span class="ct"><span class="cn">รายงาน: ค้นหา ส่งออก และดูประวัติ</span><span class="cs">Table และการส่งออก · Summary · History</span></span></a></li><li><a href="#7-ตรวจสอบก่อนจบวัน"><span class="n">7</span><span class="ct"><span class="cn">ตรวจสอบก่อนจบวัน</span></span></a></li><li><a href="#8-แก้ปัญหาเบื้องต้น"><span class="n">8</span><span class="ct"><span class="cn">แก้ปัญหาเบื้องต้น</span></span></a></li></ol>
 </section>
 <section class="sheet" id="ch-1" data-ch="1">
-<div class="runhead"><span>คู่มือผู้ใช้ · 1</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 1</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="1-ก่อนเริ่มใช้งาน"><span class="num">1</span><span class="ht">ก่อนเริ่มใช้งาน</span><a class="anchor" href="#1-ก่อนเริ่มใช้งาน" aria-label="ลิงก์ไปยังหัวข้อนี้: ก่อนเริ่มใช้งาน"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="11-เบราว์เซอร์"><span class="num">1.1</span><span class="ht">เบราว์เซอร์</span><a class="anchor" href="#11-เบราว์เซอร์" aria-label="ลิงก์ไปยังหัวข้อนี้: เบราว์เซอร์"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>ใช้ <strong>Microsoft Edge</strong> (เบราว์เซอร์มาตรฐานของ UTAC) หรือ <strong>Google Chrome</strong> เวอร์ชันปัจจุบันในหน้าต่างปกติ</p>
@@ -64,10 +64,10 @@
 <footer class="sheet-foot"><span></span><span class="folio">1 / 8</span><a href="#2-ปฏิทินทำงานอย่างไร" rel="next"><span class="dir">ถัดไป →</span>ปฏิทินทำงานอย่างไร</a></footer>
 </section>
 <section class="sheet" id="ch-2" data-ch="2">
-<div class="runhead"><span>คู่มือผู้ใช้ · 2</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 2</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="2-ปฏิทินทำงานอย่างไร"><span class="num">2</span><span class="ht">ปฏิทินทำงานอย่างไร</span><a class="anchor" href="#2-ปฏิทินทำงานอย่างไร" aria-label="ลิงก์ไปยังหัวข้อนี้: ปฏิทินทำงานอย่างไร"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="21-ไซต์"><span class="num">2.1</span><span class="ht">ไซต์</span><a class="anchor" href="#21-ไซต์" aria-label="ลิงก์ไปยังหัวข้อนี้: ไซต์"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
-<p>ปฏิทินครอบคลุม 7 ไซต์ แต่ละไซต์มีสีประจำที่ใช้กับแถบด้านซ้ายของการ์ด สีปัจจุบันดูได้ที่ <strong>Site Color Code</strong> ในแถบด้านข้างของหน้า Schedule ผู้ดูแลระบบเปลี่ยนสี รวมถึงเพิ่มหรือลบไซต์ได้ที่ <strong>Manage → Options → Site</strong> (ช่องสีข้างแต่ละไซต์) กฎ <code>Shutdown Plant</code> ล็อกได้เฉพาะ 7 ไซต์ด้านล่างนี้เท่านั้น</p>
+<p>ปฏิทินครอบคลุม 3 ไซต์หลัก (โดยมีไซต์ย่อย <span class="site" style="--c:#66bb6a">UTL2A</span>, <span class="site" style="--c:#1b5e20">UTL2B</span> ภายใต้ <span class="site" style="--c:#2e7d32">UTL2</span> และ <span class="site" style="--c:#4a90d9">UTL3A</span>, <span class="site" style="--c:#123f73">UTL3T</span> ภายใต้ <span class="site" style="--c:#1e5fa8">UTL3</span>) แต่ละไซต์มีสีประจำที่ใช้กับแถบด้านซ้ายของการ์ด สีปัจจุบันดูได้ที่ <strong>Site Color Code</strong> ในแถบด้านข้างของหน้า Schedule ผู้ดูแลระบบเปลี่ยนสี รวมถึงเพิ่มหรือลบไซต์ได้ที่ <strong>Manage → Options → Site</strong> (ช่องสีข้างแต่ละไซต์) กฎ <code>Shutdown Plant</code> ล็อกได้เฉพาะรหัสไซต์ด้านล่างนี้เท่านั้น</p>
 <div class="table"><table><thead><tr><th scope="col">ไซต์</th><th scope="col">สีเริ่มต้น</th></tr></thead><tbody>
 <tr><td><span class="site" style="--c:#c0392b">UTL1</span></td><td><span class="hex"><span class="sw" style="--c:#c0392b" aria-hidden="true"></span><code>#c0392b</code></span></td></tr>
 <tr><td><span class="site" style="--c:#2e7d32">UTL2</span></td><td><span class="hex"><span class="sw" style="--c:#2e7d32" aria-hidden="true"></span><code>#2e7d32</code></span></td></tr>
@@ -112,7 +112,7 @@
 <footer class="sheet-foot"><a href="#1-ก่อนเริ่มใช้งาน" rel="prev"><span class="dir">← ก่อนหน้า</span>ก่อนเริ่มใช้งาน</a><span class="folio">2 / 8</span><a href="#3-qa-planner-วางแผนการตรวจ" rel="next"><span class="dir">ถัดไป →</span>QA Planner: วางแผนการตรวจ</a></footer>
 </section>
 <section class="sheet" id="ch-3" data-ch="3">
-<div class="runhead"><span>คู่มือผู้ใช้ · 3</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 3</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="3-qa-planner-วางแผนการตรวจ"><span class="num">3</span><span class="ht">QA Planner: วางแผนการตรวจ</span><a class="anchor" href="#3-qa-planner-วางแผนการตรวจ" aria-label="ลิงก์ไปยังหัวข้อนี้: QA Planner: วางแผนการตรวจ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="31-สร้าง-customer-audit-cs"><span class="num">3.1</span><span class="ht">สร้าง Customer Audit (CS)</span><a class="anchor" href="#31-สร้าง-customer-audit-cs" aria-label="ลิงก์ไปยังหัวข้อนี้: สร้าง Customer Audit (CS)"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -147,7 +147,7 @@
 <footer class="sheet-foot"><a href="#2-ปฏิทินทำงานอย่างไร" rel="prev"><span class="dir">← ก่อนหน้า</span>ปฏิทินทำงานอย่างไร</a><span class="folio">3 / 8</span><a href="#4-qms-host-ตรวจตารางและบันทึกผล" rel="next"><span class="dir">ถัดไป →</span>QMS Host: ตรวจตารางและบันทึกผล</a></footer>
 </section>
 <section class="sheet" id="ch-4" data-ch="4">
-<div class="runhead"><span>คู่มือผู้ใช้ · 4</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 4</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="4-qms-host-ตรวจตารางและบันทึกผล"><span class="num">4</span><span class="ht">QMS Host: ตรวจตารางและบันทึกผล</span><a class="anchor" href="#4-qms-host-ตรวจตารางและบันทึกผล" aria-label="ลิงก์ไปยังหัวข้อนี้: QMS Host: ตรวจตารางและบันทึกผล"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="41-ตรวจการตรวจที่ได้รับมอบหมาย"><span class="num">4.1</span><span class="ht">ตรวจการตรวจที่ได้รับมอบหมาย</span><a class="anchor" href="#41-ตรวจการตรวจที่ได้รับมอบหมาย" aria-label="ลิงก์ไปยังหัวข้อนี้: ตรวจการตรวจที่ได้รับมอบหมาย"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -172,7 +172,7 @@
 <footer class="sheet-foot"><a href="#3-qa-planner-วางแผนการตรวจ" rel="prev"><span class="dir">← ก่อนหน้า</span>QA Planner: วางแผนการตรวจ</a><span class="folio">4 / 8</span><a href="#5-qa-admin-ดูแล-qms-host-ตัวเลือก-และวันหยุด" rel="next"><span class="dir">ถัดไป →</span>QA Admin: ดูแล QMS Host ตัวเลือก และวันหยุด</a></footer>
 </section>
 <section class="sheet" id="ch-5" data-ch="5">
-<div class="runhead"><span>คู่มือผู้ใช้ · 5</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 5</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="5-qa-admin-ดูแล-qms-host-ตัวเลือก-และวันหยุด"><span class="num">5</span><span class="ht">QA Admin: ดูแล QMS Host ตัวเลือก และวันหยุด</span><a class="anchor" href="#5-qa-admin-ดูแล-qms-host-ตัวเลือก-และวันหยุด" aria-label="ลิงก์ไปยังหัวข้อนี้: QA Admin: ดูแล QMS Host ตัวเลือก และวันหยุด"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="51-qms-host-และ-users"><span class="num">5.1</span><span class="ht">QMS Host และ Users</span><a class="anchor" href="#51-qms-host-และ-users" aria-label="ลิงก์ไปยังหัวข้อนี้: QMS Host และ Users"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -206,7 +206,7 @@
 <footer class="sheet-foot"><a href="#4-qms-host-ตรวจตารางและบันทึกผล" rel="prev"><span class="dir">← ก่อนหน้า</span>QMS Host: ตรวจตารางและบันทึกผล</a><span class="folio">5 / 8</span><a href="#6-รายงาน-ค้นหา-ส่งออก-และดูประวัติ" rel="next"><span class="dir">ถัดไป →</span>รายงาน: ค้นหา ส่งออก และดูประวัติ</a></footer>
 </section>
 <section class="sheet" id="ch-6" data-ch="6">
-<div class="runhead"><span>คู่มือผู้ใช้ · 6</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 6</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="6-รายงาน-ค้นหา-ส่งออก-และดูประวัติ"><span class="num">6</span><span class="ht">รายงาน: ค้นหา ส่งออก และดูประวัติ</span><a class="anchor" href="#6-รายงาน-ค้นหา-ส่งออก-และดูประวัติ" aria-label="ลิงก์ไปยังหัวข้อนี้: รายงาน: ค้นหา ส่งออก และดูประวัติ"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <h3 id="61-table-และการส่งออก"><span class="num">6.1</span><span class="ht">Table และการส่งออก</span><a class="anchor" href="#61-table-และการส่งออก" aria-label="ลิงก์ไปยังหัวข้อนี้: Table และการส่งออก"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <ol>
@@ -244,7 +244,7 @@
 <footer class="sheet-foot"><a href="#5-qa-admin-ดูแล-qms-host-ตัวเลือก-และวันหยุด" rel="prev"><span class="dir">← ก่อนหน้า</span>QA Admin: ดูแล QMS Host ตัวเลือก และวันหยุด</a><span class="folio">6 / 8</span><a href="#7-ตรวจสอบก่อนจบวัน" rel="next"><span class="dir">ถัดไป →</span>ตรวจสอบก่อนจบวัน</a></footer>
 </section>
 <section class="sheet" id="ch-7" data-ch="7">
-<div class="runhead"><span>คู่มือผู้ใช้ · 7</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 7</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="7-ตรวจสอบก่อนจบวัน"><span class="num">7</span><span class="ht">ตรวจสอบก่อนจบวัน</span><a class="anchor" href="#7-ตรวจสอบก่อนจบวัน" aria-label="ลิงก์ไปยังหัวข้อนี้: ตรวจสอบก่อนจบวัน"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <ul>
 <li><strong>QA Planner:</strong> ไม่มีการ์ดสีแดงค้าง นัดหมายใหม่และที่แก้ไขมีวันที่และผู้รับผิดชอบถูกต้อง</li>
@@ -257,7 +257,7 @@
 <footer class="sheet-foot"><a href="#6-รายงาน-ค้นหา-ส่งออก-และดูประวัติ" rel="prev"><span class="dir">← ก่อนหน้า</span>รายงาน: ค้นหา ส่งออก และดูประวัติ</a><span class="folio">7 / 8</span><a href="#8-แก้ปัญหาเบื้องต้น" rel="next"><span class="dir">ถัดไป →</span>แก้ปัญหาเบื้องต้น</a></footer>
 </section>
 <section class="sheet" id="ch-8" data-ch="8">
-<div class="runhead"><span>คู่มือผู้ใช้ · 8</span><span>ปรับปรุง 2026-11-30</span></div>
+<div class="runhead"><span>คู่มือผู้ใช้ · 8</span><span>ปรับปรุง 2026-12-01</span></div>
 <h2 id="8-แก้ปัญหาเบื้องต้น"><span class="num">8</span><span class="ht">แก้ปัญหาเบื้องต้น</span><a class="anchor" href="#8-แก้ปัญหาเบื้องต้น" aria-label="ลิงก์ไปยังหัวข้อนี้: แก้ปัญหาเบื้องต้น"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <div class="table"><table><thead><tr><th scope="col">ปัญหา</th><th scope="col">สิ่งที่ต้องตรวจ</th></tr></thead><tbody>
 <tr><td>ไม่พบนัดหมาย</td><td>เดือนหรือปี มุมมอง (Week / Month / Year) และตัวกรองที่ใช้อยู่ ลองกด <strong>Clear all</strong> มุมมองเดือนแสดงการ์ดได้สูงสุด 3 ใบต่อวัน พร้อม &quot;+N more&quot;</td></tr>

@@ -152,7 +152,7 @@ Each rule has one home in code. Change it there, not in a component.
 
 | Rule | Where |
 |---|---|
-| Seven sites `UTL1` `UTL2` `UTL2A` `UTL2B` `UTL3` `UTL3A` `UTL3T`; legacy values normalized | `normalizeSite()` / `normalizeSites()` in `src/types.ts`; `MASTER_PLANT_SITES` in `src/utils/auditOptionsHelper.ts` |
+| 3 main sites and sub-sites `UTL1` `UTL2` `UTL2A` `UTL2B` `UTL3` `UTL3A` `UTL3T`; legacy values normalized | `normalizeSite()` / `normalizeSites()` in `src/types.ts`; `MASTER_PLANT_SITES` in `src/utils/auditOptionsHelper.ts` |
 | Customer vs Internal Audit: stored in `audit_type` (migration `0020`). Without it, decided from content: customer fields → CS, area / audit category → IA. Never from `site2`, `auditor2`, `department2`: those are compatibility copies on every row. An id, order, code or title starting with "IA" also means IA. | `isInternalAssignment()` in `src/types.ts`; covered by `npm test` |
 | CS needs 8 fields, IA needs 5, both need a valid date range | `getMissingFields()` and `isAppointmentFormIncomplete()` in `src/types.ts` |
 | Status: Incomplete → Updated → New → Pending Result → Complete, 7-day windows. An audit has a result when a site result is saved (`recorded: true`, set by **Save Results**) or any count is above 0; **Clear Results** saves zeros without the flag. | `resolveAuditStatus()`, `isAuditResultCompleted()` and `STATUS_COLOR_MAP` in `src/types.ts` |
@@ -219,7 +219,7 @@ Site codes are hard-coded in several places. Update all of them, then run `npm r
 
 1. `MASTER_PLANT_SITES` (`src/utils/auditOptionsHelper.ts`), `SITE_ORDER` (`src/types.ts`), `initialSiteCodeOptions` and `initialSiteColors` (`src/data.ts`), `SHUTDOWN_SITE_OPTIONS` (`src/holidays.ts`).
 2. The `normalizeSite` patterns in `src/types.ts` and `worker/index.ts`, and `cleanSite` in `src/utils/auditMetricsHelper.ts`. They only match the current codes.
-3. In `SummaryDashboard.tsx`: `CANONICAL_SITE_ORDER`, `DEFAULT_SITE_PALETTE`, `normalizeToTargetSite`, the `expandedSites` defaults, and the "7 Sites (…)" text.
+3. In `SummaryDashboard.tsx`: `CANONICAL_SITE_ORDER`, `DEFAULT_SITE_PALETTE`, `normalizeToTargetSite`, the `expandedSites` defaults, and the "3 Sites (…)" text.
 4. The Worker's `SITE_ORDER` (it also drives the "All Sites" labels), and the IA site filter in `AppointmentFormFields.tsx`.
 5. A D1 `options` row with category `site_code` and its color in `meta`, added in Manage → Options → Site or by a migration. The site list in the app comes from D1.
 6. Optional: `SITE_COLORS` in `scripts/build-docs.mjs`, for the docs.

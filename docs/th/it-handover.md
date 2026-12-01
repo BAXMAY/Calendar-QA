@@ -7,7 +7,7 @@
 
 ## 1. ภาพรวมระบบ
 
-- **คืออะไร:** เว็บแอปที่ใช้ร่วมกันสำหรับวางแผน Customer Audit (CS) และ Internal Audit (IA) ใน 7 ไซต์ของ UTAC (`UTL1`, `UTL2`, `UTL2A`, `UTL2B`, `UTL3`, `UTL3A`, `UTL3T`) แทนการใช้ spreadsheet ตัวแอปเรียกตัวเองว่า "Calendar Auditor"
+- **คืออะไร:** เว็บแอปที่ใช้ร่วมกันสำหรับวางแผน Customer Audit (CS) และ Internal Audit (IA) ใน 3 ไซต์หลักของ UTAC (รวมไซต์ย่อย: `UTL1`, `UTL2`, `UTL2A`, `UTL2B`, `UTL3`, `UTL3A`, `UTL3T`) แทนการใช้ spreadsheet ตัวแอปเรียกตัวเองว่า "Calendar Auditor"
 - **เทคโนโลยี:** React 19, TypeScript, Vite; Cloudflare Worker หนึ่งตัวที่ส่งไฟล์ static และให้บริการ API `/api/*`; Cloudflare D1 (SQLite)
 - **ผู้ใช้:** QA Planner, QMS Host, QA Admin และผู้ทำรายงาน ใช้งานผ่าน Microsoft Edge หรือ Google Chrome
 - **ข้อมูลใน D1:** ตารางการตรวจ ชื่อลูกค้า ชื่อ QMS Host ผลตรวจ บันทึก กฎวันหยุด History ที่ใช้ร่วมกัน (`history_log`) บัญชีผู้ใช้ และ session
