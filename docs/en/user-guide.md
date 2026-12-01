@@ -102,7 +102,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 
 ![The New appointment form with the Customer Audit fields.](../images/form-customer-audit.png "New appointment, Customer Audit")
 
-**Customer** and **End Customer** take one value: type to search, or type a new name. **Standard**, **Site**, **Purpose**, **Target Package**, **Customer Name** and **QMS Host** (and **Area** for IA) take several values: type to filter, tick the values you want, or add a new one with **＋ Add "…"**. The **×** on a selected tag removes it from this appointment only. The **✕** beside a value in the open list deletes that value from the shared option list for everyone.
+**Customer** and **End Customer** take one value: type the starting characters to filter options (case-insensitive prefix matching), or type a new name. **Standard**, **Site**, **Purpose**, **Target Package**, **Customer Name** and **QMS Host** (and **Area** for IA) take several values: type the starting characters to filter, tick the values you want, or add a new one with **＋ Add "…"**. The **×** on a selected tag removes it from this appointment only. The **✕** beside a value in the open list deletes that value from the shared option list for everyone.
 
 ![A searchable multi-select list.](../images/multi-select.png "Searchable multi-select field")
 
@@ -115,7 +115,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 
 ### 3.3 Find, edit, or delete an appointment
 
-1. Narrow the calendar with the sidebar filters: **Audit Type**, **QMS Host**, **Standard**, **Site**, **Customer**, **Purpose**, **Target Package**, **Customer Name**, **Audit Category**. **Clear all** removes them. Filters change only what you see.
+1. Narrow the calendar with the searchable sidebar filters: **Audit Type**, **QMS Host**, **Standard**, **Site**, **Customer**, **Purpose**, **Target Package**, **Customer Name**, **Audit Category** (each dropdown includes a search box that filters options by starting characters). **Clear all** removes them. Filters change only what you see.
 2. Click a day to open its list. Each card has **Audit Results** (clipboard icon), an eye to show its details, ✏️ to edit, and ✕ to delete.
 3. For a multi-day appointment, Schedule asks: **Edit this day only** or **Edit entire appointment**, and **Delete this day only** or **Delete entire appointment**. When you edit one day, **From** and **To** are locked.
 4. Select **Save changes**, then check the day, site, and status.
@@ -156,7 +156,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 2. The summary cards at the top show **UTL Auditors (QMS Host)** broken down by **Department** (`QA` / `Non-QA`, plus `Unassigned` if any) and **Workspace Accounts (Users)** broken down by **Role** (`Admin` / `User`).
 3. Filter entries with the **All Sites**, **All Departments**, and **All Roles** multi-select dropdowns (each with **Select All | Clear**).
 4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, **Role**, or set a **New Password (Reset)** if a user forgets their password (leave blank to keep the current password). Renaming a host also renames them on their existing appointments.
-5. On any QMS Host row that does not yet have a login account, a minimalist **`+`** button appears beside the edit and delete buttons. Clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
+5. Each row with a linked login account displays `ID: <User ID> · <Site>` below the name so you can see the exact **User ID** used for sign-in. On any QMS Host row without a login account, a minimalist **`+`** button appears beside the edit and delete buttons; clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
 6. Clicking the delete (`✕`) button shows inline **Confirm** / **Cancel** buttons. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 
 Entries are sorted alphabetically by name.
