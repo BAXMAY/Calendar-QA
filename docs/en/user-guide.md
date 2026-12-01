@@ -46,24 +46,29 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 > [!WARNING]
 > On a shared computer, choose **Sign out** when you finish. Signing out ends your session, but the browser keeps its copy of the calendar (appointments, customer names, notes). Do not use shared or public computers for sensitive audit records.
 
-### 1.4 Buttons, hover tooltips, pop-ups, filtering, and how the system works
+### 1.4 Pop-ups and dialogs
 
-- **Hover tooltips:**
-  - Hover over an **appointment card** on Schedule to see the full Customer / Purpose - QMS Host summary.
-  - Hover over truncated filter labels (`…`) or icon buttons (Documentation, Theme swap, Edit, Delete, `+`) to see the full text or action label.
-  - Hover over any **date in Year view** to see the appointment count and holiday/restriction rule for that day.
-- **Buttons & pop-ups:**
-  - **Header:** **📖 (Documentation)** opens this guide, **☀️/🌙** switches Light/Dark mode, and your account name opens a pop-up menu with **Your profile** and **Sign out**.
-  - **Schedule:** **+ New appointment** (or clicking a day) opens the creation modal; clicking a card or day opens the day details pop-up with **Audit Results** (clipboard), **👁 (Details)**, **✏️ (Edit)**, and **✕ (Delete)** — multi-day series prompt a pop-up asking whether to edit/delete **This day only** or **Entire appointment**.
-  - **Manage → User & Role:** **`+`** (on hosts without a login) opens **Create new user**, **✏️** opens **Edit User & Role**, and **✕** reveals inline **Confirm / Cancel** buttons.
-  - **Manage → Holidays:** **+ Add Date Range Rule** or clicking any day on the year calendar opens the holiday/restriction rule pop-up.
-- **How filtering works:**
-  - **Within a single filter** (e.g., `UTL1` + `UTL2` in `Site`), selections combine with **OR** (matches any selected value).
-  - **Across different filters** (e.g., `Audit Type = CS` and `Site = UTL1`), filters combine with **AND** (must match all active filters).
-  - **Schedule** filter dropdowns include a **prefix-matching** search box; **Table**, **Manage → User & Role**, and **History** use checkbox dropdowns with **Select All | Clear** and a **`×`** button badge to clear that filter immediately.
-- **How the system works:**
-  - Shared records live in **Cloudflare D1** behind a Cloudflare Worker, with a local browser cache (`calendar_qa_snapshot`) for fast rendering.
-  - Edits update the screen immediately (**Optimistic UI**) and sync to the server in the background; if a save fails (expired session or dropped connection), a red alert banner appears at the top.
+| Page / Area | Button / Action | Pop-up opened |
+|---|---|---|
+| **Top header** | Account name + Avatar | Menu with **Your profile** and **Sign out** |
+| **Schedule** | **+ New appointment** / click a day | **New appointment** modal (Customer Audit / Internal Audit) |
+| **Schedule** | Click a card or day | Day details pop-up with **Audit Results**, **👁 (Details)**, **✏️ (Edit)**, and **✕ (Delete)** *(multi-day series ask **This day only** or **Entire appointment**)* |
+| **Manage → User & Role** | **`+`** (hosts without login) | **Create new user** modal (Display Name pre-filled) |
+| **Manage → User & Role** | **✏️** / **✕** | **Edit User & Role** modal / inline **Confirm / Cancel** buttons |
+| **Manage → Holidays** | **+ Add Date Range Rule** / click a day | **Configure Calendar Status** modal for holidays and site locks |
+
+### 1.5 How filtering works
+
+- **Within a single filter (OR):** Selecting multiple values in one dropdown (e.g., `UTL1` + `UTL2` in `Site`) matches any of the selected values.
+- **Across different filters (AND):** Combining filters (e.g., `Audit Type = CS` and `Site = UTL1`) shows only records matching all active filters.
+- **Filter styles by page:**
+  - **Schedule:** Sidebar dropdowns include a **prefix-matching** search box (filters from starting characters).
+  - **Table**, **Manage → User & Role**, and **History:** Checkbox dropdowns with **Select All | Clear** and a **`×`** badge on the button to clear that filter immediately.
+
+### 1.6 How the system works
+
+- Shared records are stored in **Cloudflare D1** behind a Cloudflare Worker, with a local browser cache (`calendar_qa_snapshot`) for fast display.
+- Changes update the screen immediately (**Optimistic UI**) and save to the server in the background; if a save fails (expired session or dropped connection), a red alert banner appears at the top.
 
 ## 2. How the calendar works
 
