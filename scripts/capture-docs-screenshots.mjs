@@ -135,6 +135,12 @@ async function main() {
 async function capture(wsUrl) {
   const data = buildData();
   const user = { id: 'usr_demo', username: 'jordan.lee', name: 'Jordan Lee', role: 'admin' };
+  const demoUsers = [
+    { id: 'u1', username: '100101', name: 'Anan Kittisak', role: 'admin', engineerId: 'e2' },
+    { id: 'u2', username: '100102', name: 'Malee Srisuk', role: 'user', engineerId: 'e3' },
+    { id: 'u3', username: '100103', name: 'Priya Nair', role: 'user', engineerId: 'e1' },
+    { id: 'u4', username: '100104', name: 'Wichai Thongdee', role: 'user', engineerId: 'e4' },
+  ];
   const ws = new WebSocket(wsUrl);
   await new Promise((r, j) => { ws.addEventListener('open', r, { once: true }); ws.addEventListener('error', j, { once: true }); });
   let seq = 0;
@@ -166,6 +172,7 @@ async function capture(wsUrl) {
       if (!serveApi) { status = 401; body = { error: 'Not signed in' }; }
       else if (route === '/api/auth/session') body = { user };
       else if (route === '/api/state') body = data;
+      else if (route === '/api/users') body = { users: demoUsers };
       p('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(body)).toString('base64') }).catch(() => {});
     }
   });
