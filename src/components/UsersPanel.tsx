@@ -189,6 +189,7 @@ export function UsersPanel({
   const [editSite, setEditSite] = useState(siteOptions[0] || 'UTL1');
   const [editDept, setEditDept] = useState<'QA' | 'Non-QA'>('QA');
   const [editRole, setEditRole] = useState<'user' | 'admin'>('user');
+  const [editPassword, setEditPassword] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -234,6 +235,7 @@ export function UsersPanel({
       setEditSite(editingTarget.site || siteOptions[0] || 'UTL1');
       setEditDept(editingTarget.department === 'Non-QA' ? 'Non-QA' : 'QA');
       setEditRole((editingTarget.user?.role || 'user').toLowerCase() === 'admin' ? 'admin' : 'user');
+      setEditPassword('');
       setEditError(null);
     }
   }, [editingTarget]);
@@ -374,6 +376,10 @@ export function UsersPanel({
       setEditError('Display Name is required.');
       return;
     }
+    if (editingTarget.user && editPassword.length > 0 && editPassword.length < 4) {
+      setEditError('New password must be at least 4 characters long.');
+      return;
+    }
 
     setSavingEdit(true);
     try {
@@ -394,8 +400,16 @@ export function UsersPanel({
         );
       }
 
+      if (editingTarget.user && editPassword.length >= 4) {
+        await authClient.adminResetPassword(editingTarget.user.id, editPassword);
+      }
+
       onCloseEdit?.();
-      setFeedback(`Updated "${cleanName}".`);
+      setFeedback(
+        editingTarget.user && editPassword.length >= 4
+          ? `Updated "${cleanName}" and reset password.`
+          : `Updated "${cleanName}".`
+      );
     } catch (err: any) {
       setEditError(err?.message || 'Failed to update user.');
     } finally {
@@ -654,6 +668,21 @@ export function UsersPanel({
                 </div>
               )}
             </fieldset>
+
+            {editingTarget?.user && (
+              <fieldset className="appt-fieldset">
+                <legend className="appt-fieldset-legend"><label htmlFor="edit-user-pass">NEW PASSWORD (RESET)</label></legend>
+                <input
+                  id="edit-user-pass"
+                  type="password"
+                  autoComplete="new-password"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Leave blank to keep current password (min 4 chars)"
+                  style={inpStyle}
+                />
+              </fieldset>
+            )}
           </div>
 
           <div style={css('padding:14px 20px;border-top:1px solid #eef1ea;display:flex;justify-content:flex-end;gap:8px')}>

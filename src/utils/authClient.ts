@@ -519,6 +519,36 @@ export const authClient = {
   },
 
   /**
+   * Reset a user's password (Admin only)
+   */
+  async adminResetPassword(id: string, newPassword: string): Promise<void> {
+    if (!newPassword || newPassword.length < 4) {
+      throw new Error('New password must be at least 4 characters long.');
+    }
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(id)}/password`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword }),
+      });
+      if (res.ok) return;
+      throw await responseError(res, 'Failed to reset password.');
+    } catch (err: any) {
+      if (!isDevelopment() || (err.message && (err.message.includes('not found') || err.message.includes('Admin') || err.message.includes('password')))) {
+        throw err;
+      }
+    }
+
+    const localUsers = getLocalUsers();
+    const idx = localUsers.findIndex((u) => u.id === id);
+    if (idx === -1) throw new Error('User not found.');
+    const salt = localUsers[idx].salt || Math.random().toString(36).slice(2, 10);
+    const passwordHash = await hashPassword(newPassword, salt);
+    localUsers[idx] = { ...localUsers[idx], salt, passwordHash };
+    saveLocalUsers(localUsers);
+  },
+
+  /**
    * Delete a standard user account (Admin only; cannot delete admin accounts)
    */
   async deleteUser(id: string): Promise<void> {

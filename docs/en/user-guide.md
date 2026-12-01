@@ -155,7 +155,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 1. Open **Manage → User & Role** (accessible only to **Admin** accounts; **User** accounts do not see the **Manage** tab).
 2. The summary cards at the top show **UTL Auditors (QMS Host)** broken down by **Department** (`QA` / `Non-QA`, plus `Unassigned` if any) and **Workspace Accounts (Users)** broken down by **Role** (`Admin` / `User`).
 3. Filter entries with the **All Sites**, **All Departments**, and **All Roles** multi-select dropdowns (each with **Select All | Clear**).
-4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, and **Role**. Renaming a host also renames them on their existing appointments.
+4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, **Role**, or set a **New Password (Reset)** if a user forgets their password (leave blank to keep the current password). Renaming a host also renames them on their existing appointments.
 5. On any QMS Host row that does not yet have a login account, a minimalist **`+`** button appears beside the edit and delete buttons. Clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
 6. Clicking the delete (`✕`) button shows inline **Confirm** / **Cancel** buttons. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 

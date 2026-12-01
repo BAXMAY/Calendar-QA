@@ -803,6 +803,24 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         },
       });
     }
+    const userPassMatch = path.match(/^users\/([^/]+)\/password$/);
+    if (userPassMatch && (method === 'PATCH' || method === 'PUT')) {
+      const denied = requireAdmin();
+      if (denied) return denied;
+      const targetId = decodeURIComponent(userPassMatch[1]);
+      const rawPass = String(body?.newPassword || body?.password || '');
+      if (!rawPass || rawPass.length < 4) {
+        return json({ error: 'New password must be at least 4 characters long.' }, 400);
+      }
+      const target = await DB.prepare('SELECT id FROM users WHERE id = ?').bind(targetId).first<any>();
+      if (!target) return json({ error: 'User not found.' }, 404);
+      const salt = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      const passwordHash = await hashPassword(rawPass, salt);
+      await DB.prepare('UPDATE users SET password_hash = ?, salt = ? WHERE id = ?')
+        .bind(passwordHash, salt, targetId).run();
+      await DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      return json({ ok: true });
+    }
     const userDeleteMatch = path.match(/^users\/([^/]+)$/);
     if (userDeleteMatch && method === 'DELETE') {
       const denied = requireAdmin();
