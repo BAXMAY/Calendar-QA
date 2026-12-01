@@ -358,8 +358,8 @@ function EngineersTable({
                     </span>
                   </div>
                   <div style={css('font-size:11px;color:#8a9088;margin-top:2px')}>
+                    {matchedUser?.username ? `ID: ${matchedUser.username} · ` : ''}
                     {e.site || 'UTL1'}
-                    {matchedUser?.username ? ` · ID: ${matchedUser.username}` : ''}
                   </div>
                 </div>
               </div>
