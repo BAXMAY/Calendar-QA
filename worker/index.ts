@@ -545,7 +545,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
 
       const user = await DB.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first<any>();
       if (!user) {
-        return json({ error: 'User ID is not registered. Please sign up first.' }, 401);
+        return json({ error: 'User ID is not registered. Please contact your administrator.' }, 401);
       }
 
       const testHash = await hashPassword(rawPass, user.salt || '');

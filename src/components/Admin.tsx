@@ -357,7 +357,10 @@ function EngineersTable({
                       {isMatchedAdmin ? 'Admin' : 'User'}
                     </span>
                   </div>
-                  <div style={css('font-size:11px;color:#8a9088;margin-top:2px')}>{e.site || 'UTL1'}</div>
+                  <div style={css('font-size:11px;color:#8a9088;margin-top:2px')}>
+                    {e.site || 'UTL1'}
+                    {matchedUser?.username ? ` · ID: ${matchedUser.username}` : ''}
+                  </div>
                 </div>
               </div>
             </div>

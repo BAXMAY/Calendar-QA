@@ -268,7 +268,7 @@ export const authClient = {
     const user = localUsers.find((u) => u.username.toLowerCase() === cleanUser.toLowerCase());
 
     if (!user) {
-      throw new Error('User ID is not registered. Please sign up first.');
+      throw new Error('User ID is not registered. Please contact your administrator.');
     }
 
     if (user.passwordHash && user.salt) {
