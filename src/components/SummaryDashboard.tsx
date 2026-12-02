@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import type { VM } from '../useScheduler';
 import type { Assignment, SiteAuditResult } from '../types';
 import { css } from '../ui';
-import { isInternalAssignment, calculateUnifiedAuditMetrics, formatAreaString } from '../types';
+import { isInternalAssignment, calculateUnifiedAuditMetrics, formatAreaString, normalizeSite } from '../types';
 
 export const CANONICAL_SITE_ORDER = [
   'UTL1',
@@ -91,7 +91,7 @@ function getSiteBadgeStyle(
     };
   }
 
-  const norm = normalizeToTargetSite(site) || site.trim().toUpperCase();
+  const norm = normalizeToTargetSite(site).toUpperCase();
   const fallback = DEFAULT_SITE_PALETTE[norm] || {
     bg: '#f4f4f5',
     text: '#3f3f46',
@@ -105,29 +105,38 @@ function getSiteBadgeStyle(
   };
 }
 
-function normalizeToTargetSite(siteKey: string): string {
-  const s = siteKey.trim().toUpperCase().replace(/[\s-_]/g, '');
-  if (s === 'UTL1' || s === 'U1') return 'UTL1';
-  if (s === 'UTL2B' || s === 'U2B') return 'UTL2B';
-  if (s === 'UTL2A' || s === 'U2A') return 'UTL2A';
-  if (s === 'UTL2' || s === 'U2') return 'UTL2';
-  if (s === 'UTL3B' || s === 'U3B') return 'UTL3B';
-  if (s === 'UTL3T' || s === 'U3T') return 'UTL3T';
-  if (s === 'UTL3A' || s === 'U3A') return 'UTL3A';
-  if (s === 'UTL3' || s === 'U3') return 'UTL3';
-  return siteKey.trim().toUpperCase();
+function findSiteColor(site: string, siteColors?: Record<string, string>): string | undefined {
+  if (!site || !siteColors) return undefined;
+  if (siteColors[site]) return siteColors[site];
+  const lower = site.trim().toLowerCase();
+  for (const [k, v] of Object.entries(siteColors)) {
+    if (k.trim().toLowerCase() === lower && v) return v;
+  }
+  const norm = normalizeToTargetSite(site);
+  if (siteColors[norm]) return siteColors[norm];
+  return undefined;
 }
 
-function compareSites(a: string, b: string): number {
-  const idxA = (CANONICAL_SITE_ORDER as readonly string[]).indexOf(a as CanonicalSite);
-  const idxB = (CANONICAL_SITE_ORDER as readonly string[]).indexOf(b as CanonicalSite);
+function normalizeToTargetSite(siteKey: string, configuredSites?: readonly string[]): string {
+  const trimmed = siteKey.trim();
+  if (!trimmed) return '';
+  const compact = trimmed.toUpperCase().replace(/[\s-_]/g, '');
+  let normalized = normalizeSite(trimmed);
+  if (compact === 'UTL1' || compact === 'U1') normalized = 'UTL1';
+  else if (compact === 'UTL2B' || compact === 'U2B') normalized = 'UTL2B';
+  else if (compact === 'UTL2A' || compact === 'U2A') normalized = 'UTL2A';
+  else if (compact === 'UTL2' || compact === 'U2') normalized = 'UTL2';
+  else if (compact === 'UTL3B' || compact === 'U3B') normalized = 'UTL3B';
+  else if (compact === 'UTL3T' || compact === 'U3T') normalized = 'UTL3T';
+  else if (compact === 'UTL3A' || compact === 'U3A') normalized = 'UTL3A';
+  else if (compact === 'UTL3' || compact === 'U3') normalized = 'UTL3';
 
-  if (idxA !== -1 && idxB !== -1) {
-    return idxA - idxB;
+  if (configuredSites && configuredSites.length > 0) {
+    const lower = normalized.toLowerCase();
+    const matched = configuredSites.find((s) => s.trim().toLowerCase() === lower);
+    if (matched) return matched;
   }
-  if (idxA !== -1) return -1;
-  if (idxB !== -1) return 1;
-  return a.localeCompare(b);
+  return normalized;
 }
 
 export function SummaryDashboard({ vm }: { vm: VM }) {
@@ -153,47 +162,61 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
   }, [exportDropdownOpen]);
 
   // State to track expand/collapse for each site (default all expanded)
-  const [expandedSites, setExpandedSites] = useState<Record<string, boolean>>({
-    UTL1: true,
-    UTL2: true,
-    UTL2A: true,
-    UTL2B: true,
-    UTL3: true,
-    UTL3A: true,
-    UTL3T: true,
-  });
+  const [expandedSites, setExpandedSites] = useState<Record<string, boolean>>({});
 
-  const targetSitesList = useMemo<string[]>(() => {
-    const set = new Set<string>();
-    for (const s of CANONICAL_SITE_ORDER) {
-      set.add(s);
-    }
-    if (vm.siteCodeOptions && vm.siteCodeOptions.length > 0) {
-      for (const raw of vm.siteCodeOptions) {
-        const norm = normalizeToTargetSite(raw);
-        if (norm) set.add(norm);
+  const configuredSites = useMemo<string[]>(() => {
+    const rawList = (vm.siteCodeOptions && vm.siteCodeOptions.length > 0)
+      ? vm.siteCodeOptions
+      : (vm.masterSiteCodeOptions || []);
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of rawList) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(trimmed);
       }
     }
+    return out;
+  }, [vm.siteCodeOptions, vm.masterSiteCodeOptions]);
+
+  const targetSitesList = useMemo<string[]>(() => {
+    const removedLower = new Set((vm.removedOptions || []).map((r) => r.trim().toLowerCase()));
+    const seen = new Set<string>();
+    const out: string[] = [];
+    const addSite = (raw: string) => {
+      const resolved = normalizeToTargetSite(raw, configuredSites);
+      if (!resolved) return;
+      const key = resolved.toLowerCase();
+      if (removedLower.has(key) || seen.has(key)) return;
+      seen.add(key);
+      out.push(resolved);
+    };
+
+    for (const s of configuredSites) {
+      addSite(s);
+    }
+
     for (const a of vm.assignments || []) {
       if (a.results) {
         for (const k of Object.keys(a.results)) {
-          const norm = normalizeToTargetSite(k);
-          if (norm) set.add(norm);
+          addSite(k);
         }
       }
-      const rawSites = (a.site1 || a.site2 || '').split(/[/,]/).map((s) => s.trim()).filter(Boolean);
+      const rawSites = (a.site || a.site1 || a.site2 || '').split(/[/,]/).map((s) => s.trim()).filter(Boolean);
       for (const s of rawSites) {
-        const norm = normalizeToTargetSite(s);
-        if (norm) set.add(norm);
+        addSite(s);
       }
     }
-    return Array.from(set).sort(compareSites);
-  }, [vm.siteCodeOptions, vm.assignments]);
+    return out;
+  }, [configuredSites, vm.assignments, vm.removedOptions]);
 
-  const allExpanded = targetSitesList.every((s) => expandedSites[s]);
+  const allExpanded = targetSitesList.length > 0 && targetSitesList.every((s) => expandedSites[s] ?? true);
 
   const toggleSite = (site: TargetSite) => {
-    setExpandedSites((prev) => ({ ...prev, [site]: !prev[site] }));
+    setExpandedSites((prev) => ({ ...prev, [site]: !(prev[site] ?? true) }));
   };
 
   const toggleAll = () => {
@@ -219,8 +242,8 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
       const isInternal = isInternalAssignment(a);
       const auditType: 'Customer Audit' | 'Internal Audit' = isInternal ? 'Internal Audit' : 'Customer Audit';
       const customer = isInternal ? '' : (a.customer || '');
-      const site = normalizeToTargetSite((isInternal ? (a.site2 || a.site1) : (a.site1 || a.site2)) || '');
-      const standard = (isInternal ? (a.department2 || a.department1) : (a.department1 || a.department2)) || '';
+      const site = normalizeToTargetSite((isInternal ? (a.site || a.site2 || a.site1) : (a.site || a.site1 || a.site2)) || '', configuredSites);
+      const standard = (isInternal ? (a.standard || a.department2 || a.department1) : (a.standard || a.department1 || a.department2)) || '';
       const auditCategory = isInternal ? (a.auditCategory || '') : '';
       const purpose = (isInternal ? (formatAreaString(a.area) || a.purpose) : (a.purpose || '')) || '';
 
@@ -241,7 +264,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
     }
 
     return list;
-  }, [vm.assignments]);
+  }, [vm.assignments, configuredSites]);
 
   // Synchronized audit metrics using shared utility
   const auditMetrics = useMemo(() => {
@@ -308,7 +331,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
 
       if (appt.results && Object.keys(appt.results).length > 0) {
         for (const [siteKey, res] of Object.entries(appt.results)) {
-          const targetSite = normalizeToTargetSite(siteKey);
+          const targetSite = normalizeToTargetSite(siteKey, configuredSites);
           if (!targetSite) continue;
           ensureSite(targetSite);
           siteData[targetSite].major[m] += Number(res.major) || 0;
@@ -319,9 +342,9 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
         }
       } else {
         // Fallback for appointments without an explicit results map
-        const rawSites = (appt.raw.site1 || appt.raw.site2 || '').split(/[/,]/).map((s) => s.trim()).filter(Boolean);
+        const rawSites = (appt.raw.site || appt.raw.site1 || appt.raw.site2 || '').split(/[/,]/).map((s) => s.trim()).filter(Boolean);
         for (const s of rawSites) {
-          const targetSite = normalizeToTargetSite(s);
+          const targetSite = normalizeToTargetSite(s, configuredSites);
           if (targetSite) {
             ensureSite(targetSite);
             siteData[targetSite].major[m] += Number(appt.raw.major) || 0;
@@ -394,7 +417,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
       overallMonthlyTotal,
       grandTotalFullYear,
     };
-  }, [vm.assignments, vm.summaryYear, targetSitesList]);
+  }, [vm.assignments, vm.summaryYear, targetSitesList, configuredSites]);
 
   const totalFindings = matrixData.grandTotalFullYear.overall;
 
@@ -423,11 +446,11 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
       const dateISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
       // Identify the site(s) assigned to the appointment / day
-      const rawSiteStr = (a.site1 || a.site2 || '').trim();
+      const rawSiteStr = (a.site || a.site1 || a.site2 || '').trim();
       const rawSites = rawSiteStr.split(/[/,]/).map((s) => s.trim()).filter(Boolean);
 
       for (const raw of rawSites) {
-        const targetSite = normalizeToTargetSite(raw);
+        const targetSite = normalizeToTargetSite(raw, configuredSites);
         if (!targetSite) continue;
 
         if (!siteVisits[targetSite]) {
@@ -465,7 +488,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
       monthlyTotals,
       grandTotal,
     };
-  }, [vm.assignments, vm.summaryYear, targetSitesList]);
+  }, [vm.assignments, vm.summaryYear, targetSitesList, configuredSites]);
 
   // Export Audit Visits to Excel
   const handleExportVisitsExcel = async () => {
@@ -914,7 +937,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
             </div>
             <div style={css('display:flex;align-items:center;gap:6px;margin-top:14px;min-height:28px')}>
               <span style={css("font-size:11.5px;color:#71786e;font-family:'Archivo',sans-serif;font-weight:500")}>
-                Across 3 sites (Major, Minor, OFI, OBS, Findings)
+                Across {targetSitesList.length} {targetSitesList.length === 1 ? 'site' : 'sites'} (Major, Minor, OFI, OBS, Findings)
               </span>
             </div>
           </div>
@@ -929,7 +952,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
                 Audit Visits by Site
               </div>
               <div style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a9088;margin-top:2px")}>
-                Customer Audits (CS) · 3 Sites (UTL1, UTL2, UTL2A, UTL2B, UTL3, UTL3A, UTL3T) · 12 Months · Year {vm.summaryYear}
+                Customer Audits (CS) · {targetSitesList.length} {targetSitesList.length === 1 ? 'Site' : 'Sites'} ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
               </div>
             </div>
 
@@ -965,7 +988,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
 
               {/* Sites Rows */}
               {targetSitesList.map((site) => {
-                const siteColor = vm.siteColors?.[site] || vm.siteColors?.[normalizeToTargetSite(site) || site];
+                const siteColor = findSiteColor(site, vm.siteColors);
                 const badgeStyle = getSiteBadgeStyle(site, siteColor);
                 const siteTotal = auditVisitsData.siteFullYearTotals[site];
 
@@ -1050,7 +1073,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
                 Audit Findings by Site
               </div>
               <div style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a9088;margin-top:2px")}>
-                3 Sites ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
+                {targetSitesList.length} {targetSitesList.length === 1 ? 'Site' : 'Sites'} ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
               </div>
             </div>
 
@@ -1222,8 +1245,8 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
 
               {/* Collapsible Site Groups */}
               {targetSitesList.map((site) => {
-                const isExpanded = expandedSites[site];
-                const siteColor = vm.siteColors?.[site] || vm.siteColors?.[normalizeToTargetSite(site) || site];
+                const isExpanded = expandedSites[site] ?? true;
+                const siteColor = findSiteColor(site, vm.siteColors);
                 const badgeStyle = getSiteBadgeStyle(site, siteColor);
                 const siteTotal = matrixData.siteFullYearTotals[site].total;
 
