@@ -929,6 +929,7 @@ export function TableView({ vm }: { vm: VM }) {
             )}
           </ul>
         ) : (
+        <>
         <div style={css('overflow-x:auto')}>
           <table style={css('width:100%;border-collapse:collapse;font-size:12.5px;text-align:left')}>
             <thead>
@@ -1069,38 +1070,9 @@ export function TableView({ vm }: { vm: VM }) {
                 </th>
               </tr>
             </thead>
+            {paginatedRows.length > 0 && (
             <tbody>
-              {paginatedRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} style={css('padding:48px 20px;text-align:center;color:#8a9088')}>
-                    <div style={css('display:flex;flex-direction:column;align-items:center;gap:8px')}>
-                      <div style={css('font-size:28px')}>📋</div>
-                      <div style={css('font-size:14px;font-weight:600;color:#23282a')}>No audit appointments found</div>
-                      <div style={css('font-size:12px;color:#7a807a')}>
-                        {hasActiveFilters ? 'Try adjusting or clearing your filters to see more results.' : 'Create an appointment to start tracking.'}
-                      </div>
-                      {hasActiveFilters ? (
-                        <HButton
-                          onClick={handleResetFilters}
-                          style={css("margin-top:6px;background:#f4f6f1;border:1px solid #dde0d9;color:#23282a;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
-                          hover={{ background: '#e9ebe6' }}
-                        >
-                          Clear all filters
-                        </HButton>
-                      ) : (
-                        <HButton
-                          onClick={vm.openCreate}
-                          style={css("margin-top:6px;background:#15191e;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
-                          hover={{ background: '#23282e' }}
-                        >
-                          + New appointment
-                        </HButton>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                paginatedRows.map((row) => {
+              {paginatedRows.map((row) => {
                   const siteStrip = getSiteStripBackground(row.site, vm.siteColors);
                   const rowBackground = getApptCardColors(row.assignment, Date.now(), false).barBg;
                   const isCustomer = row.auditType === 'Customer Audit';
@@ -1314,10 +1286,38 @@ export function TableView({ vm }: { vm: VM }) {
                     </tr>
                   );
                 })
-              )}
+              }
             </tbody>
+            )}
           </table>
         </div>
+        {paginatedRows.length === 0 && (
+          <div style={css('padding:48px 20px;text-align:center;color:#8a9088;display:flex;flex-direction:column;align-items:center;gap:8px')}>
+            <div style={css('font-size:28px')}>📋</div>
+            <div style={css('font-size:14px;font-weight:600;color:#23282a')}>No audit appointments found</div>
+            <div style={css('font-size:12px;color:#7a807a')}>
+              {hasActiveFilters ? 'Try adjusting or clearing your filters to see more results.' : 'Create an appointment to start tracking.'}
+            </div>
+            {hasActiveFilters ? (
+              <HButton
+                onClick={handleResetFilters}
+                style={css("margin-top:6px;background:#f4f6f1;border:1px solid #dde0d9;color:#23282a;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+                hover={{ background: '#e9ebe6' }}
+              >
+                Clear all filters
+              </HButton>
+            ) : (
+              <HButton
+                onClick={vm.openCreate}
+                style={css("margin-top:6px;background:#15191e;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif")}
+                hover={{ background: '#23282e' }}
+              >
+                + New appointment
+              </HButton>
+            )}
+          </div>
+        )}
+        </>
         )}
 
         {/* Pagination & Page Size Footer */}
