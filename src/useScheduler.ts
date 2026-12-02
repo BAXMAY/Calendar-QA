@@ -908,7 +908,9 @@ export function useScheduler() {
         : [...arr, value];
       if (field === 'filterAuditTopic') {
         const hasEHS = nextArr.includes('EHS');
-        const validSites = hasEHS ? ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'] : s.siteCodeOptions;
+        const legacyEhsSites = ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'];
+        const hasLegacySites = (s.siteCodeOptions || []).some((site) => legacyEhsSites.includes(normalizeSite(site)));
+        const validSites = hasEHS && hasLegacySites ? legacyEhsSites : s.siteCodeOptions;
         return { filterAuditTopic: nextArr, filterSite: s.filterSite.filter((site) => validSites.includes(site) || validSites.includes(normalizeSite(site))) };
       }
       return { [field]: nextArr };
@@ -3511,10 +3513,10 @@ export function useScheduler() {
     setState({ engineers: list });
   };
 
-  const removeOption = (field: OptionListField, value: string, force = false) => {
-    if (!isAdminRole) return;
+  const removeOption = (field: OptionListField, value: string, force = false): boolean => {
+    if (!isAdminRole) return false;
     const v = value.trim();
-    if (!v) return;
+    if (!v) return false;
 
     if (!force) {
       let linkedCount = 0;
@@ -3527,28 +3529,33 @@ export function useScheduler() {
         linkedCount = S.assignments.filter((a) => (a.purpose || '').trim().toLowerCase() === vLower).length;
       } else if (field === 'auditorOptions') {
         linkedCount = S.assignments.filter((a) => {
-          const list1 = (a.auditor1 || '').split(',').map((s) => s.trim().toLowerCase());
-          const list2 = (a.auditor2 || '').split(',').map((s) => s.trim().toLowerCase());
+          const list = (a.auditor || a.auditor1 || a.auditor2 || '').split(',').map((s) => s.trim().toLowerCase());
           const eng = engById(a.eng);
-          return list1.includes(vLower) || list2.includes(vLower) || (eng && eng.name.toLowerCase() === vLower);
+          return list.includes(vLower) || (eng && eng.name.toLowerCase() === vLower);
         }).length;
       } else if (field === 'customerDepartmentOptions') {
         linkedCount = S.assignments.filter((a) => {
-          const depts = (a.department1 || '').split(',').map((s) => s.trim().toLowerCase());
-          return depts.includes(vLower) || (a.department1 || '').trim().toLowerCase() === vLower;
+          if (isInternalAssignment(a)) return false;
+          const rawStd = a.standard ?? a.department1 ?? '';
+          const std = Array.isArray(rawStd) ? rawStd.join(',') : rawStd;
+          const depts = std.split(',').map((s) => s.trim().toLowerCase());
+          return depts.includes(vLower) || std.trim().toLowerCase() === vLower;
         }).length;
       } else if (field === 'internalDepartmentOptions') {
         linkedCount = S.assignments.filter((a) => {
-          const depts = (a.department2 || '').split(',').map((s) => s.trim().toLowerCase());
-          return depts.includes(vLower) || (a.department2 || '').trim().toLowerCase() === vLower;
+          if (!isInternalAssignment(a)) return false;
+          const rawStd = a.standard ?? a.department2 ?? '';
+          const std = Array.isArray(rawStd) ? rawStd.join(',') : rawStd;
+          const depts = std.split(',').map((s) => s.trim().toLowerCase());
+          return depts.includes(vLower) || std.trim().toLowerCase() === vLower;
         }).length;
       } else if (field === 'departmentOptions') {
         linkedCount = S.assignments.filter((a) => (a.department || 'QA').trim().toLowerCase() === vLower).length;
       } else if (field === 'siteCodeOptions') {
         linkedCount = S.assignments.filter((a) => {
-          const s1 = (a.site1 || '').split('/').map((x) => x.trim().toLowerCase());
-          const s2 = (a.site2 || '').split('/').map((x) => x.trim().toLowerCase());
-          return s1.includes(vLower) || s2.includes(vLower);
+          const raw = a.site || a.site1 || a.site2 || '';
+          const sites = raw.split(/[/,]/).map((x) => x.trim().toLowerCase());
+          return sites.includes(vLower);
         }).length;
       } else if (field === 'targetPackageOptions') {
         linkedCount = S.assignments.filter((a) => {
@@ -3564,7 +3571,7 @@ export function useScheduler() {
 
       if (linkedCount > 0) {
         alert(`Cannot remove option "${v}" because it is currently linked to ${linkedCount} active appointment(s). Please update or delete those appointments first.`);
-        return;
+        return false;
       }
     }
 
@@ -3584,6 +3591,7 @@ export function useScheduler() {
         masterCreatedOptions: nextMasterCreated,
       };
     });
+    return true;
   };
 
   const removeGenericOption = (value: string) => {
@@ -3619,9 +3627,10 @@ export function useScheduler() {
   };
 
   const removeSiteCodeOption = (v: string) => {
-    removeOption('siteCodeOptions', v);
+    const removed = removeOption('siteCodeOptions', v);
+    if (!removed) return;
     const norm = normalizeSite(v);
-    if (norm !== v) removeOption('siteCodeOptions', norm);
+    if (norm !== v) removeOption('siteCodeOptions', norm, true);
     setState((s) => {
       const siteColors = { ...s.siteColors };
       delete siteColors[v];
@@ -4850,29 +4859,53 @@ export function useScheduler() {
     return Array.from(uniqueMap.values());
   }, [S.assignments, S.departmentOptions, removedSet]);
 
+  const removedSetLower = useMemo(
+    () => new Set(Array.from(removedSet).map((r) => r.trim().toLowerCase())),
+    [removedSet]
+  );
+
+  const mergeManagedOptions = (managed: string[] | undefined, active: string[]): string[] => {
+    const uniqueMap = new Map<string, string>();
+    for (const raw of [...(managed || []), ...active]) {
+      const clean = (raw || '').trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!removedSetLower.has(key) && !uniqueMap.has(key)) {
+        uniqueMap.set(key, clean);
+      }
+    }
+    return Array.from(uniqueMap.values());
+  };
+
   const computedCustomerOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'customer').filter((c) => !removedSet.has(c));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'customer');
+    return mergeManagedOptions(S.customerOptions, active);
+  }, [S.assignments, S.customerOptions, removedSetLower]);
 
   const computedEndCustomerOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'endCustomer').filter((c) => !removedSet.has(c));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'endCustomer');
+    return mergeManagedOptions(S.endCustomerOptions, active);
+  }, [S.assignments, S.endCustomerOptions, removedSetLower]);
 
   const computedPurposeOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'purpose').filter((p) => !removedSet.has(p));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'purpose');
+    return mergeManagedOptions(S.purposeOptions, active);
+  }, [S.assignments, S.purposeOptions, removedSetLower]);
 
   const computedTargetPackageOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'targetPackage').filter((p) => !removedSet.has(p));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'targetPackage');
+    return mergeManagedOptions(S.targetPackageOptions, active);
+  }, [S.assignments, S.targetPackageOptions, removedSetLower]);
 
   const computedCustomerNameOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'customerNames').filter((n) => !removedSet.has(n));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'customerNames');
+    return mergeManagedOptions(S.customerNameOptions, active);
+  }, [S.assignments, S.customerNameOptions, removedSetLower]);
 
   const computedAuditCategoryOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'auditCategory').filter((c) => !removedSet.has(c));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'auditCategory');
+    return mergeManagedOptions(S.auditCategoryOptions, active);
+  }, [S.assignments, S.auditCategoryOptions, removedSetLower]);
 
   const masterAuditorOptions = useMemo(() => {
     const engNames = S.engineers
@@ -4880,7 +4913,6 @@ export function useScheduler() {
       .map((e) => e.name.trim())
       .filter(Boolean);
     const opts = (S.auditorOptions || []).map((s) => s.trim()).filter(Boolean);
-    const removedSetLower = new Set(Array.from(removedSet).map((r) => r.toLowerCase()));
     const uniqueMap = new Map<string, string>();
     for (const name of [...engNames, ...opts]) {
       const key = name.toLowerCase();
@@ -4889,11 +4921,12 @@ export function useScheduler() {
       }
     }
     return Array.from(uniqueMap.values());
-  }, [S.engineers, S.auditorOptions, removedSet]);
+  }, [S.engineers, S.auditorOptions, removedSetLower]);
 
   const computedAuditorOptions = useMemo(() => {
-    return getActiveDropdownOptions(S.assignments, 'qmsHost').filter((a) => !removedSet.has(a));
-  }, [S.assignments, removedSet]);
+    const active = getActiveDropdownOptions(S.assignments, 'qmsHost');
+    return mergeManagedOptions(masterAuditorOptions, active);
+  }, [S.assignments, masterAuditorOptions, removedSetLower]);
 
   // ---- admin VMs ----
   const adminEngineers = useMemo(() => {
@@ -5018,8 +5051,10 @@ export function useScheduler() {
     return [{ value: '', label: 'All employees' }, ...filterOptions, ...extraAuditors];
   }, [S.engineers, computedAuditorOptions]);
 
-  const availableSiteCodes = S.filterAuditTopic.includes('EHS')
-    ? computedSiteCodeOptions.filter((s) => ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'].includes(s))
+  const legacyEhsSites = ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'];
+  const hasLegacyEhsSites = computedSiteCodeOptions.some((s) => legacyEhsSites.includes(s));
+  const availableSiteCodes = S.filterAuditTopic.includes('EHS') && hasLegacyEhsSites
+    ? computedSiteCodeOptions.filter((s) => legacyEhsSites.includes(s))
     : computedSiteCodeOptions;
   const siteOptions = [{ value: '', label: 'All sites' }, ...availableSiteCodes.map((s) => ({ value: s, label: s }))];
   const siteColorList = computedSiteCodeOptions.map((s) => ({ site: s, color: S.siteColors[s] || '#999' }));

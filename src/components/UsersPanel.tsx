@@ -172,7 +172,9 @@ export function UsersPanel({
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const siteOptions = ['UTL1', 'UTL2', 'UTL3'];
+  const siteOptions = vm.siteCodeOptions && vm.siteCodeOptions.length > 0
+    ? vm.siteCodeOptions
+    : ['UTL1', 'UTL2', 'UTL3'];
 
   // Create modal state
   const [dialogOpen, setDialogOpen] = useState(false);

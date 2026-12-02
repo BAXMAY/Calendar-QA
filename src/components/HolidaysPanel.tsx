@@ -36,6 +36,10 @@ interface UnifiedRuleItem {
 }
 
 export function HolidaysPanel({ vm }: { vm: VM }) {
+  const shutdownSiteOptions = useMemo(
+    () => (vm.siteCodeOptions && vm.siteCodeOptions.length > 0 ? vm.siteCodeOptions : [...SHUTDOWN_SITE_OPTIONS]),
+    [vm.siteCodeOptions]
+  );
   const today = useMemo(() => new Date(), []);
   const [selectedYear, setSelectedYear] = useState<number>(() => today.getFullYear());
 
@@ -112,7 +116,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
       setModalType(hol.holidayType || 'PUBLIC_HOLIDAY');
       setModalNote(hol.note || (hol.holidayType === 'SHUTDOWN_PLANT' ? '' : hol.name || ''));
       if (hol.holidayType === 'SHUTDOWN_PLANT') {
-        setModalLockedSites(hol.lockedSites && hol.lockedSites.length > 0 ? [...hol.lockedSites] : [...SHUTDOWN_SITE_OPTIONS]);
+        setModalLockedSites(hol.lockedSites && hol.lockedSites.length > 0 ? [...hol.lockedSites] : [...shutdownSiteOptions]);
       } else {
         setModalLockedSites([]);
       }
@@ -120,7 +124,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
       setModalType(existing.type);
       setModalNote(existing.note || '');
       if (existing.type === 'SHUTDOWN_PLANT') {
-        setModalLockedSites(existing.lockedSites && existing.lockedSites.length > 0 ? [...existing.lockedSites] : [...SHUTDOWN_SITE_OPTIONS]);
+        setModalLockedSites(existing.lockedSites && existing.lockedSites.length > 0 ? [...existing.lockedSites] : [...shutdownSiteOptions]);
       } else {
         setModalLockedSites([]);
       }
@@ -257,8 +261,8 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
           const m = dt.getMonth();
           const dayIdx = dt.getDay();
 
-          const lockedSites = item.lockedSites && item.lockedSites.length > 0 ? item.lockedSites : (item.type === 'SHUTDOWN_PLANT' ? [...SHUTDOWN_SITE_OPTIONS] : undefined);
-          const sitesStr = lockedSites && lockedSites.length >= SHUTDOWN_SITE_OPTIONS.length ? 'All Sites' : lockedSites?.join(', ') || 'All Sites';
+          const lockedSites = item.lockedSites && item.lockedSites.length > 0 ? item.lockedSites : (item.type === 'SHUTDOWN_PLANT' ? [...shutdownSiteOptions] : undefined);
+          const sitesStr = lockedSites && lockedSites.length >= shutdownSiteOptions.length ? 'All Sites' : lockedSites?.join(', ') || 'All Sites';
           const ruleName = item.type === 'WORKING_DAY'
             ? 'Overridden to Normal Day (Holiday Removed)'
             : item.type === 'SHUTDOWN_PLANT'
@@ -282,7 +286,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
     }
 
     return rules.sort((a, b) => a.date.localeCompare(b.date));
-  }, [effectivePublicHolidays, customHolidays, selectedYear]);
+  }, [effectivePublicHolidays, customHolidays, selectedYear, shutdownSiteOptions]);
 
   // Filtered Rules for Left Sidebar
   const filteredRules = useMemo(() => {
@@ -770,7 +774,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                 const badgeBorder = isWorkingDay ? '#cbd5e1' : isBlue ? '#93c5fd' : '#cbd5e1';
                 const badgeColor = isWorkingDay ? '#64748b' : isBlue ? '#1d4ed8' : '#334155';
                 const shutdownSitesStr = r.lockedSites && r.lockedSites.length > 0
-                  ? (r.lockedSites.length >= SHUTDOWN_SITE_OPTIONS.length ? 'All Sites' : r.lockedSites.join(', '))
+                  ? (r.lockedSites.length >= shutdownSiteOptions.length ? 'All Sites' : r.lockedSites.join(', '))
                   : 'All Sites';
                 const badgeLabel =
                   r.type === 'PUBLIC_HOLIDAY'
@@ -1319,20 +1323,20 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                       <button
                         type="button"
                         onClick={() => {
-                          if (modalLockedSites.length === SHUTDOWN_SITE_OPTIONS.length) {
+                          if (modalLockedSites.length === shutdownSiteOptions.length) {
                             setModalLockedSites([]);
                           } else {
-                            setModalLockedSites([...SHUTDOWN_SITE_OPTIONS]);
+                            setModalLockedSites([...shutdownSiteOptions]);
                           }
                         }}
                         style={css("background:transparent;border:none;color:#2563eb;font-size:11px;font-weight:700;cursor:pointer;font-family:'Archivo',sans-serif")}
                       >
-                        {modalLockedSites.length === SHUTDOWN_SITE_OPTIONS.length ? 'Deselect All' : 'Select All'}
+                        {modalLockedSites.length === shutdownSiteOptions.length ? 'Deselect All' : 'Select All'}
                       </button>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(95px, 1fr))', gap: '8px' }}>
-                      {SHUTDOWN_SITE_OPTIONS.map((site) => {
+                      {shutdownSiteOptions.map((site) => {
                         const isChecked = modalLockedSites.includes(site);
                         return (
                           <label

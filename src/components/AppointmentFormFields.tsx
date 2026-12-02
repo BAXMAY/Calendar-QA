@@ -2533,46 +2533,61 @@ export function AppointmentFormFields({
   };
 
   const isCustomerEHS = (v.standard || v.department1 || '').split(',').map((s) => s.trim()).includes('EHS');
-  // Fixed master plant sites (UTL1, UTL2, UTL2A, UTL2B, UTL3, UTL3A, UTL3T) are always preserved
   void isCustomerEHS;
   const customerSiteOptions = siteOptions && siteOptions.length > 0
-    ? Array.from(new Set([...MASTER_PLANT_SITES, ...siteOptions.map(normalizeSite)]))
+    ? Array.from(new Set(siteOptions.map(normalizeSite).filter(Boolean)))
     : Array.from(MASTER_PLANT_SITES);
 
   const isInternalEHS = (v.standard || v.department2 || '').split(',').map((s) => s.trim()).includes('EHS');
   const baseInternalSites = siteOptions && siteOptions.length > 0
-    ? Array.from(new Set([...MASTER_PLANT_SITES, ...siteOptions.map(normalizeSite)]))
+    ? Array.from(new Set(siteOptions.map(normalizeSite).filter(Boolean)))
     : Array.from(MASTER_PLANT_SITES);
-  const internalSiteOptions = isInternalEHS
-    ? baseInternalSites.filter((s) => ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'].includes(s)).map(normalizeSite)
+  const legacyEhsSites = ['UTL1', 'UTL2', 'UTL3', 'U1', 'U2', 'U3'];
+  const hasLegacyEhsSites = baseInternalSites.some((s) => legacyEhsSites.includes(s));
+  const internalSiteOptions = isInternalEHS && hasLegacyEhsSites
+    ? baseInternalSites.filter((s) => legacyEhsSites.includes(s)).map(normalizeSite)
     : baseInternalSites.map(normalizeSite);
 
   const removedSet = useMemo(() => new Set(removedOptions), [removedOptions]);
+  const removedSetLower = useMemo(
+    () => new Set(removedOptions.map((r) => r.trim().toLowerCase())),
+    [removedOptions]
+  );
 
   const customerSuggestions = useMemo(() => {
-    const base = getActiveDropdownOptions(assignments, 'customer').filter((c) => !removedSet.has(c));
-    return Array.from(new Set([...base, ...(localAdded['customer'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    const base = getActiveDropdownOptions(assignments, 'customer');
+    return Array.from(new Set([...(_customerOptions || []), ...base, ...(localAdded['customer'] || [])]))
+      .filter((c) => c && !removedSetLower.has(c.trim().toLowerCase()))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _customerOptions, removedSetLower, localAdded]);
 
   const endCustomerSuggestions = useMemo(() => {
-    const base = getActiveDropdownOptions(assignments, 'endCustomer').filter((c) => !removedSet.has(c));
-    return Array.from(new Set([...base, ...(localAdded['endCustomer'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    const base = getActiveDropdownOptions(assignments, 'endCustomer');
+    return Array.from(new Set([...(_endCustomerOptions || []), ...base, ...(localAdded['endCustomer'] || [])]))
+      .filter((c) => c && !removedSetLower.has(c.trim().toLowerCase()))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _endCustomerOptions, removedSetLower, localAdded]);
 
   const targetPackageSuggestions = useMemo(() => {
-    const base = getActiveDropdownOptions(assignments, 'targetPackage').filter((p) => !removedSet.has(p));
-    return Array.from(new Set([...base, ...(localAdded['targetPackage'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    const base = getActiveDropdownOptions(assignments, 'targetPackage');
+    return Array.from(new Set([...(_targetPackageOptions || []), ...base, ...(localAdded['targetPackage'] || [])]))
+      .filter((p) => p && !removedSetLower.has(p.trim().toLowerCase()))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _targetPackageOptions, removedSetLower, localAdded]);
 
   const customerNameSuggestions = useMemo(() => {
-    const base = getActiveDropdownOptions(assignments, 'customerNames').filter((n) => !removedSet.has(n));
-    return Array.from(new Set([...base, ...(localAdded['customerNames'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    const base = getActiveDropdownOptions(assignments, 'customerNames');
+    return Array.from(new Set([...(_customerNameOptions || []), ...base, ...(localAdded['customerNames'] || [])]))
+      .filter((n) => n && !removedSetLower.has(n.trim().toLowerCase()))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _customerNameOptions, removedSetLower, localAdded]);
 
   const auditCategorySuggestions = useMemo(() => {
-    const base = getActiveDropdownOptions(assignments, 'auditCategory').filter((c) => !removedSet.has(c));
-    return Array.from(new Set([...base, ...(localAdded['auditCategory'] || [])])).sort((a, b) => a.localeCompare(b));
-  }, [assignments, removedSet, localAdded]);
+    const base = getActiveDropdownOptions(assignments, 'auditCategory');
+    return Array.from(new Set([...(_auditCategoryOptions || []), ...base, ...(localAdded['auditCategory'] || [])]))
+      .filter((c) => c && !removedSetLower.has(c.trim().toLowerCase()))
+      .sort((a, b) => a.localeCompare(b));
+  }, [assignments, _auditCategoryOptions, removedSetLower, localAdded]);
 
   const customerDepartmentSuggestions = useMemo(() => {
     const base = getActiveDropdownOptions(

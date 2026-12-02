@@ -1,5 +1,5 @@
 import type { Assignment } from '../types';
-import { isInternalAssignment } from '../types';
+import { isInternalAssignment, normalizeSite } from '../types';
 
 /**
  * Fixed master plant sites list (Single Source of Truth for plant sites).
@@ -69,19 +69,6 @@ export const getActiveDropdownOptions = (
 ): string[] => {
   const normKey = normalizeFieldKey(String(fieldKey));
 
-  // Exception: SITE field MUST remain unchanged and continue using the predefined master list of plant sites
-  if (
-    normKey === 'site' ||
-    normKey === 'site1' ||
-    normKey === 'site2' ||
-    normKey === 'plant' ||
-    normKey === 'plantsite' ||
-    normKey === 'plantsites' ||
-    normKey === 'sites'
-  ) {
-    return getMasterSiteOptions();
-  }
-
   const uniqueValues = new Set<string>();
 
   // Filter out any undefined/null or soft-deleted records
@@ -90,7 +77,24 @@ export const getActiveDropdownOptions = (
   );
 
   for (const apt of validAppts) {
-    if (normKey === 'standard' || normKey === 'standards') {
+    if (
+      normKey === 'site' ||
+      normKey === 'site1' ||
+      normKey === 'site2' ||
+      normKey === 'plant' ||
+      normKey === 'plantsite' ||
+      normKey === 'plantsites' ||
+      normKey === 'sites'
+    ) {
+      const siteSet = new Set<string>();
+      extractCleanValues(apt.site, siteSet);
+      extractCleanValues(apt.site1, siteSet);
+      extractCleanValues(apt.site2, siteSet);
+      for (const s of siteSet) {
+        const norm = normalizeSite(s);
+        if (norm) uniqueValues.add(norm);
+      }
+    } else if (normKey === 'standard' || normKey === 'standards') {
       extractCleanValues(apt.standard, uniqueValues);
       extractCleanValues(apt.department1, uniqueValues);
       extractCleanValues(apt.department2, uniqueValues);

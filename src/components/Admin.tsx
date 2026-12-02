@@ -267,7 +267,7 @@ function EngineersTable({
           <FilterDropdown
             label="Site"
             allLabel="All Sites"
-            options={['UTL1', 'UTL2', 'UTL3']}
+            options={vm.siteCodeOptions && vm.siteCodeOptions.length > 0 ? vm.siteCodeOptions : ['UTL1', 'UTL2', 'UTL3']}
             selected={vm.adminFilterSite}
             onChange={handleSiteFilterChange}
             caseInsensitive

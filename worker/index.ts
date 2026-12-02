@@ -359,7 +359,6 @@ async function ensureAssignmentColumns(DB: D1Database) {
     await DB.prepare("UPDATE options SET value = 'UTL3' WHERE category = 'site_code' AND value = 'U3'").run();
     await DB.prepare("UPDATE options SET value = 'UTL3A' WHERE category = 'site_code' AND value = 'U3A'").run();
     await DB.prepare("UPDATE options SET value = 'UTL3T' WHERE category = 'site_code' AND value = 'U3T'").run();
-    await DB.prepare("INSERT OR IGNORE INTO options (category, value, meta) VALUES ('site_code', 'UTL3', '#1e5fa8')").run();
   } catch {}
   migrationChecked = true;
 }

@@ -121,18 +121,44 @@ export function TableView({ vm }: { vm: VM }) {
     return list;
   }, [vm.assignments, engMap]);
 
-  // Collect unique filter options from live active schedule records
+  // Collect unique filter options synced with Manage options and active schedule records
   const filterOptions = useMemo(() => {
-    return {
-      customers: getActiveDropdownOptions(vm.assignments, 'customer'),
-      standards: getActiveDropdownOptions(vm.assignments, 'standard'),
-      auditCategories: getActiveDropdownOptions(vm.assignments, 'auditCategory'),
-      targetPackages: getActiveDropdownOptions(vm.assignments, 'targetPackage'),
-      customerNames: getActiveDropdownOptions(vm.assignments, 'customerNames'),
-      auditors: getActiveDropdownOptions(vm.assignments, 'qmsHost'),
-      purposes: getActiveDropdownOptions(vm.assignments, 'purpose'),
+    const mergeOpts = (managed: string[] | undefined, active: string[]) => {
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const raw of [...(managed || []), ...active]) {
+        const clean = (raw || '').trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(clean);
+        }
+      }
+      return out;
     };
-  }, [vm.assignments]);
+
+    const empNames = (vm.employeeOptions || []).filter((o) => o.value).map((o) => o.value);
+
+    return {
+      customers: mergeOpts(vm.companyNames, getActiveDropdownOptions(vm.assignments, 'customer')),
+      standards: mergeOpts(vm.standardFilterOptions, getActiveDropdownOptions(vm.assignments, 'standard')),
+      auditCategories: mergeOpts(vm.auditCategoryFilterOptions, getActiveDropdownOptions(vm.assignments, 'auditCategory')),
+      targetPackages: mergeOpts(vm.targetPackageFilterOptions, getActiveDropdownOptions(vm.assignments, 'targetPackage')),
+      customerNames: mergeOpts(vm.customerNameFilterOptions, getActiveDropdownOptions(vm.assignments, 'customerNames')),
+      auditors: mergeOpts(empNames, getActiveDropdownOptions(vm.assignments, 'qmsHost')),
+      purposes: mergeOpts(vm.auditTypes, getActiveDropdownOptions(vm.assignments, 'purpose')),
+    };
+  }, [
+    vm.assignments,
+    vm.companyNames,
+    vm.standardFilterOptions,
+    vm.auditCategoryFilterOptions,
+    vm.targetPackageFilterOptions,
+    vm.customerNameFilterOptions,
+    vm.employeeOptions,
+    vm.auditTypes,
+  ]);
 
   // Apply Search & Filters
   const filteredRows = useMemo(() => {
