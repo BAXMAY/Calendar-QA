@@ -846,11 +846,11 @@ export function isAppointmentDatePastOrToday(apt: any, now: Date = new Date()): 
 /**
  * Status Priority Order:
  * 1. Red (Incomplete Data): Required fields are missing or unassigned.
- * 2. Green (Complete Data): Audit result has already been entered/saved.
+ * 2. Green (Complete Data): Audit result has already been entered/saved. This is the only way to green.
  * 3. Yellow (Pending Result): Appointment date is today or in the past without a recorded audit result.
  * 4. Blue (Updated Data): Data is complete AND updatedAt exists AND (now - updatedAt) <= 3 days (and updatedAt > createdAt).
  * 5. Purple (New Data): Data is complete AND (now - createdAt) <= 7 days, unless a more recent edit qualifies as blue.
- * 6. Green (Complete Data): Default fallback when data is complete and outside the above windows.
+ * 6. Yellow (Pending Result): Default when there is no result yet and the blue/purple windows have passed.
  */
 export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditStatusKey => {
   if (!apt) return 'COMPLETE_DATA';
@@ -889,8 +889,8 @@ export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditS
     return 'NEW_DATA';
   }
 
-  // 6. Default fallback -> Green
-  return 'COMPLETE_DATA';
+  // 6. No result yet, and no longer new or recently edited -> Pending Result (Yellow)
+  return 'PENDING_RESULT';
 };
 
 export function getAppointmentStatusColor(apt: any, nowMs: number = Date.now()): string {

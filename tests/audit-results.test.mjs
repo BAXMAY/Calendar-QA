@@ -43,9 +43,23 @@ const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString();
 check('future audit edited 2 days ago is Updated Data (Blue)',
   resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: tenDaysAgo, updatedAt: twoDaysAgo }),
   'UPDATED_DATA');
-check('future audit edited 4 days ago is Complete Data (Green)',
+// Green only once results are saved: with no result, a card is never green, whatever its age.
+check('future audit edited 4 days ago, no result, is Pending Result (Yellow)',
   resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: tenDaysAgo, updatedAt: fourDaysAgo }),
+  'PENDING_RESULT');
+const eightDaysAgo = new Date(Date.now() - 8 * 86400000).toISOString();
+check('future audit created 8 days ago, never edited, no result, is Pending Result (Yellow)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: eightDaysAgo, updatedAt: '' }),
+  'PENDING_RESULT');
+check('future audit created 8 days ago with result saved is Complete (Green)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: eightDaysAgo, updatedAt: '', results: { UTL1: { ...zero, recorded: true } } }),
   'COMPLETE_DATA');
+check('future audit created yesterday is still New Data (Purple)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: new Date(Date.now() - 86400000).toISOString(), updatedAt: '' }),
+  'NEW_DATA');
+check('future audit with no created or edited time and no result is Pending Result (Yellow)',
+  resolveAuditStatus({ ...past, fromDate: futureDate, toDate: futureDate, createdAt: '', updatedAt: '' }),
+  'PENDING_RESULT');
 check('past audit edited 2 days ago without result is Pending Result (Yellow)',
   resolveAuditStatus({ ...past, createdAt: tenDaysAgo, updatedAt: twoDaysAgo, results: { UTL1: zero } }),
   'PENDING_RESULT');

@@ -86,10 +86,10 @@ A card's background color shows its status. The app works the status out for you
 | 🔴 Red | Incomplete Data | A required field or the date range is missing | Find it under **Incomplete Appointments** in the Schedule sidebar; each entry shows "Missing: …". Click it to open the form. |
 | 🔵 Blue | Updated Data | Complete, future date (or no result yet), and edited in the last **3 days** | Check that the change is correct |
 | 🟣 Purple | New Data | Complete, and created in the last 7 days | Nothing; it is a new booking |
-| 🟡 Amber | Pending Result | The audit date has arrived and results have not been recorded yet (this color clears once results are saved or the appointment is edited) | Record the results |
-| 🟢 Green | Complete Data | Complete, with results recorded or no pending window | Nothing |
+| 🟡 Amber | Pending Result | Results have not been recorded yet. From the audit date on, the card stays amber until results are saved. An upcoming appointment is amber too once it is no longer new or recently edited. | Record the results after the audit |
+| 🟢 Green | Complete Data | Results have been recorded. A card turns green only after **Save Results**. | Nothing |
 
-The app checks completeness first (red), then recorded results (green), then past/today pending results (amber), then recent edits within **3 days** (blue), then newly created within **7 days** (purple), and finally green. An updated appointment stays **blue for 3 days**, then switches to **purple** (if still within 7 days of creation) or **green**.
+The app checks completeness first (red), then recorded results (green), then past/today pending results (amber), then recent edits within **3 days** (blue), then newly created within **7 days** (purple), and otherwise amber. An updated appointment stays **blue for 3 days**, then switches to **purple** (if still within 7 days of creation) or **amber**. The **Pending Result** list in the sidebar only shows appointments whose audit date has arrived.
 
 ![Schedule month view showing cards in all five status colors and a No Customer Audits day.](../images/schedule-month.png "Schedule, month view: every status color, site strips, and a No Customer Audits day (demonstration data)")
 
@@ -171,7 +171,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 2. Enter **Major**, **Minor**, **OFI**, **OBS** and **Finding(s)** for each site. The rows cover every site in the series (one **General** row if there is no site).
 3. Check the numbers and the site, then select **Save Results**. Results apply to the whole multi-day series.
 4. For handover remarks, expand the card and use **NOTES**. A note belongs to that day only and does not record who wrote it or when (every note shows "You" and "just now"), so put your name and the date in the text.
-5. After **Save Results**, the card turns **green** (`Complete Data`); if you edit an upcoming appointment without results, it turns **blue** for **3 days**, then switches to **purple** (if within 7 days of creation) or **green**.
+5. After **Save Results**, the card turns **green** (`Complete Data`); if you edit an upcoming appointment without results, it turns **blue** for **3 days**, then switches to **purple** (if within 7 days of creation) or **amber**.
 
 ![Audit Results modal for entering Major, Minor, OFI, OBS, and Findings per site.](../images/form-audit-results.png "Audit Results modal (demonstration data)")
 

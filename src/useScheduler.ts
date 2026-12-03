@@ -237,7 +237,7 @@ export function getApptCardColors(
     };
   }
 
-  // Priority 5: Complete Data (Green)
+  // Priority 5: Complete Data (Green): audit results are saved
   return {
     priority: 'default',
     barBg: isChipView ? '#d1fae5' : STATUS_COLOR_MAP.complete.bg,
@@ -5458,7 +5458,10 @@ export function useScheduler() {
 
     for (const a of S.assignments) {
       const { fromDate, toDate } = getAssignmentDateRange(a, S.assignments);
+      // Only audits whose day has arrived: results cannot be entered before the audit, even though
+      // an upcoming appointment with no result is also yellow.
       if (resolveAuditStatus({ ...a, fromDate, toDate }, nowTick) !== 'PENDING_RESULT') continue;
+      if (!isTodayWithinAssignmentRange(fromDate, toDate, new Date(nowTick))) continue;
 
       const groupKey = (a.order || a.id) + '_' + (a.eng || '');
       if (seen.has(groupKey)) continue;
