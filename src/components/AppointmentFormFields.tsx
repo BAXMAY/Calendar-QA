@@ -2,9 +2,11 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Assignment, Engineer } from '../types';
 import { isInternalAssignment, normalizeSite, sortSites } from '../types';
 import {
-  getHolidayForDate,
+  customerAuditClosedDays,
   getShutdownSitesForRange,
 } from '../holidays';
+
+const NO_HELD_DATES: readonly string[] = [];
 import { getActiveDropdownOptions, MASTER_PLANT_SITES } from '../utils/auditOptionsHelper';
 import { css } from '../ui';
 import { AvailabilityDatePicker } from './AvailabilityDatePicker';
@@ -2470,6 +2472,7 @@ export function AppointmentFormFields({
   addAuditCategoryOption,
   removeAuditCategoryOption,
   isDateLocked,
+  heldDates = NO_HELD_DATES,
 }: {
   idPrefix: string;
   values: AppointmentFormValues;
@@ -2509,6 +2512,8 @@ export function AppointmentFormFields({
   addAuditCategoryOption?: (val: string) => void;
   removeAuditCategoryOption?: (val: string) => void;
   isDateLocked?: boolean;
+  /** Days (yyyy-mm-dd) the appointment being edited already holds; day rules do not apply to them. */
+  heldDates?: readonly string[];
 }) {
   const id = (name: string) => `${idPrefix}-${name}`;
 
@@ -2657,36 +2662,18 @@ export function AppointmentFormFields({
   const errCustFrom = isWarn && !isInternal && !v.dateFrom?.trim();
   const errCustTo = isWarn && !isInternal && (!v.dateTo?.trim() || (Boolean(v.dateFrom && v.dateTo) && v.dateFrom > v.dateTo));
 
-  // Check if date range touches a "No Customer Audits" or "Shutdown Plant" restricted day
-  const dateRestrictionInfo = useMemo(() => {
-    if (!v.dateFrom) return { isInternalOnly: false, hasShutdown: false, hasNoCs: false };
-    const start = new Date(v.dateFrom + 'T00:00:00');
-    const end = v.dateTo ? new Date(v.dateTo + 'T00:00:00') : new Date(start);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      return { isInternalOnly: false, hasShutdown: false, hasNoCs: false };
-    }
-    const cur = new Date(start);
-    let hasShutdown = false;
-    let hasNoCs = false;
-    while (cur <= end) {
-      const hol = getHolidayForDate(cur);
-      if (hol?.holidayType === 'SHUTDOWN_PLANT') hasShutdown = true;
-      if (hol?.holidayType === 'NO_CUSTOMER_AUDITS') hasNoCs = true;
-      cur.setDate(cur.getDate() + 1);
-    }
-    return {
-      isInternalOnly: hasShutdown || hasNoCs,
-      hasShutdown,
-      hasNoCs,
-    };
-  }, [v.dateFrom, v.dateTo]);
+  // New days in the range that are closed to Customer Audits ("No Customer Audits"). Days the
+  // appointment being edited already holds do not count, so a rule set after booking cannot lock it.
+  const customerClosedDays = useMemo(
+    () => customerAuditClosedDays(v.dateFrom, v.dateTo, heldDates),
+    [v.dateFrom, v.dateTo, heldDates],
+  );
+  const isDateInternalOnly = customerClosedDays.length > 0;
 
-  const isDateInternalOnly = dateRestrictionInfo.isInternalOnly;
-
-  // Shutdown sites across selected date range
+  // Shutdown sites across the new days of the selected date range (Internal Audits only)
   const shutdownInfo = useMemo(() => {
-    return getShutdownSitesForRange(v.dateFrom, v.dateTo);
-  }, [v.dateFrom, v.dateTo]);
+    return getShutdownSitesForRange(v.dateFrom, v.dateTo, undefined, heldDates);
+  }, [v.dateFrom, v.dateTo, heldDates]);
   const shutdownSites = shutdownInfo.sites;
 
   useEffect(() => {
@@ -2716,16 +2703,8 @@ export function AppointmentFormFields({
         }}>
           <span>🚫</span>
           <span>
-            <strong>
-              {dateRestrictionInfo.hasShutdown && dateRestrictionInfo.hasNoCs
-                ? 'Shutdown Plant & No Customer Audits:'
-                : dateRestrictionInfo.hasShutdown
-                ? 'Shutdown Plant:'
-                : 'No Customer Audits:'}
-            </strong>{' '}
-            {dateRestrictionInfo.hasShutdown
-              ? 'The selected date range includes a Shutdown Plant date. Customer Audits are blocked; Internal Audits are permitted for non-shutdown sites.'
-              : 'The selected date range includes a plant restriction day. Only Internal Audits are allowed.'}
+            <strong>No Customer Audits:</strong>{' '}
+            The selected date range includes a No Customer Audits day ({customerClosedDays.join(', ')}). Only Internal Audits are allowed.
           </span>
         </div>
       )}

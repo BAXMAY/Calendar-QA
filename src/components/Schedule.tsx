@@ -792,14 +792,14 @@ function DayDialogModal({ vm }: { vm: VM }) {
             <span style={css("font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa097")}>{vm.dayDialogDate}</span>
           </div>
           <div style={css('display:flex;align-items:center;gap:8px')}>
-            <HButton
+            {vm.dayDialogCanCreate && <HButton
               onClick={() => vm.openCreateWithDate(vm.dayDialogDateISO)}
               title="Create New Appointment for this date"
               style={css("padding:6px 12px;border:1px solid #15191e;background:#15191e;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;font-family:'Archivo',sans-serif")}
               hover={{ background: '#23282e' }}
             >
               <span style={{ fontSize: '14px', fontWeight: 700, lineHeight: 1 }}>+</span> New Appointment
-            </HButton>
+            </HButton>}
             <HButton onClick={vm.closeDayDialog} style={css('width:30px;height:30px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0')} hover={{ background: '#f1f3ee' }}>✕</HButton>
           </div>
         </div>

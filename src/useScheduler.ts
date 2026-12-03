@@ -29,6 +29,7 @@ import {
   getAssignmentDateFormatted,
   getAssignmentDateRange,
   getMissingFields,
+  getSeriesSiblings,
   isAppointmentFormFullyFilled,
   isAppointmentFormIncomplete,
   isAppointmentIncomplete,
@@ -51,6 +52,8 @@ import {
   isDateCompletelyBlocked,
   isDateRestrictedToInternalAuditOnly,
   getShutdownSitesForRange,
+  bookableDates,
+  customerAuditClosedDays,
   SHUTDOWN_SITE_OPTIONS,
   setCustomHolidays,
   type HolidayInfo,
@@ -71,7 +74,12 @@ import {
 import { api, type ApiState } from './api';
 import { authClient } from './utils/authClient';
 import { getActiveDropdownOptions } from './utils/auditOptionsHelper';
-import { findSiteConflicts, siteConflictMessage } from './utils/siteBooking';
+import { findSiteConflicts, siteConflictMessage, slotISO } from './utils/siteBooking';
+
+/** The days (yyyy-mm-dd) an appointment's whole series already holds. Day rules set after the
+ *  booking do not apply to them, so the appointment can still be edited in place or moved away. */
+const heldDatesOf = (all: Assignment[], a: Assignment): string[] =>
+  getSeriesSiblings(all, a).map((x) => slotISO(x.week, x.day));
 
 /** Identity tag that supplies a contextual CSSProperties type to a style literal. */
 const sx = (o: CSSProperties): CSSProperties => o;
@@ -1060,7 +1068,10 @@ export function useScheduler() {
     const baseDate = new Date(2026, 5, 29);
     const targetDate = new Date(baseDate);
     targetDate.setDate(baseDate.getDate() + weekOffset * 7 + day);
-    if (isDateCompletelyBlocked(getHolidayForDate(targetDate, S.customHolidays))) return;
+    // A holiday stays closed, unless appointments were booked there before it became one:
+    // they must still open so they can be edited or moved away.
+    const hasAppointments = S.assignments.some((a) => a.week === weekOffset && a.day === day);
+    if (isDateCompletelyBlocked(getHolidayForDate(targetDate, S.customHolidays)) && !hasAppointments) return;
     setState({ dayDialog: { weekOffset, day }, monthSelectedDate: { weekOffset, day } });
   };
   const closeDayDialog = () => setState({ dayDialog: null });
@@ -1753,19 +1764,16 @@ export function useScheduler() {
     const end = new Date(dateTo + 'T00:00:00');
 
     if (d.sectionType === 'customer') {
-      for (let cur = new Date(start); cur <= end; cur.setDate(cur.getDate() + 1)) {
-        const hol = getHolidayForDate(cur, S.customHolidays);
-        if (isDateRestrictedToInternalAuditOnly(hol)) {
-          const typeName = hol?.holidayType === 'SHUTDOWN_PLANT' ? 'Shutdown Plant' : 'No Customer Audits';
-          setState((s) => ({
-            createDraft: {
-              ...s.createDraft,
-              warn: true,
-              warnText: `Customer Audits are not permitted on ${fmtISO(cur)} (${typeName} restriction). Please select Internal Audit.`,
-            },
-          }));
-          return;
-        }
+      const closed = customerAuditClosedDays(dateFrom, dateTo, [], S.customHolidays);
+      if (closed.length > 0) {
+        setState((s) => ({
+          createDraft: {
+            ...s.createDraft,
+            warn: true,
+            warnText: `Customer Audits are not permitted on ${closed.join(', ')} (No Customer Audits restriction). Please choose another day or select Internal Audit.`,
+          },
+        }));
+        return;
       }
     }
 
@@ -2213,26 +2221,25 @@ export function useScheduler() {
     const dateTo = d.dateTo || dateFrom;
     const start = new Date(dateFrom + 'T00:00:00');
     const end = new Date(dateTo + 'T00:00:00');
+    // Day rules set after this appointment was booked do not apply to the days it already holds.
+    const heldDates = heldDatesOf(S.assignments, target);
 
     if (d.sectionType === 'customer') {
-      for (let cur = new Date(start); cur <= end; cur.setDate(cur.getDate() + 1)) {
-        const hol = getHolidayForDate(cur, S.customHolidays);
-        if (isDateRestrictedToInternalAuditOnly(hol)) {
-          const typeName = hol?.holidayType === 'SHUTDOWN_PLANT' ? 'Shutdown Plant' : 'No Customer Audits';
-          setState((s) => ({
-            editDraft: {
-              ...s.editDraft,
-              warn: true,
-              warnText: `Customer Audits are not permitted on ${fmtISO(cur)} (${typeName} restriction). Please select Internal Audit.`,
-            },
-          }));
-          return;
-        }
+      const closed = customerAuditClosedDays(dateFrom, dateTo, heldDates, S.customHolidays);
+      if (closed.length > 0) {
+        setState((s) => ({
+          editDraft: {
+            ...s.editDraft,
+            warn: true,
+            warnText: `Customer Audits are not permitted on ${closed.join(', ')} (No Customer Audits restriction). Please choose another day or select Internal Audit.`,
+          },
+        }));
+        return;
       }
     }
 
     if (d.sectionType === 'internal') {
-      const { sites: shutdownSites, dateMap } = getShutdownSitesForRange(dateFrom, dateTo, S.customHolidays);
+      const { sites: shutdownSites, dateMap } = getShutdownSitesForRange(dateFrom, dateTo, S.customHolidays, heldDates);
       if (shutdownSites.length > 0 && d.site2) {
         const selectedSites = d.site2.split(/[/,]/).map((s) => normalizeSite(s).toUpperCase()).filter(Boolean);
         const conflictingSites = selectedSites.filter((s) => shutdownSites.includes(s));
@@ -2253,11 +2260,10 @@ export function useScheduler() {
       }
     }
 
+    const bookable = new Set(bookableDates(dateFrom, dateTo, heldDates, S.customHolidays));
     const slots: { weekOffset: number; wd: number }[] = [];
     for (let cur = new Date(start); cur <= end; cur.setDate(cur.getDate() + 1)) {
-      const slot = dateSlot(cur);
-      const hol = getHolidayForDate(cur, S.customHolidays);
-      if (slot.wd < 5 && !isDateCompletelyBlocked(hol)) slots.push(slot);
+      if (bookable.has(fmtISO(cur))) slots.push(dateSlot(cur));
     }
     if (slots.length === 0) {
       setState((s) => ({
@@ -3967,6 +3973,8 @@ export function useScheduler() {
     const holiday = getHolidayForDate(date);
     const holStyle = holiday ? getHolidayStyle(holiday) : null;
     const isHolidayOrWeekend = weekend || isDateCompletelyBlocked(holiday);
+    // Appointments booked before the day became a holiday must still open.
+    const isClosed = isHolidayOrWeekend && appointments.length === 0;
     monthCells.push({
       blank: false,
       dots: appointments.slice(0, 3).map((a) => getApptCardColors(seriesCardInput(a, S.assignments), nowTick, true).accentBg),
@@ -3982,7 +3990,7 @@ export function useScheduler() {
       chips,
       more,
       moreTxt: more > 0 ? '+' + more + ' more' : '',
-      onClick: isHolidayOrWeekend ? () => {} : () => openDayDialog(slot.weekOffset, slot.wd),
+      onClick: isClosed ? () => {} : () => openDayDialog(slot.weekOffset, slot.wd),
       style: sx({
         position: 'relative',
         background: isSelected
@@ -3996,7 +4004,7 @@ export function useScheduler() {
         borderTop: '1px solid ' + (holStyle ? holStyle.borderColor : '#e6e9e2'),
         minHeight: isMobile ? '52px' : '112px',
         padding: isMobile ? '5px' : '6px 8px',
-        cursor: isHolidayOrWeekend ? 'default' : 'pointer',
+        cursor: isClosed ? 'default' : 'pointer',
         display: 'flex',
         flexDirection: 'column',
         gap: isMobile ? '2px' : '4px',
@@ -5313,6 +5321,9 @@ export function useScheduler() {
         return fmtISO(base);
       })()
     : '';
+  // A holiday can open (to reach appointments booked before it became one) but takes no new ones.
+  const dayDialogCanCreate = !!dayDialogDateISO &&
+    !isDateCompletelyBlocked(getHolidayForDate(new Date(dayDialogDateISO + 'T00:00:00'), S.customHolidays));
   const dayDialogDate = dayDialogOpen
     ? (() => {
         const base = new Date(2026, 5, 29 + S.dayDialog!.weekOffset * 7);
@@ -5450,6 +5461,13 @@ export function useScheduler() {
 
     return items;
   }, [S.assignments, S.siteColors, S.orders, S.engineers, profile.name]);
+
+  // Days the appointment open in the Edit form already holds (day rules do not apply to them).
+  const editTargetId = S.editOpen ? S.editDraft.targetId : '';
+  const editHeldDates = useMemo(() => {
+    const target = S.assignments.find((x) => x.id === editTargetId);
+    return target ? heldDatesOf(S.assignments, target) : [];
+  }, [S.assignments, editTargetId]);
 
   // ---- pending result appointments VM ----
   const pendingResultAppointments = useMemo(() => {
@@ -5629,10 +5647,10 @@ export function useScheduler() {
     toggleFilterAuditTopic: (v: string) => toggleFilterValue('filterAuditTopic', v),
     toggleFilterApptType,
     clearFilters,
-    dayDialogOpen, dayDialogDate, dayDialogDateISO, dayDialogChips, dayDialogInfo, closeDayDialog,
+    dayDialogOpen, dayDialogDate, dayDialogDateISO, dayDialogCanCreate, dayDialogChips, dayDialogInfo, closeDayDialog,
     monthAgenda, goToday, periodYear,
     openCreate, openCreateWithDate, closeCreate, createOpen: S.createOpen, create, stop: (e: React.MouseEvent) => e.stopPropagation(),
-    editOpen: S.editOpen, editDraft: S.editDraft, setEditDraft, closeEdit, submitEdit, canEdit, editMissing, editSubmitStyle,
+    editOpen: S.editOpen, editDraft: S.editDraft, editHeldDates, setEditDraft, closeEdit, submitEdit, canEdit, editMissing, editSubmitStyle,
     editScopePrompt: S.editScopePrompt, chooseEditScope, closeEditScopePrompt,
     openEdit: (aid: string, forceScope?: 'day' | 'all') => openEdit(aid, forceScope),
     removeAssign: (aid: string, scope?: 'day' | 'all') => removeAssign(aid, scope),

@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Assignment, Engineer } from '../types';
-import { formatAreaString } from '../types';
+import { formatAreaString, getSeriesSiblings } from '../types';
 import { css, HButton } from '../ui';
-import { getHolidayForDate, getHolidayStyle, isOfficialHoliday } from '../holidays';
-import { holdsSiteForDay, sharesSite, siteConflictMessage, siteTokens } from '../utils/siteBooking';
+import { getHolidayForDate, getHolidayStyle, isDayOpenFor, isOfficialHoliday } from '../holidays';
+import { holdsSiteForDay, sharesSite, siteConflictMessage, siteTokens, slotISO } from '../utils/siteBooking';
 
 export interface AvailabilityDatePickerProps {
   sectionType: 'customer' | 'internal';
@@ -120,6 +120,15 @@ export function AvailabilityDatePicker({
   const [hoveredBookedIso, setHoveredBookedIso] = useState<string | null>(null);
   const [hoveredCellRect, setHoveredCellRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
 
+  // Days the appointment being edited already holds: day rules set after booking do not close them.
+  const heldDates = useMemo(() => {
+    const target = editingTargetId ? assignments.find((a) => a.id === editingTargetId) : undefined;
+    return target ? getSeriesSiblings(assignments, target).map((a) => slotISO(a.week, a.day)) : [];
+  }, [assignments, editingTargetId]);
+  // Weekends and public holidays are closed, and No Customer Audits days are closed to a Customer
+  // Audit, except days this appointment already holds. Shutdown Plant days are open.
+  const isOpenDay = (d: Date) => isDayOpenFor(d, sectionType, heldDates);
+
   // Busy dates. For a Customer Audit, a day another Customer Audit holds at the chosen site is
   // blocked: it cannot be picked, and the server refuses it too. Every other booking at the
   // site (or, before a site is chosen, of the chosen QMS host) is only shown as a warning.
@@ -225,7 +234,7 @@ export function AvailabilityDatePicker({
     const final = new Date(end.getFullYear(), end.getMonth(), end.getDate());
 
     while (curr <= final) {
-      if (!isWeekend(curr) && !getHolidayForDate(curr)) {
+      if (isDayOpenFor(curr, sectionType, heldDates)) {
         dates.push(new Date(curr.getTime()));
       }
       curr.setDate(curr.getDate() + 1);
@@ -237,7 +246,7 @@ export function AvailabilityDatePicker({
       end: dates[dates.length - 1],
       dates,
     };
-  }, [dateFrom, _dateTo]);
+  }, [dateFrom, _dateTo, sectionType, heldDates]);
 
   // Check if current selection has any booked date conflict
   const hasConflict = useMemo(() => {
@@ -254,7 +263,7 @@ export function AvailabilityDatePicker({
 
   // Handle Date Click reading directly from props
   const handleSelectDate = (d: Date) => {
-    if (isWeekend(d) || getHolidayForDate(d)) return;
+    if (!isOpenDay(d)) return;
     const clickedISO = fmtISO(d);
 
     const currentFrom = dateFrom || '';
@@ -469,8 +478,9 @@ export function AvailabilityDatePicker({
           if (businessDaysOnly && wkend) {
             cellStyle = 'background:#f4f6f1;color:#a6aca2;border:1px solid #e8ebe4;cursor:default;';
             tooltip = 'Weekend (business days only)';
-          } else if (holiday && holStyle) {
-            cellStyle = `background:${holStyle.bg};color:${holStyle.textColor};border:1px solid ${holStyle.borderColor};font-weight:600;border-radius:6px;cursor:default;opacity:0.9;`;
+          } else if (holiday && holStyle && (!inSelected || !isOpenDay(day))) {
+            const open = isOpenDay(day);
+            cellStyle = `background:${holStyle.bg};color:${holStyle.textColor};border:1px solid ${holStyle.borderColor};font-weight:600;border-radius:6px;cursor:${open ? 'pointer' : 'default'};opacity:0.9;`;
             tooltip = `${holiday.name}${holiday.subtitle ? ` (${holiday.subtitle})` : ''}: ${fmtDisplay(day)}${isOfficialHoliday(holiday) ? ' (Holiday)' : ''}`;
           } else if (inSelected) {
             const borderRadius = isStart && isEnd ? '7px' : isStart ? '7px 0 0 7px' : isEnd ? '0 7px 7px 0' : '0';
