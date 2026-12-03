@@ -42,6 +42,7 @@ export function TableView({ vm }: { vm: VM }) {
   // Filters state
   const [search, setSearch] = useState('');
   const [auditTypeFilter, setAuditTypeFilter] = useState<'ALL' | 'Customer Audit' | 'Internal Audit'>('ALL');
+  const [selectedConfirmation, setSelectedConfirmation] = useState<string[]>([]);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [selectedStandards, setSelectedStandards] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -182,6 +183,13 @@ export function TableView({ vm }: { vm: VM }) {
       // Audit Type filter
       if (auditTypeFilter !== 'ALL' && r.auditType !== auditTypeFilter) {
         return false;
+      }
+
+      // Confirmation Status filter (Confirm / Tentative)
+      if (selectedConfirmation.length > 0) {
+        const isInternal = r.auditType === 'Internal Audit';
+        const rowStatus = isInternal || r.assignment.confirmationStatus === 'confirm' ? 'Confirm' : 'Tentative';
+        if (!selectedConfirmation.includes(rowStatus)) return false;
       }
 
       // Site filter (matching any individual site part of composite rows against canonical sites)
@@ -398,6 +406,7 @@ export function TableView({ vm }: { vm: VM }) {
   const hasActiveFilters =
     search.trim() !== '' ||
     auditTypeFilter !== 'ALL' ||
+    selectedConfirmation.length > 0 ||
     selectedSites.length > 0 ||
     selectedStandards.length > 0 ||
     selectedCategories.length > 0 ||
@@ -409,13 +418,14 @@ export function TableView({ vm }: { vm: VM }) {
 
   const activeFilterCount =
     (auditTypeFilter !== 'ALL' ? 1 : 0) +
-    [selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts].filter((x) => x.length > 0).length +
+    [selectedConfirmation, selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts].filter((x) => x.length > 0).length +
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0);
 
   const handleResetFilters = () => {
     setSearch('');
     setAuditTypeFilter('ALL');
+    setSelectedConfirmation([]);
     setSelectedSites([]);
     setSelectedStandards([]);
     setSelectedCategories([]);
@@ -562,6 +572,15 @@ export function TableView({ vm }: { vm: VM }) {
               );
             })}
           </div>
+
+          {/* Confirmation Status Filter Multi-Select */}
+          <FilterDropdown
+            label="Confirm"
+            allLabel="All Confirm"
+            options={['Confirm', 'Tentative']}
+            selected={selectedConfirmation}
+            onChange={(next) => { setSelectedConfirmation(next); setPage(1); }}
+          />
 
           {/* Site Filter Multi-Select */}
           <FilterDropdown
