@@ -315,8 +315,24 @@ const idNumber = (id: string): number => {
 export function useScheduler() {
   const [state, setRaw] = useState<State>(initialState);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const handleUnauthorized = useCallback(() => {
+    authClient.clearSession();
+    setSaveError(null);
+    setRaw((s) => (s.authed ? { ...s, authed: false, currentUser: { id: '', username: '', name: '', role: 'user' } } : s));
+  }, []);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('calendar:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('calendar:unauthorized', handleUnauthorized);
+  }, [handleUnauthorized]);
   const reportSaveFailure = (error: unknown) => {
-    setSaveError(`A change could not be saved to the shared calendar. Check your connection and reload before continuing. (${String(error)})`);
+    const status = (error as { status?: number } | null)?.status;
+    const msg = error instanceof Error ? error.message : String(error);
+    if (status === 401 || /authentication required/i.test(msg)) {
+      handleUnauthorized();
+      return;
+    }
+    setSaveError(`A change could not be saved to the shared calendar. Check your connection and reload before continuing. (${msg})`);
   };
   // Periodic timer (every 15 seconds) to smoothly expire 7-day timers for newly created/updated appointments
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -431,7 +447,8 @@ export function useScheduler() {
     authClient.getSession()
       .then((session) => {
         if (!session?.user) {
-          // Keep the locally restored identity until the user explicitly signs out.
+          authClient.clearSession();
+          setRaw((s) => ({ ...s, authed: false, currentUser: { id: '', username: '', name: '', role: 'user' } }));
           return null;
         }
         setRaw((s) => ({ ...s, authed: true, currentUser: session.user }));
