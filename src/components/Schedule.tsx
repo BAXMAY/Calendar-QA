@@ -220,6 +220,8 @@ const gridBase = css('display:inline-grid;min-width:100%');
 
 export function Schedule({ vm }: { vm: VM }) {
   const [, setTick] = useState(0);
+  const [incompleteOpen, setIncompleteOpen] = useState(false);
+  const [pendingResultOpen, setPendingResultOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -228,13 +230,29 @@ export function Schedule({ vm }: { vm: VM }) {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!incompleteOpen && !pendingResultOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIncompleteOpen(false);
+        setPendingResultOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [incompleteOpen, pendingResultOpen]);
+
   return (
     <div style={css('flex:1;display:flex;min-height:0;overflow:hidden;position:relative')}>
       {vm.showSidebarBackdrop && (
         <div onClick={vm.closeSidebar} style={css('position:fixed;inset:0;background:rgba(20,25,30,.42);z-index:70;animation:fadeIn .15s ease')} />
       )}
 
-      <Sidebar vm={vm} />
+      <Sidebar
+        vm={vm}
+        onOpenIncomplete={() => setIncompleteOpen(true)}
+        onOpenPendingResult={() => setPendingResultOpen(true)}
+      />
 
       <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;min-height:0')}>
         <Toolbar vm={vm} />
@@ -254,6 +272,154 @@ export function Schedule({ vm }: { vm: VM }) {
       </div>
 
       <DayDialogModal vm={vm} />
+
+      {pendingResultOpen && (
+        <div onClick={() => setPendingResultOpen(false)} style={vm.modalOverlayStyle}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pending Result"
+            onClick={vm.stop}
+            style={css('position:relative;background:#fff;border-radius:14px;width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.18);margin:20px;overflow:hidden')}
+          >
+            <div style={css('padding:15px 18px;border-bottom:1px solid #eef1ea;display:flex;align-items:center;justify-content:space-between;gap:10px')}>
+              <div style={css('display:flex;align-items:center;gap:8px')}>
+                <div style={css('font-size:15px;font-weight:700;letter-spacing:-.2px;color:#15191e')}>Pending Result</div>
+                <span style={css(`font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;${
+                  (vm.pendingResultAppointments || []).length > 0
+                    ? 'background:#fffbeb;color:#b45309;border:1px solid #fde047;'
+                    : 'background:#f0f2ec;color:#5c625c;'
+                }`)}>
+                  {(vm.pendingResultAppointments || []).length}
+                </span>
+              </div>
+              <HButton
+                className="tap-square"
+                onClick={() => setPendingResultOpen(false)}
+                aria-label="Close"
+                style={css('width:28px;height:28px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px')}
+                hover={{ background: '#f1f3ee' }}
+              >
+                ✕
+              </HButton>
+            </div>
+
+            <div className="scrl" style={css('overflow-y:auto;padding:14px 18px;flex:1')}>
+              {(!vm.pendingResultAppointments || vm.pendingResultAppointments.length === 0) ? (
+                <div style={css('font-size:13px;color:#8a9088;font-style:italic;padding:24px 0;text-align:center')}>
+                  No pending audit results ✨
+                </div>
+              ) : (
+                <div style={css('display:flex;flex-direction:column;gap:8px')}>
+                  {vm.pendingResultAppointments.map((item: any) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        setPendingResultOpen(false);
+                        item.onClick?.();
+                      }}
+                      style={css('display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde047;border-radius:8px;cursor:pointer;transition:all .15s ease')}
+                      title="Click to record audit results"
+                    >
+                      <span style={css('width:8px;height:8px;border-radius:50%;background:#d97706;flex-shrink:0')} />
+                      <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25')}>
+                        {item.creatorName && (
+                          <div style={css('font-size:10.5px;font-weight:700;color:#92400e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px')}>
+                            <span aria-hidden="true" style={css('font-size:10px;color:#b45309')}>👤</span>
+                            <span>{item.creatorName}</span>
+                          </div>
+                        )}
+                        <div style={css('font-size:12px;font-weight:700;color:#92400e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>
+                          {renderApptCode(item.code, '#92400e')}
+                        </div>
+                        <div style={css("font-size:10.5px;color:#b45309;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis")}>
+                          {item.dateStr}
+                        </div>
+                      </div>
+                      <span style={css('flex-shrink:0;align-self:center;display:flex;align-items:center')}>
+                        <ClipboardCheckIcon size={15} color="#b45309" />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {incompleteOpen && (
+        <div onClick={() => setIncompleteOpen(false)} style={vm.modalOverlayStyle}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Incomplete Appointments"
+            onClick={vm.stop}
+            style={css('position:relative;background:#fff;border-radius:14px;width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.18);margin:20px;overflow:hidden')}
+          >
+            <div style={css('padding:15px 18px;border-bottom:1px solid #eef1ea;display:flex;align-items:center;justify-content:space-between;gap:10px')}>
+              <div style={css('display:flex;align-items:center;gap:8px')}>
+                <div style={css('font-size:15px;font-weight:700;letter-spacing:-.2px;color:#15191e')}>Incomplete Appointments</div>
+                <span style={css(`font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;${
+                  (vm.incompleteAppointments || []).length > 0
+                    ? 'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;'
+                    : 'background:#f0f2ec;color:#5c625c;'
+                }`)}>
+                  {(vm.incompleteAppointments || []).length}
+                </span>
+              </div>
+              <HButton
+                className="tap-square"
+                onClick={() => setIncompleteOpen(false)}
+                aria-label="Close"
+                style={css('width:28px;height:28px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px')}
+                hover={{ background: '#f1f3ee' }}
+              >
+                ✕
+              </HButton>
+            </div>
+
+            <div className="scrl" style={css('overflow-y:auto;padding:14px 18px;flex:1')}>
+              {(!vm.incompleteAppointments || vm.incompleteAppointments.length === 0) ? (
+                <div style={css('font-size:13px;color:#8a9088;font-style:italic;padding:24px 0;text-align:center')}>
+                  All appointments complete ✨
+                </div>
+              ) : (
+                <div style={css('display:flex;flex-direction:column;gap:8px')}>
+                  {vm.incompleteAppointments.map((item: any) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        setIncompleteOpen(false);
+                        item.onClick?.();
+                      }}
+                      style={css('display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;transition:all .15s ease')}
+                      title="Click to edit and complete required appointment details"
+                    >
+                      <span style={css('width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0')} />
+                      <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25')}>
+                        {item.creatorName && (
+                          <div style={css('font-size:10.5px;font-weight:700;color:#991b1b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px')}>
+                            <span aria-hidden="true" style={css('font-size:10px;color:#b91c1c')}>👤</span>
+                            <span>{item.creatorName}</span>
+                          </div>
+                        )}
+                        <div style={css('font-size:12px;font-weight:700;color:#991b1b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>
+                          {renderApptCode(item.code, '#991b1b')}
+                        </div>
+                        <div style={css("font-size:10.5px;color:#b91c1c;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis")}>
+                          {item.dateStr}
+                        </div>
+                      </div>
+                      <span style={css('font-size:12px;color:#ef4444;flex-shrink:0;align-self:center')}>✏️</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {vm.showTimetable && (
         <div style={vm.modalOverlayStyle}>
@@ -698,7 +864,9 @@ function EmbeddedNotes({ notes, onAddNote }: { notes: any[]; onAddNote: (t: stri
   );
 }
 
-function Sidebar({ vm }: { vm: VM }) {
+function Sidebar({ vm, onOpenIncomplete, onOpenPendingResult }: { vm: VM; onOpenIncomplete: () => void; onOpenPendingResult: () => void }) {
+  const incompleteCount = (vm.incompleteAppointments || []).length;
+  const pendingResultCount = (vm.pendingResultAppointments || []).length;
   return (
     <aside className="scrl" style={vm.sidebarStyle}>
       <div style={css('padding:13px 15px 12px;border-bottom:1px solid #e7eae3')}>
@@ -753,51 +921,52 @@ function Sidebar({ vm }: { vm: VM }) {
         </div>
       </div>
 
-      <div style={css('padding:13px 15px 12px;border-bottom:1px solid #e7eae3')}>
-        <div style={css('display:flex;align-items:center;justify-content:space-between;margin-bottom:8px')}>
-          <div style={css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#9aa097;letter-spacing:.6px")}>INCOMPLETE APPOINTMENTS</div>
-          <span style={css(`font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;${
-            (vm.incompleteAppointments || []).length > 0
+      <div style={css('padding:11px 15px;border-bottom:1px solid #e7eae3;display:flex;flex-direction:column;gap:7px')}>
+        <button
+          type="button"
+          className="tap"
+          onClick={onOpenIncomplete}
+          title="View incomplete appointments"
+          style={css(
+            `width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.5px;transition:all .15s ease;` +
+            (incompleteCount > 0
               ? 'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;'
-              : 'background:#f0f2ec;color:#5c625c;'
-          }`)}>
-            {(vm.incompleteAppointments || []).length}
-          </span>
-        </div>
-
-        <div className="scrl" style={css('overflow-y:auto;max-height:220px')}>
-          {(!vm.incompleteAppointments || vm.incompleteAppointments.length === 0) ? (
-            <div style={css('font-size:11px;color:#9aa097;font-style:italic;padding:2px 0')}>All appointments complete ✨</div>
-          ) : (
-            <div style={css('display:flex;flex-direction:column;gap:8px')}>
-              {vm.incompleteAppointments.map((item: any) => (
-                <div
-                  key={item.id}
-                  onClick={item.onClick}
-                  style={css('display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fef2f2;border:1px solid #fca5a5;border-radius:7px;cursor:pointer;transition:all .15s ease')}
-                  title="Click to edit and complete required appointment details"
-                >
-                  <span style={css('width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0')} />
-                  <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;gap:1.5px;line-height:1.2')}>
-                    {item.creatorName && (
-                      <div style={css('font-size:10px;font-weight:700;color:#991b1b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:3px')}>
-                        <span aria-hidden="true" style={css('font-size:9px;color:#b91c1c')}>👤</span>
-                        <span>{item.creatorName}</span>
-                      </div>
-                    )}
-                    <div style={css('font-size:11px;font-weight:700;color:#991b1b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>
-                      {renderApptCode(item.code, '#991b1b')}
-                    </div>
-                    <div style={css("font-size:9.5px;color:#b91c1c;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis")}>
-                      {item.dateStr}
-                    </div>
-                  </div>
-                  <span style={css('font-size:11px;color:#ef4444;flex-shrink:0;align-self:center')}>✏️</span>
-                </div>
-              ))}
-            </div>
+              : 'background:#f6f7f4;color:#5c625c;border:1px solid #e4e7e0;')
           )}
-        </div>
+        >
+          <span>INCOMPLETE APPOINTMENTS</span>
+          <span style={css(
+            `font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;` +
+            (incompleteCount > 0
+              ? 'background:#dc2626;color:#fff;'
+              : 'background:#e4e7e0;color:#5c625c;')
+          )}>
+            {incompleteCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="tap"
+          onClick={onOpenPendingResult}
+          title="View appointments pending audit results"
+          style={css(
+            `width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.5px;transition:all .15s ease;` +
+            (pendingResultCount > 0
+              ? 'background:#fffbeb;color:#b45309;border:1px solid #fde047;'
+              : 'background:#f6f7f4;color:#5c625c;border:1px solid #e4e7e0;')
+          )}
+        >
+          <span>PENDING RESULT</span>
+          <span style={css(
+            `font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;` +
+            (pendingResultCount > 0
+              ? 'background:#d97706;color:#fff;'
+              : 'background:#e4e7e0;color:#5c625c;')
+          )}>
+            {pendingResultCount}
+          </span>
+        </button>
       </div>
 
       <div style={css('padding:13px 12px 14px;border-bottom:1px solid #e7eae3;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px')}>

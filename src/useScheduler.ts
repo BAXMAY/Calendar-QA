@@ -5368,6 +5368,59 @@ export function useScheduler() {
     return items;
   }, [S.assignments, S.siteColors, S.orders, S.engineers, profile.name]);
 
+  // ---- pending result appointments VM ----
+  const pendingResultAppointments = useMemo(() => {
+    const seen = new Set<string>();
+    const items: {
+      id: string;
+      code: string;
+      dateStr: string;
+      creatorName: string;
+      isInternal: boolean;
+      onClick: () => void;
+    }[] = [];
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    for (const a of S.assignments) {
+      const { fromDate, toDate } = getAssignmentDateRange(a, S.assignments);
+      if (resolveAuditStatus({ ...a, fromDate, toDate }, nowTick) !== 'PENDING_RESULT') continue;
+
+      const groupKey = (a.order || a.id) + '_' + (a.eng || '');
+      if (seen.has(groupKey)) continue;
+      seen.add(groupKey);
+
+      const isInternal = isInternalAssignment(a);
+      const code = formatApptDisplayTitle(a, orderById(a.order));
+      const hostName = getAppointmentQmsHost(a);
+
+      let dateRangeStr = '';
+      if (fromDate.toDateString() === toDate.toDateString()) {
+        dateRangeStr = months[fromDate.getMonth()] + ' ' + fromDate.getDate();
+      } else if (fromDate.getMonth() === toDate.getMonth() && fromDate.getFullYear() === toDate.getFullYear()) {
+        dateRangeStr = months[fromDate.getMonth()] + ' ' + fromDate.getDate() + '–' + toDate.getDate();
+      } else {
+        dateRangeStr = months[fromDate.getMonth()] + ' ' + fromDate.getDate() + '–' + months[toDate.getMonth()] + ' ' + toDate.getDate();
+      }
+
+      const fullDateLine = dateRangeStr + ' · Pending audit results';
+
+      items.push({
+        id: a.id,
+        code,
+        dateStr: fullDateLine,
+        creatorName: hostName,
+        isInternal,
+        onClick: () => {
+          closeSidebar();
+          openResultsModal(a.id);
+        },
+      });
+    }
+
+    return items;
+  }, [S.assignments, S.siteColors, S.orders, S.engineers, nowTick]);
+
   // ---- responsive styles ----
   const sidebarStyle: CSSProperties = isMobile
     ? { position: 'fixed', top: 0, left: 0, bottom: 0, width: '86%', maxWidth: '320px', zIndex: 80, background: '#fbfcfa', borderRight: '1px solid #d8dcd4', display: 'flex', flexDirection: 'column', boxShadow: '0 0 44px rgba(20,25,30,.28)', transform: S.sidebarOpen ? 'translateX(0)' : 'translateX(-104%)', transition: 'transform .22s ease', overflowY: 'auto' }
@@ -5475,7 +5528,7 @@ export function useScheduler() {
     weekCalendarDays, weekMergedSpans,
     showTimetable, timetableRows, timetableGridCols, timetableEngName: timetableEng?.name || '',
     closeTimetable, mobileTimetableRows,
-    activity, detail, incompleteAppointments,
+    activity, detail, incompleteAppointments, pendingResultAppointments,
     emptyWeek: S.timeScale === 'week' && S.weekOffset !== todayWeekOffset && wk.length === 0, copyWeek,
     toggleSidebar, closeSidebar, showSidebarBackdrop: isMobile && S.sidebarOpen,
     sidebarStyle, toolbarStyle, detailAsideStyle, modalOverlayStyle, modalCardStyle, modalColsStyle, modalColLeftStyle, modalColRightStyle,
