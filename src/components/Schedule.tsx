@@ -715,9 +715,20 @@ function Sidebar({ vm }: { vm: VM }) {
       <div style={css('padding:13px 15px 12px;border-bottom:1px solid #e7eae3')}>
         <div style={css('display:flex;align-items:center;justify-content:space-between;margin-bottom:9px')}>
           <div style={css("font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#9aa097;letter-spacing:.6px")}>FILTERS</div>
-          {vm.hasFilters && (
-            <button onClick={vm.clearFilters} style={css("font-size:10.5px;color:#5b7fd6;background:none;border:none;cursor:pointer;font-family:'Archivo',sans-serif;font-weight:600;padding:0")}>Clear all</button>
-          )}
+          <button
+            type="button"
+            onClick={vm.clearFilters}
+            disabled={!vm.hasFilters}
+            title="Clear all active filters"
+            style={css(
+              "font-size:10.5px;font-family:'Archivo',sans-serif;font-weight:600;padding:2px 8px;border-radius:5px;transition:all .15s ease;" +
+              (vm.hasFilters
+                ? 'color:#2756d6;background:#eef2fd;border:1px solid #c7d6fa;cursor:pointer;'
+                : 'color:#9aa097;background:#f6f7f4;border:1px solid #e4e7e0;cursor:default;opacity:.75;')
+            )}
+          >
+            Clear all
+          </button>
         </div>
         <div style={css('display:flex;flex-direction:column;gap:6px')}>
           <MultiSelect label="Audit Type" items={vm.apptTypeOptions} selected={vm.filterApptType} onToggle={vm.toggleFilterApptType} />
