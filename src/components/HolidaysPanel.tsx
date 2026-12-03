@@ -568,7 +568,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
         </div>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#eff6ff', border: '1px solid #bfdbfe' }} />
-          <span style={css('color:#1d4ed8;font-weight:600')}>Shutdown Plant (Blue — CA blocked, IA restricted to non-shutdown sites)</span>
+          <span style={css('color:#1d4ed8;font-weight:600')}>Shutdown Plant (Blue — CA allowed, IA only at sites not shut down)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#eff6ff', border: '1px solid #bfdbfe' }} />
@@ -1308,7 +1308,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                       🔷 Shutdown Plant (Blue)
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '1px' }}>
-                      Styled in Blue with "Shutdown Plant" label. Blocks Customer Audits (CA); allows Internal Audits (IA) for non-shutdown sites.
+                      Styled in Blue with "Shutdown Plant" label. Allows Customer Audits (CA); allows Internal Audits (IA) only at sites that are not shut down.
                     </div>
                   </div>
                 </div>

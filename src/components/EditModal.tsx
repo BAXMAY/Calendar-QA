@@ -61,6 +61,7 @@ export function EditModal({ vm }: { vm: VM }) {
             values={ed}
             onChange={vm.setEditDraft}
             isDateLocked={ed.editScope === 'day'}
+            heldDates={vm.editHeldDates}
             purposeOptions={vm.purposeOptions}
             addPurposeOption={vm.addPurposeOption}
             removePurposeOption={vm.removePurposeOption}

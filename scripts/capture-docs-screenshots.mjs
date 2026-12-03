@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Captures the documentation screenshots in docs/images/ from the running dev app.
+// Captures the documentation pictures from the running dev app: the annotated step-by-step pictures
+// in docs/images/steps/<lang>/ (written by docs-steps.mjs) and the Year-view overview in docs/images/.
 //
 //   1. npm run dev            (Vite on http://localhost:5173, browser-local dev mode)
 //   2. npm run docs:screenshots
@@ -9,16 +10,21 @@
 // script, so nothing touches a real Worker or D1 database. Requires Google Chrome or Chromium;
 // set CHROME_PATH if it is not in a standard location. Set DOCS_APP_URL to use another port.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { captureSteps } from './docs-steps.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.env.DOCS_SHOTS_DIR || join(ROOT, 'docs', 'images');
 const APP = process.env.DOCS_APP_URL || 'http://localhost:5173/';
 const VIEW = { width: 1440, height: 900, deviceScaleFactor: 2 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// DOCS_ONLY=<regex>: write only the step pictures whose name matches (the app still walks every step).
+// DOCS_STEPS_ONLY=1: skip the overview screenshots.
+const ONLY = process.env.DOCS_ONLY ? new RegExp(process.env.DOCS_ONLY) : null;
+const STEPS_ONLY = process.env.DOCS_STEPS_ONLY === '1';
 
 // ---------- demonstration data, relative to the current week ----------
 const pad = (n) => String(n).padStart(2, '0');
@@ -50,6 +56,7 @@ const SERIES = [
   ['s5', 'customer', -6, -5, 'e4', { standard: 'ISO9001', site: 'UTL3A', customer: 'Tailspin Mobile', endCustomer: 'Tailspin Wearables', purpose: 'Supplier Qualification', targetPackage: 'SiP', customerNames: 'A. Novak' }, ago(26), null, null],
   ['s6', 'internal', -13, -12, 'e2', { standard: 'IATF16949', site: 'UTL1', auditCategory: 'Process', area: 'Die attach / Wire bond' }, ago(38), null, { UTL1: { major: 0, minor: 1, ofi: 2, obs: 1, findings: 4 } }],
   ['s7', 'customer', 9, 10, 'e6', { standard: 'IATF16949', site: 'UTL3T', customer: 'Litware Power', endCustomer: 'Litware EV', purpose: 'Annual Audit', targetPackage: 'Power QFN', customerNames: 'J. Park' }, ago(1, 11), null, null],
+  ['s9', 'customer', 15, 16, 'e5', { standard: 'ISO9001', site: 'UTL2A', customer: 'Proseware Optics', endCustomer: 'Proseware Vision', purpose: 'Product Audit', targetPackage: 'QFN', customerNames: 'S. Okafor' }, ago(20), ago(1, 15), null],
   ['s8', 'customer', -19, -18, 'e6', { standard: 'ISO9001', site: 'UTL2B', customer: 'Adatum Sensors', endCustomer: 'Adatum Industrial', purpose: 'Product Audit', targetPackage: 'LGA', customerNames: 'M. Rossi' }, ago(43), null, { UTL2B: { major: 0, minor: 0, ofi: 1, obs: 2, findings: 3 } }],
 ];
 
@@ -173,6 +180,10 @@ async function capture(wsUrl) {
       else if (route === '/api/auth/session') body = { user };
       else if (route === '/api/state') body = data;
       else if (route === '/api/users') body = { users: demoUsers };
+      else if (route === '/api/history' && request.method === 'POST') {
+        // The Worker stores the entry and returns it with the signed-in user and the server time.
+        body = { ...JSON.parse(request.postData || '{}'), id: `log-${++seq}`, timestamp: new Date().toISOString(), user: { name: user.name, avatarInitials: 'JL' }, synced: true };
+      }
       p('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(body)).toString('base64') }).catch(() => {});
     }
   });
@@ -185,7 +196,13 @@ async function capture(wsUrl) {
   await p('Emulation.setDeviceMetricsOverride', { ...VIEW, mobile: false });
   await p('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
-  const evaluate = async (expression) => (await p('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
+  const evaluate = async (expression) => {
+    const r = await p('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  // The annotation helper (numbered boxes and labels) is available on every page load.
+  await p('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(join(ROOT, 'scripts', 'docs-annotate.js'), 'utf8') });
   const load = async () => { await p('Page.navigate', { url: APP }); await sleep(2500); };
   const click = async (text) => {
     const ok = await evaluate(`(() => {
@@ -210,120 +227,74 @@ async function capture(wsUrl) {
   };
   const pageText = () => evaluate('document.body.innerText');
 
+  // One picture per step and language: docs/images/steps/<lang>/<name>.webp. Each mark draws a
+  // numbered box around what it finds and a label in that language ({ find, n, en, th, side }).
+  const LANGS = ['en', 'th'];
+  const stepShot = async (name, marks, opts = {}) => {
+    await sleep(opts.wait ?? 350);
+    if (ONLY && !ONLY.test(name)) return;
+    for (const lang of LANGS) {
+      const m = marks.map(({ en, th, ...rest }) => ({ ...rest, label: lang === 'th' ? th : en }));
+      const clip = await evaluate(`window.__docs.annotate(${JSON.stringify(m)}, ${JSON.stringify(opts)})`);
+      await sleep(120);
+      const { data: img } = await p('Page.captureScreenshot', { format: 'webp', quality: 82, clip: { ...clip, scale: 1 } });
+      mkdirSync(join(OUT, 'steps', lang), { recursive: true });
+      writeFileSync(join(OUT, 'steps', lang, `${name}.webp`), Buffer.from(img, 'base64'));
+    }
+    await evaluate('window.__docs.clear(), true');
+    console.log(`  docs/images/steps/{${LANGS}}/${name}.webp`);
+  };
+  const exists = (spec) => evaluate(`Boolean(window.__docs.find(${JSON.stringify(spec)}))`);
+  // A real mouse click at the element's centre, so mousedown-driven lists react too.
+  const clickOn = async (spec, wait = 700) => {
+    const at = await evaluate(`(() => { const e = window.__docs.find(${JSON.stringify(spec)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    if (!at) throw new Error('Could not find ' + JSON.stringify(spec) + ' to click. Update scripts/docs-steps.mjs.');
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+    await sleep(wait);
+  };
+  // Types into the focused field the way a user does, so React sees every key.
+  const type = async (text) => { await p('Input.insertText', { text }); await sleep(250); };
+  const focus = async (spec) => {
+    const ok = await evaluate(`(() => { const e = window.__docs.find(${JSON.stringify(spec)}); if (!e) return false; e.focus(); e.click && e.click(); return true; })()`);
+    if (!ok) throw new Error('Could not focus ' + JSON.stringify(spec));
+    await sleep(250);
+  };
+  const press = async (key) => {
+    const codes = { Escape: 27, Enter: 13, Tab: 9 };
+    for (const type of ['keyDown', 'keyUp']) await p('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: codes[key] || 0 });
+    await sleep(300);
+  };
+  // DOCS_PEEK=<dir>: ui.peek(name) saves a plain screenshot there, for writing new steps.
+  const peek = async (name) => {
+    if (!process.env.DOCS_PEEK) return;
+    mkdirSync(process.env.DOCS_PEEK, { recursive: true });
+    const { data: img } = await p('Page.captureScreenshot', { format: 'jpeg', quality: 70 });
+    writeFileSync(join(process.env.DOCS_PEEK, `${name}.jpg`), Buffer.from(img, 'base64'));
+  };
+  const scrollTo = async (spec, block = 'center') => {
+    const ok = await evaluate(`(() => { const e = window.__docs.find(${JSON.stringify(spec)}); if (!e) return false; e.scrollIntoView({ block: ${JSON.stringify(block)} }); return true; })()`);
+    if (!ok) throw new Error('Could not find ' + JSON.stringify(spec) + ' to scroll to.');
+    await sleep(300);
+  };
+  const ctx = { scrollTo, peek, evaluate, click, clickOn, exists, focus, type, press, stepShot, sleep, load, pageText, data, user, VIEW, p,
+    signIn: async () => { await evaluate(`localStorage.setItem('calendar_qa_remembered_user', ${JSON.stringify(JSON.stringify(user))}); true`); serveApi = true; await load(); },
+    signOut: async () => { serveApi = false; await load(); await evaluate('localStorage.clear(); sessionStorage.clear(); true'); await load(); },
+  };
+
   console.log('Capturing documentation screenshots (demonstration data):');
-  await load();
-  await evaluate('localStorage.clear(); sessionStorage.clear(); true');
-  await load();
-  await shot('login');
-
-  await evaluate(`localStorage.setItem('calendar_qa_remembered_user', ${JSON.stringify(JSON.stringify(user))}); true`);
-  serveApi = true;
-  await load();
-  await shot('app-header', { x: 0, y: 0, width: VIEW.width, height: 58 });
-  await click('Month');
-  await shot('schedule-month');
-  await click('›');
-  await shot('schedule-holidays');
-  await click('‹');
-  await click('Year');
-  await shot('schedule-year');
-  await click('Week');
-  for (let i = 0; i < 12 && !(await pageText()).includes('CURRENT WEEK'); i++) {
-    const forward = !/WK BACK/.test(await pageText()) ? '‹' : '›';
-    await click(forward);
+  if (!STEPS_ONLY) {
+    // The one overview picture the User Guide still shows: the Year view (section 2.2).
+    await load();
+    await evaluate(`localStorage.setItem('calendar_qa_remembered_user', ${JSON.stringify(JSON.stringify(user))}); true`);
+    serveApi = true;
+    await load();
+    await click('Year');
+    await shot('schedule-year');
   }
-  await shot('schedule-week');
 
-  // Open an appointment card -> Audit Results modal
-  await evaluate(`(() => {
-    const card = [...document.querySelectorAll('div')].find((e) => e.offsetParent && /Northwind Semiconductor/.test(e.textContent) && e.querySelectorAll('*').length < 8);
-    if (card) card.click();
-    return Boolean(card);
-  })()`);
-  await sleep(600);
-  const openedResults = await evaluate(`(() => {
-    const btn = document.querySelector('button[title="Audit Results"], button[aria-label*="Audit Results"]') ||
-      [...document.querySelectorAll('button')].find((b) => b.offsetParent && /Audit Results/i.test(b.textContent || b.title || ''));
-    if (btn) { btn.click(); return true; }
-    return false;
-  })()`);
-  if (openedResults) {
-    await sleep(500);
-    await shot('form-audit-results');
-    await click('Cancel');
-  }
-  await evaluate(`(() => {
-    const close = [...document.querySelectorAll('button')].find((b) => b.offsetParent && (/close/i.test(b.textContent.trim()) || /close/i.test(b.getAttribute('aria-label') || '') || /^[×✕]$/.test(b.textContent.trim())));
-    if (close) close.click();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    return true;
-  })()`);
-  await sleep(300);
-
-  await click('New appointment');
-  const rect = await evaluate(`(() => {
-    const label = [...document.querySelectorAll('*')].find((e) => e.children.length <= 1 && /^STANDARD/.test(e.textContent.trim()) && e.offsetParent);
-    const option = [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && /^(IATF16949|ISO9001|ISO14001)$/.test(e.textContent.trim()) && e.offsetParent).pop();
-    const input = [...document.querySelectorAll('input')].find((e) => /standard/i.test(e.placeholder || '') && e.offsetParent);
-    if (!label || !option || !input) return null;
-    const box = (input.closest('div') || input).getBoundingClientRect();
-    const top = label.getBoundingClientRect().top - 14;
-    const bottom = option.getBoundingClientRect().bottom + 24;
-    return { x: box.left - 16, y: top, width: box.width + 32, height: bottom - top };
-  })()`);
-  if (rect) await shot('multi-select', rect);
-  // Close the auto-opened dropdown with a press outside it, as a user would.
-  await evaluate(`(() => {
-    document.activeElement && document.activeElement.blur();
-    const tip = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /Press Tab/.test(e.textContent) && e.offsetParent);
-    const target = tip || document.body;
-    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
-    return true;
-  })()`);
-  await sleep(500);
-  await shot('form-customer-audit');
-  await evaluate(`(() => {
-    const picker = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /DATE SELECTION/i.test(e.textContent) && e.offsetParent);
-    if (picker) picker.scrollIntoView({ block: 'start' });
-    return true;
-  })()`);
-  await sleep(400);
-  await shot('form-holiday-rules');
-  await click('Cancel');
-
-  await click('Table');
-  await shot('table');
-  await click('Summary');
-  await shot('summary');
-  await click('Manage');
-  await shot('manage-qms-host');
-  const openedEditUser = await evaluate(`(() => {
-    const btn = document.querySelector('button[title="Edit User & Role"]');
-    if (btn) { btn.click(); return true; }
-    return false;
-  })()`);
-  if (openedEditUser) {
-    await sleep(500);
-    await shot('manage-edit-user');
-    await click('Cancel');
-  }
-  await click('Options');
-  await shot('manage-options');
-  await click('Holidays');
-  await shot('manage-holidays');
-  await click('History');
-  await shot('history');
-
-  await click('Schedule');
-  await evaluate(`(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    const close = [...document.querySelectorAll('[role="dialog"] button, .fixed button')].find((b) => b.offsetParent && (/close/i.test(b.textContent.trim()) || /close/i.test(b.getAttribute('aria-label') || '') || /^[×✕]$/.test(b.textContent.trim()) || (b.querySelector('svg') && !b.textContent.trim())));
-    if (close) close.click();
-    return true;
-  })()`);
-  await p('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await sleep(600);
-  await shot('mobile-schedule');
+  console.log('Capturing step-by-step pictures:');
+  await p('Emulation.setDeviceMetricsOverride', { ...VIEW, mobile: false });
+  await captureSteps(ctx);
 
   if (errors.length) console.warn('Page errors:', errors.slice(0, 5));
   await send('Target.closeTarget', { targetId });

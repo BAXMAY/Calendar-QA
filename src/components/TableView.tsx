@@ -1,30 +1,24 @@
 import { Fragment, useState, useMemo } from 'react';
 import type { VM } from '../useScheduler';
-import { getApptCardColors } from '../useScheduler';
+import { getApptCardColors, seriesCardInput } from '../useScheduler';
 import type { Assignment } from '../types';
-import { isInternalAssignment, calculateAuditStats, formatAreaString, normalizeSite, normalizeSites, getSiteOrderIndex, getSeriesSiblings } from '../types';
+import { calculateAuditStats, normalizeSite, getSiteOrderIndex, getSeriesSiblings } from '../types';
+import { TABLE_COLUMNS, columnAppliesTo, tableCellText, tableRowFields, visibleTableColumns, type AuditTypeFilter, type TableColumnKey, type TableRowFields } from '../utils/tableColumns';
 import { getActiveDropdownOptions, MASTER_PLANT_SITES } from '../utils/auditOptionsHelper';
 import { css, HButton } from '../ui';
 import { FilterDropdown } from './FilterDropdown';
 
-interface TableRowData {
+interface TableRowData extends TableRowFields {
   id: string;
   assignment: Assignment;
+  /** The appointment with its whole multi-day range, so its colour matches the Schedule card. */
+  colorInput: ReturnType<typeof seriesCardInput<Assignment>>;
   dateObj: Date;
   dateStr: string;
   dayName: string;
-  auditType: 'Customer Audit' | 'Internal Audit';
-  customer: string;
-  site: string;
-  standard: string;
-  auditCategory: string;
-  purpose: string;
-  targetPackage: string;
-  customerNames: string;
-  auditor: string;
 }
 
-type SortColumn = 'date' | 'auditType' | 'customer' | 'site' | 'standard' | 'auditCategory' | 'purpose' | 'targetPackage' | 'customerNames' | 'auditor';
+type SortColumn = TableColumnKey;
 
 function getSiteStripBackground(site: string, siteColors: Record<string, string>): string {
   const colors = (site || '').split(/[/,]/).map((item) => item.trim()).filter(Boolean)
@@ -41,7 +35,7 @@ function getSiteStripBackground(site: string, siteColors: Record<string, string>
 export function TableView({ vm }: { vm: VM }) {
   // Filters state
   const [search, setSearch] = useState('');
-  const [auditTypeFilter, setAuditTypeFilter] = useState<'ALL' | 'Customer Audit' | 'Internal Audit'>('ALL');
+  const [auditTypeFilter, setAuditTypeFilter] = useState<AuditTypeFilter>('ALL');
   const [selectedConfirmation, setSelectedConfirmation] = useState<string[]>([]);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
   const [selectedStandards, setSelectedStandards] = useState<string[]>([]);
@@ -51,6 +45,9 @@ export function TableView({ vm }: { vm: VM }) {
   const [selectedHosts, setSelectedHosts] = useState<string[]>([]);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+
+  // The columns for the chosen Audit Type: every field that type's Create form asks for.
+  const columns = useMemo(() => visibleTableColumns(auditTypeFilter), [auditTypeFilter]);
 
   // Sorting state
   const [sortCol, setSortCol] = useState<SortColumn>('date');
@@ -74,7 +71,7 @@ export function TableView({ vm }: { vm: VM }) {
     return map;
   }, [vm.engineers]);
 
-  // Transform all assignments into 7-column table records
+  // One table record per appointment day
   const allRows: TableRowData[] = useMemo(() => {
     const list: TableRowData[] = [];
     const baseDate = new Date(2026, 5, 29);
@@ -90,32 +87,14 @@ export function TableView({ vm }: { vm: VM }) {
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const dayName = dayNames[d.getDay()];
 
-      const isInternal = isInternalAssignment(a);
-      const auditType: 'Customer Audit' | 'Internal Audit' = isInternal ? 'Internal Audit' : 'Customer Audit';
-      const customer = isInternal ? '' : (a.customer || '');
-      const site = normalizeSites((isInternal ? (a.site2 || a.site1) : (a.site1 || a.site2)) || '');
-      const standard = (isInternal ? (a.department2 || a.department1) : (a.department1 || a.department2)) || '';
-      const auditCategory = isInternal ? (a.auditCategory || '') : '';
-      const purpose = (isInternal ? (formatAreaString(a.area) || a.purpose) : (a.purpose || '')) || '';
-      const targetPackage = a.targetPackage || '';
-      const customerNames = a.customerNames || '';
-      const auditor = (isInternal ? (a.auditor2 || a.auditor1) : (a.auditor1 || a.auditor2)) || (engMap.get(a.eng) || '');
-
       list.push({
         id: a.id,
         assignment: a,
+        colorInput: seriesCardInput(a, vm.assignments),
         dateObj: d,
         dateStr,
         dayName,
-        auditType,
-        customer,
-        site,
-        standard,
-        auditCategory,
-        purpose,
-        targetPackage,
-        customerNames,
-        auditor,
+        ...tableRowFields(a, engMap.get(a.eng) || ''),
       });
     }
 
@@ -172,10 +151,14 @@ export function TableView({ vm }: { vm: VM }) {
           r.dayName.toLowerCase().includes(q) ||
           r.auditType.toLowerCase().includes(q) ||
           r.customer.toLowerCase().includes(q) ||
+          r.endCustomer.toLowerCase().includes(q) ||
           r.site.toLowerCase().includes(q) ||
           r.standard.toLowerCase().includes(q) ||
           r.auditCategory.toLowerCase().includes(q) ||
+          r.area.toLowerCase().includes(q) ||
           r.purpose.toLowerCase().includes(q) ||
+          r.targetPackage.toLowerCase().includes(q) ||
+          r.customerNames.toLowerCase().includes(q) ||
           r.auditor.toLowerCase().includes(q);
         if (!match) return false;
       }
@@ -246,7 +229,7 @@ export function TableView({ vm }: { vm: VM }) {
 
       return true;
     });
-  }, [allRows, search, auditTypeFilter, selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts, dateFrom, dateTo]);
+  }, [allRows, search, auditTypeFilter, selectedConfirmation, selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts, dateFrom, dateTo]);
 
   // Apply Sorting
   const sortedRows = useMemo(() => {
@@ -447,21 +430,15 @@ export function TableView({ vm }: { vm: VM }) {
     setPage(1);
   };
 
-  // CSV Export with exact 7 columns and UTF-8 BOM
+  // The exports carry the same columns as the screen.
+  const exportTable = () => ({
+    headers: columns.map((c) => c.label),
+    rows: sortedRows.map((r) => columns.map((c) => tableCellText(r, c.key))),
+  });
+
+  // CSV Export with UTF-8 BOM
   const handleExportCSV = () => {
-    const headers = ['DD/MM/YYYY', 'Audit Type', 'Customer', 'Site', 'Standard', 'Audit Category', 'Purpose', 'Target Package', 'Customer Name', 'QMS Host'];
-    const rows = sortedRows.map((r) => [
-      r.dateStr,
-      r.auditType,
-      r.customer,
-      r.site,
-      r.standard,
-      r.auditCategory,
-      r.purpose,
-      r.targetPackage,
-      r.customerNames,
-      r.auditor,
-    ]);
+    const { headers, rows } = exportTable();
 
     const csvContent =
       '\uFEFF' + // UTF-8 BOM for Microsoft Excel
@@ -495,19 +472,7 @@ export function TableView({ vm }: { vm: VM }) {
   const handleExportExcel = async () => {
     // @ts-ignore
     const XLSX = (await import('xlsx-js-style')).default || (await import('xlsx-js-style'));
-    const headers = ['DD/MM/YYYY', 'Audit Type', 'Customer', 'Site', 'Standard', 'Audit Category', 'Purpose', 'Target Package', 'Customer Name', 'QMS Host'];
-    const rows = sortedRows.map((r) => [
-      r.dateStr,
-      r.auditType,
-      r.customer,
-      r.site,
-      r.standard,
-      r.auditCategory,
-      r.purpose,
-      r.targetPackage,
-      r.customerNames,
-      r.auditor,
-    ]);
+    const { headers, rows } = exportTable();
 
     const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
 
@@ -524,19 +489,11 @@ export function TableView({ vm }: { vm: VM }) {
     }
 
     // Set column widths for optimal reading in Excel
-    worksheet['!cols'] = [
-      { wch: 14 }, // DD/MM/YYYY
-      { wch: 18 }, // Audit Type
-      { wch: 22 }, // Customer
-      { wch: 10 }, // Site
-      { wch: 18 }, // Standard
-      { wch: 28 }, // Purpose
-      { wch: 22 }, // Auditor
-    ];
+    worksheet['!cols'] = columns.map((c) => ({ wch: c.width }));
 
-    // Enable AutoFilter on header row across columns A through G
+    // Enable AutoFilter on the header row across every exported column
     const lastRowIndex = Math.max(1, rows.length + 1);
-    worksheet['!autofilter'] = { ref: `A1:G${lastRowIndex}` };
+    worksheet['!autofilter'] = { ref: `A1:${XLSX.utils.encode_col(headers.length - 1)}${lastRowIndex}` };
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Audit Schedule');
@@ -551,6 +508,135 @@ export function TableView({ vm }: { vm: VM }) {
     setDeleteConfirmId(null);
   };
 
+  const emptyCell = <span style={css('color:#a6aca2')}>—</span>;
+  const chips = (value: string, chipStyle: string) => (
+    <div style={css('display:flex;flex-wrap:wrap;gap:4px;align-items:center')}>
+      {value.split(',').map((s) => s.trim()).filter(Boolean).map((item) => (
+        <span key={item} style={css('display:inline-block;padding:2px 7px;border-radius:4px;font-size:11.5px;white-space:nowrap;' + chipStyle)}>
+          {item}
+        </span>
+      ))}
+    </div>
+  );
+  const plainChip = 'background:#f4f6f1;border:1px solid #e0e3dc;font-weight:500;color:#23282a;';
+
+  // One table cell; `columns` decides which ones a row shows.
+  const renderCell = (row: TableRowData, key: TableColumnKey) => {
+    switch (key) {
+      case 'date':
+        return (
+          <td style={css('padding:0;white-space:nowrap')}>
+            <div style={css('display:flex;align-items:stretch;min-height:46px;height:100%')}>
+              <div style={{ width: '5px', flexShrink: 0, background: getSiteStripBackground(row.site, vm.siteColors) }} />
+              <div style={css('display:flex;align-items:center;gap:6px;padding:11px 14px')}>
+                <span style={css("font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:#15191e")}>
+                  {row.dateStr}
+                </span>
+                <span style={css('font-size:10.5px;padding:1px 5px;border-radius:4px;background:#f1f3ee;color:#5c625c;font-weight:600')}>
+                  {row.dayName}
+                </span>
+              </div>
+            </div>
+          </td>
+        );
+      case 'auditType':
+        return (
+          <td style={css('padding:11px 14px;white-space:nowrap')}>
+            <span style={css(
+              'display:inline-block;padding:3px 8px;border-radius:5px;font-size:11.5px;font-weight:600;' +
+              (row.auditType === 'Customer Audit'
+                ? 'background:#eef2fd;color:#2756d6;border:1px solid #d4def0;'
+                : 'background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;')
+            )}>
+              {row.auditType}
+            </span>
+          </td>
+        );
+      case 'customer':
+        return (
+          <td style={css('padding:11px 14px')}>
+            {row.customer ? <span style={css('font-weight:600;color:#15191e')}>{row.customer}</span> : emptyCell}
+          </td>
+        );
+      case 'endCustomer':
+        return (
+          <td style={css('padding:11px 14px')}>
+            {row.endCustomer ? <span style={css('color:#23282a')}>{row.endCustomer}</span> : emptyCell}
+          </td>
+        );
+      case 'site':
+        return (
+          <td style={css('padding:11px 14px;white-space:nowrap')}>
+            {row.site ? (
+              <div style={css('display:flex;align-items:center;gap:6px')}>
+                <span style={css(`width:8px;height:8px;border-radius:50%;background:${getSiteStripBackground(row.site, vm.siteColors)};flex-shrink:0`)} />
+                <span style={css("font-family:'IBM Plex Mono',monospace;font-weight:600;color:#23282a")}>
+                  {row.site}
+                </span>
+              </div>
+            ) : emptyCell}
+          </td>
+        );
+      case 'standard':
+        return <td style={css('padding:11px 14px')}>{row.standard ? chips(row.standard, plainChip) : emptyCell}</td>;
+      case 'auditCategory':
+        return (
+          <td style={css('padding:11px 14px')}>
+            {row.auditCategory ? (
+              <span style={css('display:inline-block;padding:2px 7px;border-radius:4px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:11.5px;font-weight:600;color:#065f46;white-space:nowrap')}>
+                {row.auditCategory}
+              </span>
+            ) : emptyCell}
+          </td>
+        );
+      case 'area':
+      case 'purpose':
+        return (
+          <td style={css('padding:11px 14px;max-width:260px')}>
+            <div title={row[key] || undefined} style={css('color:#3c423d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>
+              {row[key] || emptyCell}
+            </div>
+          </td>
+        );
+      case 'targetPackage':
+        return <td style={css('padding:11px 14px')}>{row.targetPackage ? chips(row.targetPackage, plainChip) : emptyCell}</td>;
+      case 'customerNames':
+        return (
+          <td style={css('padding:11px 14px')}>
+            {row.customerNames ? chips(row.customerNames, 'background:#eef2fd;border:1px solid #d4def0;font-weight:500;color:#2756d6;') : emptyCell}
+          </td>
+        );
+      case 'auditor':
+        return (
+          <td style={css('padding:11px 14px;white-space:nowrap')}>
+            {row.auditor ? (
+              <div style={css('display:flex;align-items:center;gap:7px')}>
+                <div style={css("width:22px;height:22px;border-radius:50%;background:#eef1ea;color:#475569;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;flex-shrink:0")}>
+                  {row.auditor.slice(0, 2).toUpperCase()}
+                </div>
+                <span style={css('font-weight:500;color:#23282a')}>{row.auditor}</span>
+              </div>
+            ) : emptyCell}
+          </td>
+        );
+      case 'status':
+        return (
+          <td style={css('padding:11px 14px;white-space:nowrap')}>
+            {row.status ? (
+              <span style={css(
+                'display:inline-block;padding:2px 8px;border-radius:5px;font-size:11.5px;font-weight:600;' +
+                (row.status === 'Confirm'
+                  ? 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;'
+                  : 'background:#fffbeb;color:#b45309;border:1px solid #fcd34d;')
+              )}>
+                {row.status}
+              </span>
+            ) : emptyCell}
+          </td>
+        );
+    }
+  };
+
   const filterControls = (
     <>
           {/* Audit Type Segmented Selector */}
@@ -561,7 +647,12 @@ export function TableView({ vm }: { vm: VM }) {
                 <button
                   key={type}
                   className="tap"
-                  onClick={() => { setAuditTypeFilter(type); setPage(1); }}
+                  onClick={() => {
+                    setAuditTypeFilter(type);
+                    // A column this type does not show cannot stay the sort order.
+                    if (!visibleTableColumns(type).some((c) => c.key === sortCol)) { setSortCol('date'); setSortDir('asc'); }
+                    setPage(1);
+                  }}
                   style={css(
                     "padding:6px 12px;border-radius:6px;border:none;cursor:pointer;font-size:11.5px;font-weight:600;font-family:'Archivo',sans-serif;white-space:nowrap;transition:all .12s;" +
                     (active ? 'background:#15191e;color:#fff;' : 'background:transparent;color:#5c625c;')
@@ -686,7 +777,7 @@ export function TableView({ vm }: { vm: VM }) {
           <HButton
             className="tap"
             onClick={handleExportCSV}
-            title="Download CSV file matching the 7-column layout"
+            title="Download a CSV file with the columns shown"
             style={css("background:#fff;border:1px solid #dde0d9;color:#23282a;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif;display:flex;align-items:center;gap:6px")}
             hover={{ background: '#f4f6f1' }}
           >
@@ -871,18 +962,17 @@ export function TableView({ vm }: { vm: VM }) {
             ) : (
               paginatedRows.map((row) => {
                 const siteStrip = getSiteStripBackground(row.site, vm.siteColors);
-                const cardBackground = getApptCardColors(row.assignment, Date.now(), false).barBg;
+                const cardBackground = getApptCardColors(row.colorInput, Date.now(), false).barBg;
                 const isCustomer = row.auditType === 'Customer Audit';
                 const isConfirmingDelete = deleteConfirmId === row.id;
                 const seriesDays = isConfirmingDelete ? getSeriesSiblings(vm.assignments, row.assignment).length : 1;
                 const title = isCustomer ? (row.customer || 'Customer not set') : (row.auditCategory || 'Internal Audit');
-                const details = ([
-                  ['Site', row.site],
-                  ['Standard', row.standard],
-                  [isCustomer ? 'Purpose' : 'Area', row.purpose],
-                  ...(isCustomer ? [['Package', row.targetPackage], ['Customer name', row.customerNames]] : []),
-                  ['QMS Host', row.auditor],
-                ] as [string, string][]).filter(([, v]) => v);
+                // Every field of this appointment's Create form, except the date, type and title shown above.
+                const titleKey: TableColumnKey = isCustomer ? 'customer' : 'auditCategory';
+                const details = TABLE_COLUMNS
+                  .filter((c) => columnAppliesTo(c, row.auditType) && c.key !== 'date' && c.key !== 'auditType' && c.key !== titleKey)
+                  .map((c) => [c.label, tableCellText(row, c.key)] as [string, string])
+                  .filter(([, v]) => v);
 
                 return (
                   <li
@@ -979,135 +1069,20 @@ export function TableView({ vm }: { vm: VM }) {
           <table style={css('width:100%;border-collapse:collapse;font-size:12.5px;text-align:left')}>
             <thead>
               <tr style={css("background:#f8f9f6;border-bottom:1px solid #e0e3dc;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5c625c;user-select:none")}>
-                {/* 1. Date */}
-                <th
-                  onClick={() => handleSort('date')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    DD/MM/YYYY
-                    <span style={css('color:' + (sortCol === 'date' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'date' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 2. Audit Type */}
-                <th
-                  onClick={() => handleSort('auditType')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Audit Type
-                    <span style={css('color:' + (sortCol === 'auditType' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'auditType' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 3. Customer */}
-                <th
-                  onClick={() => handleSort('customer')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Customer
-                    <span style={css('color:' + (sortCol === 'customer' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'customer' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 4. Site */}
-                <th
-                  onClick={() => handleSort('site')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Site
-                    <span style={css('color:' + (sortCol === 'site' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'site' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 5. Standard */}
-                <th
-                  onClick={() => handleSort('standard')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Standard
-                    <span style={css('color:' + (sortCol === 'standard' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'standard' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 6. Audit Category */}
-                <th
-                  onClick={() => handleSort('auditCategory')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Audit Category
-                    <span style={css('color:' + (sortCol === 'auditCategory' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'auditCategory' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 7. Purpose */}
-                <th
-                  onClick={() => handleSort('purpose')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Purpose
-                    <span style={css('color:' + (sortCol === 'purpose' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'purpose' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 7. Target Package */}
-                <th
-                  onClick={() => handleSort('targetPackage')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Target Package
-                    <span style={css('color:' + (sortCol === 'targetPackage' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'targetPackage' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 8. Customer Name */}
-                <th
-                  onClick={() => handleSort('customerNames')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    Customer Name
-                    <span style={css('color:' + (sortCol === 'customerNames' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'customerNames' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
-
-                {/* 9. Auditor */}
-                <th
-                  onClick={() => handleSort('auditor')}
-                  style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
-                >
-                  <div style={css('display:flex;align-items:center;gap:5px')}>
-                    QMS Host
-                    <span style={css('color:' + (sortCol === 'auditor' ? '#15191e' : '#b0b5ac'))}>
-                      {sortCol === 'auditor' ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </div>
-                </th>
+                {columns.map((c) => (
+                  <th
+                    key={c.key}
+                    onClick={() => handleSort(c.key)}
+                    style={css('padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap')}
+                  >
+                    <div style={css('display:flex;align-items:center;gap:5px')}>
+                      {c.label}
+                      <span style={css('color:' + (sortCol === c.key ? '#15191e' : '#b0b5ac'))}>
+                        {sortCol === c.key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
+                      </span>
+                    </div>
+                  </th>
+                ))}
 
                 {/* 8. Actions */}
                 <th style={css('padding:10px 14px;font-weight:700;text-align:right;white-space:nowrap;position:sticky;right:0;z-index:1;background:#f8f9f6;box-shadow:inset 1px 0 0 #e8ebe4')}>
@@ -1118,9 +1093,7 @@ export function TableView({ vm }: { vm: VM }) {
             {paginatedRows.length > 0 && (
             <tbody>
               {paginatedRows.map((row) => {
-                  const siteStrip = getSiteStripBackground(row.site, vm.siteColors);
-                  const rowBackground = getApptCardColors(row.assignment, Date.now(), false).barBg;
-                  const isCustomer = row.auditType === 'Customer Audit';
+                  const rowBackground = getApptCardColors(row.colorInput, Date.now(), false).barBg;
                   const isConfirmingDelete = deleteConfirmId === row.id;
                   // Each row is one day; a multi-day appointment asks whether to delete this day or all of its days.
                   const seriesDays = isConfirmingDelete ? getSeriesSiblings(vm.assignments, row.assignment).length : 1;
@@ -1140,143 +1113,7 @@ export function TableView({ vm }: { vm: VM }) {
                       onMouseEnter={(e) => { e.currentTarget.style.background = rowBackground; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = rowBackground; }}
                     >
-                      {/* 1. Date */}
-                      <td style={css('padding:0;white-space:nowrap')}>
-                        <div style={css('display:flex;align-items:stretch;min-height:46px;height:100%')}>
-                          <div style={{ width: '5px', flexShrink: 0, background: siteStrip }} />
-                          <div style={css('display:flex;align-items:center;gap:6px;padding:11px 14px')}>
-                            <span style={css("font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;color:#15191e")}>
-                              {row.dateStr}
-                            </span>
-                            <span style={css('font-size:10.5px;padding:1px 5px;border-radius:4px;background:#f1f3ee;color:#5c625c;font-weight:600')}>
-                              {row.dayName}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 2. Audit Type */}
-                      <td style={css('padding:11px 14px;white-space:nowrap')}>
-                        <span style={css(
-                          'display:inline-block;padding:3px 8px;border-radius:5px;font-size:11.5px;font-weight:600;' +
-                          (isCustomer
-                            ? 'background:#eef2fd;color:#2756d6;border:1px solid #d4def0;'
-                            : 'background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;')
-                        )}>
-                          {row.auditType}
-                        </span>
-                      </td>
-
-                      {/* 3. Customer */}
-                      <td style={css('padding:11px 14px')}>
-                        {row.customer ? (
-                          <span style={css('font-weight:600;color:#15191e')}>{row.customer}</span>
-                        ) : (
-                          <span style={css('color:#a6aca2;font-style:italic')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 4. Site */}
-                      <td style={css('padding:11px 14px;white-space:nowrap')}>
-                        {row.site ? (
-                          <div style={css('display:flex;align-items:center;gap:6px')}>
-                            <span style={css(`width:8px;height:8px;border-radius:50%;background:${getSiteStripBackground(row.site, vm.siteColors)};flex-shrink:0`)} />
-                            <span style={css("font-family:'IBM Plex Mono',monospace;font-weight:600;color:#23282a")}>
-                              {row.site}
-                            </span>
-                          </div>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 5. Standard */}
-                      <td style={css('padding:11px 14px')}>
-                        {row.standard ? (
-                          <div style={css('display:flex;flex-wrap:wrap;gap:4px;align-items:center')}>
-                            {row.standard.split(',').map((s) => s.trim()).filter(Boolean).map((std) => (
-                              <span
-                                key={std}
-                                style={css("display:inline-block;padding:2px 7px;border-radius:4px;background:#f4f6f1;border:1px solid #e0e3dc;font-size:11.5px;font-weight:500;color:#23282a;white-space:nowrap")}
-                              >
-                                {std}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 6. Audit Category */}
-                      <td style={css('padding:11px 14px')}>
-                        {row.auditCategory ? (
-                          <span
-                            style={css("display:inline-block;padding:2px 7px;border-radius:4px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:11.5px;font-weight:600;color:#065f46;white-space:nowrap")}
-                          >
-                            {row.auditCategory}
-                          </span>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 7. Purpose */}
-                      <td style={css('padding:11px 14px;max-width:260px')}>
-                        <div style={css('color:#3c423d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>
-                          {row.purpose || <span style={css('color:#a6aca2')}>—</span>}
-                        </div>
-                      </td>
-
-                      {/* 7. Target Package */}
-                      <td style={css('padding:11px 14px')}>
-                        {row.targetPackage ? (
-                          <div style={css('display:flex;flex-wrap:wrap;gap:4px;align-items:center')}>
-                            {row.targetPackage.split(',').map((s) => s.trim()).filter(Boolean).map((pkg) => (
-                              <span
-                                key={pkg}
-                                style={css("display:inline-block;padding:2px 7px;border-radius:4px;background:#f4f6f1;border:1px solid #e0e3dc;font-size:11.5px;font-weight:500;color:#23282a;white-space:nowrap")}
-                              >
-                                {pkg}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 8. Customer Name */}
-                      <td style={css('padding:11px 14px')}>
-                        {row.customerNames ? (
-                          <div style={css('display:flex;flex-wrap:wrap;gap:4px;align-items:center')}>
-                            {row.customerNames.split(',').map((s) => s.trim()).filter(Boolean).map((cn) => (
-                              <span
-                                key={cn}
-                                style={css("display:inline-block;padding:2px 7px;border-radius:4px;background:#eef2fd;border:1px solid #d4def0;font-size:11.5px;font-weight:500;color:#2756d6;white-space:nowrap")}
-                              >
-                                {cn}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
-
-                      {/* 9. Auditor */}
-                      <td style={css('padding:11px 14px;white-space:nowrap')}>
-                        {row.auditor ? (
-                          <div style={css('display:flex;align-items:center;gap:7px')}>
-                            <div style={css("width:22px;height:22px;border-radius:50%;background:#eef1ea;color:#475569;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;flex-shrink:0")}>
-                              {row.auditor.slice(0, 2).toUpperCase()}
-                            </div>
-                            <span style={css('font-weight:500;color:#23282a')}>{row.auditor}</span>
-                          </div>
-                        ) : (
-                          <span style={css('color:#a6aca2')}>—</span>
-                        )}
-                      </td>
+                      {columns.map((c) => <Fragment key={c.key}>{renderCell(row, c.key)}</Fragment>)}
 
                       {/* 8. Actions (pinned so Edit/Delete stay reachable when the table scrolls sideways) */}
                       <td style={css('padding:11px 14px;text-align:right;white-space:nowrap;position:sticky;right:0;background:inherit;box-shadow:inset 1px 0 0 #e8ebe4')}>

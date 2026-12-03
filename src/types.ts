@@ -1,3 +1,5 @@
+import { isInternalAssignment } from './utils/auditKind';
+
 export type Department = 'QA' | 'Non-QA';
 export type SiteDepartment = 'UTL1' | 'UTL2' | 'UTL3' | 'U1' | 'U2' | 'U3';
 export type SubDepartment = 'QMS' | 'EHS' | 'ESD' | 'ESD Audit' | 'QS Audit';
@@ -249,38 +251,7 @@ export interface Assignment {
 
 export type Appointment = Assignment;
 
-export function isInternalAssignment(a: Assignment | any): boolean {
-  if (!a) return false;
-  // 1. Explicit internal flags
-  if (a.isInternal === true) return true;
-  if (a.type === 'internal' || a.type === 'IA' || a.type === 'ia') return true;
-  if (a.sectionType === 'internal') return true;
-
-  const auditTypeStr = String(a.auditType || '').trim().toLowerCase();
-  if (auditTypeStr === 'internal' || auditTypeStr === 'internal audit' || auditTypeStr === 'ia') return true;
-
-  // 2. Code / Title heuristics (e.g. "IA · EHS&RBA · FA & Legal - UTL1")
-  const codeStr = String(a.code || '').trim();
-  if (codeStr.startsWith('IA ·') || codeStr.startsWith('IA ') || codeStr === 'IA' || codeStr.toLowerCase().startsWith('ia')) return true;
-  const titleStr = String(a.title || '').trim();
-  if (titleStr.startsWith('IA ·') || titleStr.startsWith('IA ') || titleStr === 'IA' || titleStr.toLowerCase().startsWith('ia')) return true;
-
-  if (typeof a.id === 'string' && a.id.startsWith('IA')) return true;
-  if (typeof a.order === 'string' && a.order.startsWith('IA')) return true;
-
-  // 3. Decide from the audit's own content. site2/auditor2/department2 are NOT signals: the Worker
-  //    (assignmentOut) and normalizeAssignment fill them as copies of site/auditor/standard on every row.
-  const hasCustomerData = Boolean(a.customer || a.customerName || a.customerNames || a.endCustomer || a.targetPackage);
-  const hasInternalData = Boolean(a.area || a.auditCategory);
-
-  // 4. Explicitly marked customer stays customer unless it holds only internal-audit data
-  if (a.sectionType === 'customer' || a.type === 'customer' || auditTypeStr === 'customer' || auditTypeStr === 'customer audit') {
-    return !hasCustomerData && hasInternalData;
-  }
-
-  // 5. No explicit type (rows saved before audit_type existed): internal only when it carries IA data and no CS data
-  return hasInternalData && !hasCustomerData;
-}
+export { isInternalAssignment };
 
 export interface StatusColorItem {
   key: string;
@@ -875,11 +846,11 @@ export function isAppointmentDatePastOrToday(apt: any, now: Date = new Date()): 
 /**
  * Status Priority Order:
  * 1. Red (Incomplete Data): Required fields are missing or unassigned.
- * 2. Green (Complete Data): Audit result has already been entered/saved.
+ * 2. Green (Complete Data): Audit result has already been entered/saved. This is the only way to green.
  * 3. Yellow (Pending Result): Appointment date is today or in the past without a recorded audit result.
  * 4. Blue (Updated Data): Data is complete AND updatedAt exists AND (now - updatedAt) <= 3 days (and updatedAt > createdAt).
  * 5. Purple (New Data): Data is complete AND (now - createdAt) <= 7 days, unless a more recent edit qualifies as blue.
- * 6. Green (Complete Data): Default fallback when data is complete and outside the above windows.
+ * 6. Yellow (Pending Result): Default when there is no result yet and the blue/purple windows have passed.
  */
 export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditStatusKey => {
   if (!apt) return 'COMPLETE_DATA';
@@ -918,8 +889,8 @@ export const resolveAuditStatus = (apt: any, nowMs: number = Date.now()): AuditS
     return 'NEW_DATA';
   }
 
-  // 6. Default fallback -> Green
-  return 'COMPLETE_DATA';
+  // 6. No result yet, and no longer new or recently edited -> Pending Result (Yellow)
+  return 'PENDING_RESULT';
 };
 
 export function getAppointmentStatusColor(apt: any, nowMs: number = Date.now()): string {

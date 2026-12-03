@@ -417,11 +417,71 @@ export function isDateCompletelyBlocked(holiday: HolidayInfo | null | undefined)
 
 /**
  * Helper to check if a date restricts appointment creation to Internal Audit (IA) only.
- * Returns true for NO_CUSTOMER_AUDITS and SHUTDOWN_PLANT.
+ * Returns true for NO_CUSTOMER_AUDITS. SHUTDOWN_PLANT allows Customer Audits; it only keeps
+ * Internal Audits off the shut sites (see getShutdownSitesForRange).
  */
 export function isDateRestrictedToInternalAuditOnly(holiday: HolidayInfo | null | undefined): boolean {
   if (!holiday) return false;
-  return holiday.holidayType === 'NO_CUSTOMER_AUDITS' || holiday.holidayType === 'SHUTDOWN_PLANT';
+  return holiday.holidayType === 'NO_CUSTOMER_AUDITS';
+}
+
+/*
+ * Day rules decide which days can be booked. They never apply to days the appointment being
+ * edited already holds (`heldDates`, yyyy-mm-dd): a rule set after the booking must not trap it,
+ * so it can still be edited in place or moved away. Moving onto a restricted day stays refused.
+ */
+
+/** Each yyyy-mm-dd day from `dateFrom` to `dateTo`, inclusive (in either order). */
+function eachDay(dateFrom: string, dateTo?: string): Date[] {
+  if (!dateFrom) return [];
+  const a = new Date(dateFrom + 'T00:00:00');
+  const b = new Date((dateTo || dateFrom) + 'T00:00:00');
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return [];
+  const days: Date[] = [];
+  for (const cur = new Date(a <= b ? a : b); cur <= (a <= b ? b : a); cur.setDate(cur.getDate() + 1)) days.push(new Date(cur));
+  return days;
+}
+
+/**
+ * Whether an appointment of this type can take the day: never on a weekend; not on a public
+ * holiday, nor (for a Customer Audit) on a No Customer Audits day, unless it already holds the day.
+ * Shutdown Plant days are open; the form keeps Internal Audits off the shut sites.
+ */
+export function isDayOpenFor(
+  date: Date,
+  sectionType: 'customer' | 'internal' | string | undefined,
+  heldDates: readonly string[] = [],
+  customMap?: Record<string, CustomHoliday>
+): boolean {
+  if (date.getDay() === 0 || date.getDay() === 6) return false;
+  if (heldDates.includes(formatYMD(date))) return true;
+  const holiday = getHolidayForDate(date, customMap);
+  if (isDateCompletelyBlocked(holiday)) return false;
+  return !(sectionType === 'customer' && isDateRestrictedToInternalAuditOnly(holiday));
+}
+
+/** Days in the range closed to Customer Audits (No Customer Audits) that the appointment does not already hold. */
+export function customerAuditClosedDays(
+  dateFrom: string,
+  dateTo?: string,
+  heldDates: readonly string[] = [],
+  customMap?: Record<string, CustomHoliday>
+): string[] {
+  return eachDay(dateFrom, dateTo)
+    .filter((d) => !heldDates.includes(formatYMD(d)) && isDateRestrictedToInternalAuditOnly(getHolidayForDate(d, customMap)))
+    .map(formatYMD);
+}
+
+/** The weekdays in the range an appointment can take: not public holidays, unless it already holds them. */
+export function bookableDates(
+  dateFrom: string,
+  dateTo?: string,
+  heldDates: readonly string[] = [],
+  customMap?: Record<string, CustomHoliday>
+): string[] {
+  return eachDay(dateFrom, dateTo)
+    .filter((d) => heldDates.includes(formatYMD(d)) || (d.getDay() !== 0 && d.getDay() !== 6 && !isDateCompletelyBlocked(getHolidayForDate(d, customMap))))
+    .map(formatYMD);
 }
 
 /**
@@ -448,7 +508,9 @@ export function getShutdownSitesForDate(
 export function getShutdownSitesForRange(
   dateFrom: string,
   dateTo?: string,
-  customMap?: Record<string, CustomHoliday>
+  customMap?: Record<string, CustomHoliday>,
+  /** Days the appointment already holds; their shutdowns do not apply to it. */
+  heldDates: readonly string[] = []
 ): { sites: string[]; dateMap: Record<string, string[]> } {
   if (!dateFrom) return { sites: [], dateMap: {} };
   const to = dateTo || dateFrom;
@@ -467,7 +529,7 @@ export function getShutdownSitesForRange(
   while (runner <= endIter) {
     const ymd = formatYMD(runner);
     const rule = map[ymd];
-    if (rule && rule.type === 'SHUTDOWN_PLANT') {
+    if (rule && rule.type === 'SHUTDOWN_PLANT' && !heldDates.includes(ymd)) {
       const sites = rule.lockedSites && rule.lockedSites.length > 0 ? rule.lockedSites : [...SHUTDOWN_SITE_OPTIONS];
       if (sites.length > 0) {
         dateMap[ymd] = sites;

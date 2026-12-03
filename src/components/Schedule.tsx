@@ -792,15 +792,15 @@ function DayDialogModal({ vm }: { vm: VM }) {
             <span style={css("font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa097")}>{vm.dayDialogDate}</span>
           </div>
           <div style={css('display:flex;align-items:center;gap:8px')}>
-            <HButton
+            {vm.dayDialogCanCreate && <HButton
               onClick={() => vm.openCreateWithDate(vm.dayDialogDateISO)}
               title="Create New Appointment for this date"
               style={css("padding:6px 12px;border:1px solid #15191e;background:#15191e;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;font-family:'Archivo',sans-serif")}
               hover={{ background: '#23282e' }}
             >
               <span style={{ fontSize: '14px', fontWeight: 700, lineHeight: 1 }}>+</span> New Appointment
-            </HButton>
-            <HButton onClick={vm.closeDayDialog} style={css('width:30px;height:30px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0')} hover={{ background: '#f1f3ee' }}>✕</HButton>
+            </HButton>}
+            <HButton aria-label="Close" title="Close" onClick={vm.closeDayDialog} style={css('width:30px;height:30px;border:1px solid #e2e5de;background:#fff;border-radius:7px;cursor:pointer;color:#6a706a;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0')} hover={{ background: '#f1f3ee' }}>✕</HButton>
           </div>
         </div>
         <div className="scrl" style={css('flex:1;overflow:auto;padding:12px 16px')}>
@@ -977,6 +977,16 @@ function Sidebar({ vm, onOpenIncomplete, onOpenPendingResult }: { vm: VM; onOpen
               <div key={sc.key} style={css('display:flex;align-items:center;gap:6px')}>
                 <span style={{ width: '10px', height: '10px', borderRadius: '3px', flexShrink: 0, background: sc.color }} />
                 <span style={css('font-size:10.5px;color:#3c423d;line-height:1.25')}>{sc.label}</span>
+              </div>
+            ))}
+          </div>
+          {/* Card title colour: a Customer Audit stays red until it is confirmed (see getApptCardColors). */}
+          <div style={css("font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:#9aa097;letter-spacing:.45px;margin:12px 0 8px")}>TEXT COLOR</div>
+          <div style={css('display:flex;flex-direction:column;gap:7px')}>
+            {([['#15191e', 'Confirmed'], ['#dc2626', 'Tentative']] as const).map(([color, label]) => (
+              <div key={label} style={css('display:flex;align-items:center;gap:6px')}>
+                <span aria-hidden="true" style={css(`width:10px;flex-shrink:0;text-align:center;font-size:11px;font-weight:700;line-height:1;color:${color}`)}>A</span>
+                <span style={css(`font-size:10.5px;line-height:1.25;font-weight:600;color:${color}`)}>{label}</span>
               </div>
             ))}
           </div>

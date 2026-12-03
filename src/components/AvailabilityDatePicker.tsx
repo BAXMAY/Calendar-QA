@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Assignment, Engineer } from '../types';
-import { formatAreaString } from '../types';
+import { formatAreaString, getSeriesSiblings } from '../types';
 import { css, HButton } from '../ui';
-import { getHolidayForDate, getHolidayStyle, isOfficialHoliday } from '../holidays';
+import { getHolidayForDate, getHolidayStyle, isDayOpenFor, isOfficialHoliday } from '../holidays';
+import { holdsSiteForDay, sharesSite, siteConflictMessage, siteTokens, slotISO } from '../utils/siteBooking';
 
 export interface AvailabilityDatePickerProps {
   sectionType: 'customer' | 'internal';
@@ -71,6 +72,7 @@ function getTodayMidnight(): Date {
 }
 
 export function AvailabilityDatePicker({
+  sectionType,
   site,
   auditor,
   dateFrom,
@@ -91,8 +93,12 @@ export function AvailabilityDatePicker({
   // Ref to track last auto-jumped dateFrom to prevent infinite re-render loops
   const lastHandledDateFromRef = useRef<string>(dateFrom);
 
-  // Status notice (e.g. when jumping to next available)
-  const [notice, setNotice] = useState<string | null>(null);
+  // Status notice (e.g. when jumping to today, or when a booked day is clicked)
+  const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+  const showNotice = (text: string, tone: 'ok' | 'error') => {
+    setNotice({ text, tone });
+    setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), tone === 'error' ? 6000 : 3500);
+  };
 
   // Auto-jump calendar view when dateFrom changes externally
   useEffect(() => {
@@ -114,16 +120,29 @@ export function AvailabilityDatePicker({
   const [hoveredBookedIso, setHoveredBookedIso] = useState<string | null>(null);
   const [hoveredCellRect, setHoveredCellRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
 
-  // Compute busy dates for the currently selected Site + Auditor
-  const { bookedDatesSet, bookedDetailsMap } = useMemo(() => {
+  // Days the appointment being edited already holds: day rules set after booking do not close them.
+  const heldDates = useMemo(() => {
+    const target = editingTargetId ? assignments.find((a) => a.id === editingTargetId) : undefined;
+    return target ? getSeriesSiblings(assignments, target).map((a) => slotISO(a.week, a.day)) : [];
+  }, [assignments, editingTargetId]);
+  // Weekends and public holidays are closed, and No Customer Audits days are closed to a Customer
+  // Audit, except days this appointment already holds. Shutdown Plant days are open.
+  const isOpenDay = (d: Date) => isDayOpenFor(d, sectionType, heldDates);
+
+  // Busy dates. For a Customer Audit, a day another Customer Audit holds at the chosen site is
+  // blocked: it cannot be picked, and the server refuses it too. Every other booking at the
+  // site (or, before a site is chosen, of the chosen QMS host) is only shown as a warning.
+  // Internal Audits are never blocked.
+  const { bookedDatesSet, blockedDatesMap, bookedDetailsMap } = useMemo(() => {
     const set = new Set<string>();
+    const blocked = new Map<string, Assignment[]>();
     const details = new Map<string, BookedDetail[]>();
 
-    const siteTokens = site.split('/').flatMap((s) => s.split(',')).map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const hasSite = siteTokens(site).length > 0;
     const auditorTokens = auditor.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-    if (siteTokens.length === 0 && auditorTokens.length === 0) {
-      return { bookedDatesSet: set, bookedDetailsMap: details };
+    if (!hasSite && auditorTokens.length === 0) {
+      return { bookedDatesSet: set, blockedDatesMap: blocked, bookedDetailsMap: details };
     }
 
     // Map engineer IDs to names (preserving original casing)
@@ -132,27 +151,15 @@ export function AvailabilityDatePicker({
       engMap.set(e.id, e.name);
     }
 
-    // Exclude current editing appointment and its multi-day siblings
-    let excludeOrder = '';
-    let excludeEng = '';
-    if (editingTargetId) {
-      const target = assignments.find((a) => a.id === editingTargetId);
-      if (target) {
-        excludeOrder = target.order;
-        excludeEng = target.eng;
-      }
-    }
+    // The appointment being edited never blocks its own days (all days of the same order).
+    const excludeOrder = editingTargetId ? assignments.find((a) => a.id === editingTargetId)?.order : undefined;
 
     const baseDate = new Date(2026, 5, 29); // June 29, 2026 is Monday of week 0
 
     for (const a of assignments) {
-      if (editingTargetId && (a.id === editingTargetId || (a.order === excludeOrder && a.eng === excludeEng))) {
+      if (editingTargetId && (a.id === editingTargetId || (excludeOrder && a.order === excludeOrder))) {
         continue;
       }
-
-      // Extract site tokens of assignment a
-      const aSiteStr = (a.site1 || a.site2 || '');
-      const aSiteTokens = aSiteStr.split('/').flatMap((s) => s.split(',')).map((s) => s.trim().toLowerCase()).filter(Boolean);
 
       // Extract auditor tokens of assignment a
       const aEngName = (engMap.get(a.eng) || '').trim().toLowerCase();
@@ -160,23 +167,15 @@ export function AvailabilityDatePicker({
       const aAuditor2Tokens = (a.auditor2 || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
       const aAuditorTokens = Array.from(new Set([aEngName, ...aAuditor1Tokens, ...aAuditor2Tokens].filter(Boolean)));
 
-      // Evaluate site and auditor matches
-      let siteMatch = true;
-      if (siteTokens.length > 0) {
-        siteMatch = aSiteTokens.length === 0 || siteTokens.some((st) => aSiteTokens.includes(st));
-      }
+      const siteMatch = hasSite && sharesSite(a, site);
+      const auditorMatch = !hasSite && auditorTokens.some((at) => aAuditorTokens.includes(at));
 
-      let auditorMatch = true;
-      if (auditorTokens.length > 0) {
-        auditorMatch = auditorTokens.some((at) => aAuditorTokens.includes(at));
-      }
-
-      // If both match (or single match when only one criteria specified)
-      if (siteMatch && auditorMatch) {
+      if (siteMatch || auditorMatch) {
         const dayOffset = a.week * 7 + a.day;
         const assignDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + dayOffset);
         const iso = fmtISO(assignDate);
         set.add(iso);
+        if (siteMatch && sectionType === 'customer' && holdsSiteForDay(a)) blocked.set(iso, [...(blocked.get(iso) || []), a]);
 
         const isIA = a.sectionType === 'internal' || (!a.sectionType && (!!a.area || !!a.site2));
         const displaySite = (a.site1 || a.site2 || site || '').trim();
@@ -217,8 +216,8 @@ export function AvailabilityDatePicker({
       }
     }
 
-    return { bookedDatesSet: set, bookedDetailsMap: details };
-  }, [site, auditor, assignments, engineers, editingTargetId]);
+    return { bookedDatesSet: set, blockedDatesMap: blocked, bookedDetailsMap: details };
+  }, [sectionType, site, auditor, assignments, engineers, editingTargetId]);
 
   // Derived selected range directly from props
   const selectedRange = useMemo(() => {
@@ -235,7 +234,7 @@ export function AvailabilityDatePicker({
     const final = new Date(end.getFullYear(), end.getMonth(), end.getDate());
 
     while (curr <= final) {
-      if (!isWeekend(curr) && !getHolidayForDate(curr)) {
+      if (isDayOpenFor(curr, sectionType, heldDates)) {
         dates.push(new Date(curr.getTime()));
       }
       curr.setDate(curr.getDate() + 1);
@@ -247,7 +246,7 @@ export function AvailabilityDatePicker({
       end: dates[dates.length - 1],
       dates,
     };
-  }, [dateFrom, _dateTo]);
+  }, [dateFrom, _dateTo, sectionType, heldDates]);
 
   // Check if current selection has any booked date conflict
   const hasConflict = useMemo(() => {
@@ -255,9 +254,16 @@ export function AvailabilityDatePicker({
     return selectedRange.dates.some((d) => bookedDatesSet.has(fmtISO(d)));
   }, [selectedRange, bookedDatesSet]);
 
+  // Bookings of the chosen site inside the current selection (possible when the site was
+  // changed after picking dates, or when the bookings were refreshed). Create/Save refuses these.
+  const blockedInSelection = useMemo(
+    () => (selectedRange ? selectedRange.dates.flatMap((d) => blockedDatesMap.get(fmtISO(d)) || []) : []),
+    [selectedRange, blockedDatesMap],
+  );
+
   // Handle Date Click reading directly from props
   const handleSelectDate = (d: Date) => {
-    if (isWeekend(d) || getHolidayForDate(d)) return;
+    if (!isOpenDay(d)) return;
     const clickedISO = fmtISO(d);
 
     const currentFrom = dateFrom || '';
@@ -267,6 +273,13 @@ export function AvailabilityDatePicker({
     if (currentFrom && currentFrom === currentTo && currentFrom === clickedISO) {
       lastHandledDateFromRef.current = '';
       onChange({ dateFrom: '', dateTo: '' });
+      return;
+    }
+
+    // A day another appointment already holds for this site cannot be picked.
+    const clash = blockedDatesMap.get(clickedISO);
+    if (clash) {
+      showNotice(siteConflictMessage(clash, site), 'error');
       return;
     }
 
@@ -299,6 +312,14 @@ export function AvailabilityDatePicker({
         lastHandledDateFromRef.current = clickedISO;
         onChange({ dateFrom: clickedISO, dateTo: clickedISO });
       } else {
+        // A range cannot run across a day that is already booked for this site.
+        const crossed = Array.from(blockedDatesMap.entries())
+          .filter(([iso]) => iso > currentFrom && iso < clickedISO)
+          .flatMap(([, list]) => list);
+        if (crossed.length > 0) {
+          showNotice(siteConflictMessage(crossed, site), 'error');
+          return;
+        }
         lastHandledDateFromRef.current = currentFrom;
         onChange({ dateFrom: currentFrom, dateTo: clickedISO });
       }
@@ -309,12 +330,16 @@ export function AvailabilityDatePicker({
   const handleJumpNextAvailable = () => {
     const today = getTodayMidnight();
     const todayISO = fmtISO(today);
-    lastHandledDateFromRef.current = todayISO;
     setViewYear((prevY) => (prevY !== today.getFullYear() ? today.getFullYear() : prevY));
     setViewMonth((prevM) => (prevM !== today.getMonth() ? today.getMonth() : prevM));
+    const clash = blockedDatesMap.get(todayISO);
+    if (clash) {
+      showNotice(siteConflictMessage(clash, site), 'error');
+      return;
+    }
+    lastHandledDateFromRef.current = todayISO;
     onChange({ dateFrom: todayISO, dateTo: todayISO });
-    setNotice(`Selected today: ${fmtDisplay(today)}`);
-    setTimeout(() => setNotice(null), 3500);
+    showNotice(`Selected today: ${fmtDisplay(today)}`, 'ok');
   };
 
   // Month navigation
@@ -398,8 +423,15 @@ export function AvailabilityDatePicker({
       </div>
 
       {notice && (
-        <div style={css('font-size:11px;color:#1f8a5b;background:#eefdf4;border:1px solid #ccebe2;border-radius:6px;padding:6px 10px;animation:fadeIn .15s ease')}>
-          {notice}
+        <div
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+          style={css(
+            notice.tone === 'error'
+              ? 'font-size:11px;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;animation:fadeIn .15s ease'
+              : 'font-size:11px;color:#1f8a5b;background:#eefdf4;border:1px solid #ccebe2;border-radius:6px;padding:6px 10px;animation:fadeIn .15s ease'
+          )}
+        >
+          {notice.text}
         </div>
       )}
 
@@ -431,6 +463,7 @@ export function AvailabilityDatePicker({
           const holiday = getHolidayForDate(day);
           const holStyle = holiday ? getHolidayStyle(holiday) : null;
           const isBooked = bookedDatesSet.has(iso);
+          const isBlocked = blockedDatesMap.has(iso);
 
           // Check if day is part of current selected range
           const inSelected = selectedRange
@@ -445,15 +478,18 @@ export function AvailabilityDatePicker({
           if (businessDaysOnly && wkend) {
             cellStyle = 'background:#f4f6f1;color:#a6aca2;border:1px solid #e8ebe4;cursor:default;';
             tooltip = 'Weekend (business days only)';
-          } else if (holiday && holStyle) {
-            cellStyle = `background:${holStyle.bg};color:${holStyle.textColor};border:1px solid ${holStyle.borderColor};font-weight:600;border-radius:6px;cursor:default;opacity:0.9;`;
+          } else if (holiday && holStyle && (!inSelected || !isOpenDay(day))) {
+            const open = isOpenDay(day);
+            cellStyle = `background:${holStyle.bg};color:${holStyle.textColor};border:1px solid ${holStyle.borderColor};font-weight:600;border-radius:6px;cursor:${open ? 'pointer' : 'default'};opacity:0.9;`;
             tooltip = `${holiday.name}${holiday.subtitle ? ` (${holiday.subtitle})` : ''}: ${fmtDisplay(day)}${isOfficialHoliday(holiday) ? ' (Holiday)' : ''}`;
           } else if (inSelected) {
             const borderRadius = isStart && isEnd ? '7px' : isStart ? '7px 0 0 7px' : isEnd ? '0 7px 7px 0' : '0';
             cellStyle = `background:#15191e;color:#fff;border:1px solid #15191e;font-weight:700;border-radius:${borderRadius};cursor:pointer;`;
             tooltip = undefined;
           } else if (isBooked) {
-            cellStyle = 'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;cursor:pointer;font-weight:600;border-radius:6px;';
+            cellStyle = isBlocked
+              ? 'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;cursor:not-allowed;font-weight:600;border-radius:6px;'
+              : 'background:#fffbeb;color:#b45309;border:1px solid #fcd34d;cursor:pointer;font-weight:600;border-radius:6px;';
             tooltip = undefined;
           } else {
             cellStyle = 'background:#eefbf4;color:#15803d;border:1px solid #bbf7d0;font-weight:600;border-radius:6px;cursor:pointer;';
@@ -489,7 +525,7 @@ export function AvailabilityDatePicker({
                     width: inSelected ? '6px' : '5px',
                     height: inSelected ? '6px' : '5px',
                     borderRadius: '50%',
-                    background: inSelected ? '#ef4444' : '#dc2626',
+                    background: isBlocked ? (inSelected ? '#ef4444' : '#dc2626') : '#d97706',
                     border: inSelected ? '1px solid #fff' : 'none',
                     position: 'absolute',
                     top: '3px',
@@ -624,11 +660,18 @@ export function AvailabilityDatePicker({
         </div>
       </div>
 
-      {hasConflict && (
-        <div style={css('display:flex;align-items:center;gap:7px;font-size:11.5px;color:#dc2626;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 12px')}>
+      {blockedInSelection.length > 0 ? (
+        <div role="alert" style={css('display:flex;align-items:center;gap:7px;font-size:11.5px;color:#dc2626;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 12px')}>
           <span style={{ fontSize: '13px' }}>⚠️</span>
           <span>
-            <strong>Booking Notice:</strong> Selected date range includes existing booking(s) for the selected Site/QMS Host. You can still proceed if intended.
+            <strong>Already booked:</strong> {siteConflictMessage(blockedInSelection, site)}
+          </span>
+        </div>
+      ) : hasConflict && (
+        <div style={css('display:flex;align-items:center;gap:7px;font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px')}>
+          <span style={{ fontSize: '13px' }}>⚠️</span>
+          <span>
+            <strong>Booking Notice:</strong> The selected date(s) already have other appointment(s) for this Site or QMS Host. You can still proceed if intended.
           </span>
         </div>
       )}
@@ -643,9 +686,15 @@ export function AvailabilityDatePicker({
           <span style={css('width:10px;height:10px;border-radius:3px;background:#15191e')} />
           <span style={css('font-size:10.5px;color:#5c625c')}>Selected</span>
         </div>
+        {sectionType === 'customer' && siteTokens(site).length > 0 && (
+          <div style={css('display:flex;align-items:center;gap:5px')}>
+            <span style={css('width:10px;height:10px;border-radius:3px;background:#fef2f2;border:1px solid #fca5a5')} />
+            <span style={css('font-size:10.5px;color:#dc2626;font-weight:600')}>Customer Audit booked</span>
+          </div>
+        )}
         <div style={css('display:flex;align-items:center;gap:5px')}>
-          <span style={css('width:10px;height:10px;border-radius:3px;background:#fef2f2;border:1px solid #fca5a5')} />
-          <span style={css('font-size:10.5px;color:#dc2626;font-weight:600')}>Booked</span>
+          <span style={css('width:10px;height:10px;border-radius:3px;background:#fffbeb;border:1px solid #fcd34d')} />
+          <span style={css('font-size:10.5px;color:#b45309;font-weight:600')}>Other booking (allowed)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:5px')}>
           <span style={css('width:10px;height:10px;border-radius:3px;background:#f4f6f1;border:1px solid #e8ebe4')} />
