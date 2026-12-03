@@ -1,3 +1,5 @@
+import { findSiteConflicts, siteConflictMessage, siteTokens } from '../src/utils/siteBooking';
+
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -131,6 +133,27 @@ function normalizeSites(raw: string): string {
   const uniqueSites = Array.from(new Set(parts));
   const sorted = sortSites(uniqueSites);
   return sorted.join('/');
+}
+
+/**
+ * A site can be booked once per day. Returns the error to send back when another appointment
+ * already holds one of `site`'s sites on this day, otherwise null. Other days of the same
+ * appointment (same order) do not count, so editing or extending an appointment still works.
+ */
+async function siteBookingClash(
+  DB: D1Database,
+  site: string,
+  week: number,
+  day: number,
+  ignore: { id: string; order: string },
+): Promise<string | null> {
+  if (siteTokens(site).length === 0) return null;
+  const { results } = await DB.prepare('SELECT id, order_id, site FROM assignments WHERE week = ? AND day = ? AND id <> ?')
+    .bind(week, day, ignore.id || '')
+    .all<{ id: string; order_id: string; site: string }>();
+  const sameDay = results.map((r) => ({ id: r.id, order: r.order_id, week, day, site: r.site }));
+  const conflicts = findSiteConflicts(sameDay, site, [{ week, day }], { ignoreOrder: ignore.order });
+  return conflicts.length > 0 ? siteConflictMessage(conflicts, site) : null;
 }
 
 function normalizeAuditResults(results: any): Record<string, any> {
@@ -959,6 +982,9 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         ? 'confirm'
         : (d.confirmationStatus === 'tentative' || d.confirmationStatus === 'confirm' ? d.confirmationStatus : '');
 
+      const clash = await siteBookingClash(DB, resolvedSite, Number(d.week ?? 0), Number(d.day ?? 0), { id: d.id || '', order: d.order || '' });
+      if (clash) return json({ error: clash }, 409);
+
       await DB.prepare(
         `INSERT INTO assignments (id, eng, order_id, day, week, site, customer, end_customer, auditor, purpose, target_package, customer_names, audit_category, area, standard, department, results, confirmation_status, created_at, updated_at${hasAuditTypeColumn ? ', audit_type' : ''})
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAuditTypeColumn ? ', ?' : ''})`,
@@ -1005,6 +1031,16 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       const confStatus = d.sectionType === 'internal'
         ? 'confirm'
         : (d.confirmationStatus !== undefined ? (d.confirmationStatus || '') : (existing.confirmation_status ?? ''));
+
+      // Only a change of day or site can create a double booking; saving results or notes never does.
+      const nextWeek = Number(d.week ?? existing.week);
+      const nextDay = Number(d.day ?? existing.day);
+      const nextSite = resolvedSite ?? existing.site ?? '';
+      const movesSlot = nextWeek !== Number(existing.week) || nextDay !== Number(existing.day) || normalizeSites(nextSite) !== normalizeSites(existing.site || '');
+      if (movesSlot) {
+        const clash = await siteBookingClash(DB, nextSite, nextWeek, nextDay, { id: assignMatch[1], order: d.order ?? existing.order_id ?? '' });
+        if (clash) return json({ error: clash }, 409);
+      }
 
       await DB.prepare(
         `UPDATE assignments SET eng = ?, order_id = ?, day = ?, week = ?, site = ?, customer = ?, end_customer = ?, auditor = ?, purpose = ?,

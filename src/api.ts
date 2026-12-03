@@ -48,7 +48,24 @@ export class ApiError extends Error {
   }
 }
 
+// Saves (any request that is not a GET) still waiting for the server, and how many have
+// started in total. fetchFreshState uses them so a reload never undoes an unsaved change.
+let pendingWrites = 0;
+let writesStarted = 0;
+
 async function req<T>(url: string, opts?: RequestInit): Promise<T> {
+  const isWrite = (opts?.method || 'GET').toUpperCase() !== 'GET';
+  if (!isWrite) return send<T>(url, opts);
+  pendingWrites++;
+  writesStarted++;
+  try {
+    return await send<T>(url, opts);
+  } finally {
+    pendingWrites--;
+  }
+}
+
+async function send<T>(url: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(BASE + url, {
     headers: { 'Content-Type': 'application/json' },
     ...opts,
@@ -72,6 +89,16 @@ async function req<T>(url: string, opts?: RequestInit): Promise<T> {
 
 export const api = {
   fetchState: () => req<ApiState>('/state'),
+  /**
+   * The server's current data, or null when a save was running before or during the request:
+   * that save's change is already on screen and the server's answer may not include it yet.
+   */
+  fetchFreshState: async (): Promise<ApiState | null> => {
+    if (pendingWrites > 0) return null;
+    const startedBefore = writesStarted;
+    const data = await req<ApiState>('/state');
+    return pendingWrites > 0 || writesStarted !== startedBefore ? null : data;
+  },
 
   // Shared History. The server records who made the change and when.
   addHistory: (entry: Pick<ActivityLog, 'actionType' | 'entityType' | 'description' | 'metadata'>) =>

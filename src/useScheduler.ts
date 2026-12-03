@@ -68,9 +68,10 @@ import {
   initialState,
   getCurrentCalendarDefaults,
 } from './data';
-import { api } from './api';
+import { api, type ApiState } from './api';
 import { authClient } from './utils/authClient';
 import { getActiveDropdownOptions } from './utils/auditOptionsHelper';
+import { findSiteConflicts, siteConflictMessage } from './utils/siteBooking';
 
 /** Identity tag that supplies a contextual CSSProperties type to a style literal. */
 const sx = (o: CSSProperties): CSSProperties => o;
@@ -313,6 +314,14 @@ const withInitials = (l: ActivityLog): ActivityLog => {
   return { ...l, user: { ...l.user, name, avatarInitials: l.user?.avatarInitials || initials } };
 };
 
+/** The appointment data from /api/state, shaped the way the app keeps it. */
+const serverBookings = (data: ApiState) => ({
+  engineers: (data.engineers || []).map((e) => ({ ...e, department: (e.department ? normalizeSite(e.department) : 'UTL1') as Department })),
+  orders: (data.orders || []).map((o) => ({ ...o, plant: o.plant ? normalizeSites(o.plant) : o.plant })),
+  assignments: (data.assignments || []).map(normalizeAssignment),
+  comments: data.comments || {},
+});
+
 const idNumber = (id: string): number => {
   const m = /(\d+)$/.exec(id || '');
   return m ? parseInt(m[1], 10) : 0;
@@ -331,11 +340,19 @@ export function useScheduler() {
     window.addEventListener('calendar:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('calendar:unauthorized', handleUnauthorized);
   }, [handleUnauthorized]);
+  // Set further down, once refreshBookings exists.
+  const refreshBookingsRef = useRef<() => void>(() => {});
   const reportSaveFailure = (error: unknown) => {
     const status = (error as { status?: number } | null)?.status;
     const msg = error instanceof Error ? error.message : String(error);
     if (status === 401 || /authentication required/i.test(msg)) {
       handleUnauthorized();
+      return;
+    }
+    if (status === 409) {
+      // Someone else booked that site and day first. Show the calendar as the server has it.
+      setSaveError(`This change was not saved: ${msg} The calendar now shows the latest bookings.`);
+      refreshBookingsRef.current();
       return;
     }
     setSaveError(`A change could not be saved to the shared calendar. Check your connection and reload before continuing. (${msg})`);
@@ -469,17 +486,9 @@ export function useScheduler() {
           const customerOptions = data.customerOptions || [];
           const endCustomerOptions = data.endCustomerOptions || [];
 
-          const serverAssignments = data.assignments || [];
-          const serverOrders = data.orders || [];
-          const serverEngineers = data.engineers || [];
-          const serverComments = data.comments || {};
-
           // Once the authenticated API responds, D1 is the source of truth.
           // Do not merge stale optimistic snapshots back over server updates/deletes.
-          const mergedAssignments = serverAssignments;
-          const mergedOrders = serverOrders;
-          const mergedEngineers = serverEngineers;
-          const mergedComments = serverComments;
+          const bookings = serverBookings(data);
 
           const auditorOptions = data.auditorOptions || [];
           const purposeOptions = data.purposeOptions || initialPurposeOptions;
@@ -526,12 +535,9 @@ export function useScheduler() {
 
           const mergedState = {
             ...s,
-            engineers: mergedEngineers.map((e) => ({ ...e, department: (e.department ? normalizeSite(e.department) : 'UTL1') as Department })),
+            ...bookings,
             plants: data.plants && data.plants.length ? data.plants : s.plants,
             activePlants: { ...s.activePlants, ...(data.activePlants || {}) },
-            orders: mergedOrders.map((o) => ({ ...o, plant: o.plant ? normalizeSites(o.plant) : o.plant })),
-            assignments: mergedAssignments.map(normalizeAssignment),
-            comments: mergedComments,
             activity: data.activity || [],
             activityLogs: nextActivityLogs,
             historyOnServer: serverHistory !== null,
@@ -662,6 +668,54 @@ export function useScheduler() {
   ]);
 
   const S = state;
+
+  // ---- keep bookings current ----
+  // Appointments are loaded once at startup, so without this a page left open for hours
+  // would not know about bookings other people made since, and the date picker would offer
+  // days that are already taken. Reload them when the Create or Edit dialog opens and when
+  // the tab is shown again. A reload never overwrites a change still being saved.
+  const refreshRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRefreshAt = useRef(0);
+  const refreshBookings = useCallback((attempt = 0) => {
+    if (isDemoDevMode()) return;
+    if (refreshRetry.current) clearTimeout(refreshRetry.current);
+    refreshRetry.current = null;
+    lastRefreshAt.current = Date.now();
+    api.fetchFreshState()
+      .then((data) => {
+        if (!data) {
+          if (attempt < 5) refreshRetry.current = setTimeout(() => refreshBookings(attempt + 1), 1000);
+          return;
+        }
+        setRaw((s) => {
+          const next = { ...s, ...serverBookings(data) };
+          updateMaxId(next);
+          return next;
+        });
+      })
+      // Keep what is on screen; a 401 already signs the user out through calendar:unauthorized.
+      .catch((err) => console.warn('Could not refresh bookings:', err));
+  }, [updateMaxId]);
+  refreshBookingsRef.current = refreshBookings;
+
+  const bookingDialogOpen = S.createOpen || S.editOpen;
+  useEffect(() => {
+    if (S.authed && bookingDialogOpen) refreshBookings();
+  }, [S.authed, bookingDialogOpen, refreshBookings]);
+
+  useEffect(() => {
+    if (!S.authed) return;
+    const onShow = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastRefreshAt.current > 5000) refreshBookings();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+      if (refreshRetry.current) clearTimeout(refreshRetry.current);
+    };
+  }, [S.authed, refreshBookings]);
 
   // ---- pure-ish helpers ----
   const hexA = (h: string, a: number) => {
@@ -1776,6 +1830,13 @@ export function useScheduler() {
       }));
       return;
     }
+    // One booking per site per day: refuse days another appointment already holds for this site.
+    const bookedSite = newAssignments[0].site || '';
+    const siteClashes = findSiteConflicts(S.assignments, bookedSite, newAssignments);
+    if (siteClashes.length > 0) {
+      setState((s) => ({ createDraft: { ...s.createDraft, warn: true, warnText: siteConflictMessage(siteClashes, bookedSite) } }));
+      return;
+    }
     const newOrder = {
       id: orderId, code: 'NEW-' + String(S.orders.length + 1).padStart(3, '0'),
       customer: d.customer ? cleanStr(d.customer) : '', product: d.endCustomer ? cleanStr(d.endCustomer) : (d.area ? formatAreaString(d.area) : ''),
@@ -2197,6 +2258,18 @@ export function useScheduler() {
           warnText: 'Selected date range falls entirely on holidays, weekend, or plant shutdown days.',
         },
       }));
+      return;
+    }
+    // One booking per site per day. The appointment's own days (same order) do not count.
+    const editedSite = d.site || (d.sectionType === 'internal' ? d.site2 : d.site1) || '';
+    const editClashes = findSiteConflicts(
+      S.assignments,
+      editedSite,
+      slots.map((slot) => ({ week: slot.weekOffset, day: slot.wd })),
+      { ignoreOrder: target.order },
+    );
+    if (editClashes.length > 0) {
+      setState((s) => ({ editDraft: { ...s.editDraft, warn: true, warnText: siteConflictMessage(editClashes, editedSite) } }));
       return;
     }
     const oldAuditors = Array.from(new Set([
