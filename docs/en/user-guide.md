@@ -73,24 +73,6 @@ Select your name to open the account menu:
 1. **Your profile** shows your details and role.
 2. **Sign out** ends your session. Use it when you finish.
 
-**On a phone** (or any window narrower than 860px):
-
-1. The pages are in the bar at the bottom of the screen.
-
-   ![The phone layout with the bottom page bar marked.](../images/steps/en/phone-1-nav.webp)
-
-2. The bar under **Week / Month / Year** shows the week, month or year you are viewing. **Today** and the arrows move it.
-
-   ![The phone period bar with Today and the arrows marked.](../images/steps/en/phone-2-period.webp)
-
-3. In **Month** view each day shows one dot per appointment, in its status color. Tap a day to list its appointments under the calendar. In **Week** view, tap a day in the strip of weekdays.
-
-   ![The phone month view with a day and its appointment list marked.](../images/steps/en/phone-3-month.webp)
-
-4. **Table** and **History** show each entry as a card. In **Table**, **Filters** opens the filters.
-
-   ![The phone Table page with the Filters button marked.](../images/steps/en/phone-4-filters.webp)
-
 > [!WARNING]
 > On a shared computer, choose **Sign out** when you finish. Signing out ends your session, but the browser keeps its copy of the calendar (appointments, customer names, notes). Do not use shared or public computers for sensitive audit records.
 
