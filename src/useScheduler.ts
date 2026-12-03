@@ -177,8 +177,13 @@ export function getApptCardColors(
 ): ApptCardColors {
   const status = resolveAuditStatus(chip, nowMs);
 
-  const defaultTitleColor = chip.isInternal ? '#004F10' : '#2756d6';
-  const defaultPurposeColor = '#5c625c';
+  const textColorOverride = !chip.isInternal && chip.confirmationStatus === 'tentative'
+    ? '#dc2626'
+    : (chip.isInternal || chip.confirmationStatus === 'confirm')
+      ? '#15191e'
+      : undefined;
+  const defaultTitleColor = textColorOverride || (chip.isInternal ? '#004F10' : '#2756d6');
+  const defaultPurposeColor = textColorOverride || '#5c625c';
   // Priority 1: INCOMPLETE FORM (Soft Red)
   if (status === 'INCOMPLETE_DATA') {
     return {
@@ -188,7 +193,7 @@ export function getApptCardColors(
       accentBg: STATUS_COLOR_MAP.incomplete.color, // '#dc2626'
       titleColor: defaultTitleColor,
       purposeColor: defaultPurposeColor,
-      overrideCodeColor: undefined,
+      overrideCodeColor: textColorOverride,
     };
   }
 
@@ -201,7 +206,7 @@ export function getApptCardColors(
       accentBg: STATUS_COLOR_MAP.new.color, // '#7c3aed'
       titleColor: defaultTitleColor, // PRESERVE typography colors
       purposeColor: defaultPurposeColor, // PRESERVE subtitle colors
-      overrideCodeColor: undefined,
+      overrideCodeColor: textColorOverride,
     };
   }
 
@@ -214,7 +219,7 @@ export function getApptCardColors(
       accentBg: STATUS_COLOR_MAP.updated.color, // '#0284c7'
       titleColor: defaultTitleColor, // PRESERVE typography colors
       purposeColor: defaultPurposeColor, // PRESERVE subtitle colors
-      overrideCodeColor: undefined,
+      overrideCodeColor: textColorOverride,
     };
   }
 
@@ -226,8 +231,8 @@ export function getApptCardColors(
       cardBorder: '1px solid #fde047', // border accent (border-amber-300 / #fde047)
       accentBg: STATUS_COLOR_MAP.pending.color, // '#d97706'
       titleColor: defaultTitleColor, // PRESERVE typography colors
-      purposeColor: '#78350f', // subtle warm amber/brown text accent
-      overrideCodeColor: undefined,
+      purposeColor: textColorOverride || '#78350f', // subtle warm amber/brown text accent
+      overrideCodeColor: textColorOverride,
     };
   }
 
@@ -239,7 +244,7 @@ export function getApptCardColors(
     accentBg: STATUS_COLOR_MAP.complete.color, // '#059669'
     titleColor: defaultTitleColor,
     purposeColor: defaultPurposeColor,
-    overrideCodeColor: undefined,
+    overrideCodeColor: textColorOverride,
   };
 }
 
@@ -270,6 +275,7 @@ interface MonthChip {
   obs?: number;
   findings?: number;
   status?: string;
+  confirmationStatus?: 'tentative' | 'confirm' | '';
   isCompleted?: boolean;
   resultSummary?: string;
   result?: any;
@@ -443,7 +449,10 @@ export function useScheduler() {
   }, []);
 
   useEffect(() => {
-    if (isDemoDevMode()) return;
+    if (isDemoDevMode()) {
+      setLoading(false);
+      return;
+    }
     authClient.getSession()
       .then((session) => {
         if (!session?.user) {
@@ -665,9 +674,9 @@ export function useScheduler() {
   const initials = (name: string) =>
     name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const siteToSiteCode = (site: string): string => (site.startsWith('UTL3') || site.startsWith('U3') ? 'UTL3' : site.startsWith('UTL2') || site.startsWith('U2') ? 'UTL2' : 'UTL1');
-  /** "CS" for Customer appointments, "IA" for Internal Audit. */
-  const apptAbbr = (a: Assignment) => (isInternalAssignment(a) ? 'IA' : 'CS');
-  /** Returns Customer name with CS prefix for Customer Audit or Area/topic with IA prefix for Internal Audit. */
+  /** "CA" for Customer appointments, "IA" for Internal Audit. */
+  const apptAbbr = (a: Assignment) => (isInternalAssignment(a) ? 'IA' : 'CA');
+  /** Returns Customer name with CA prefix for Customer Audit or Area/topic with IA prefix for Internal Audit. */
   const apptTitle = (a: Assignment) => formatApptDisplayTitle(a, orderById(a.order));
   const fmtDate = (d: Date) => {
     const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
@@ -937,7 +946,7 @@ export function useScheduler() {
   const toggleFilterApptType = (value: string) =>
     setState((s) => {
       const next = s.filterApptType.includes(value) ? s.filterApptType.filter((v) => v !== value) : [...s.filterApptType, value];
-      const nextIsCS = next.length === 1 && next[0] === 'CS';
+      const nextIsCS = next.length === 1 && next[0] === 'CA';
       const nextIsIA = next.length === 1 && next[0] === 'IA';
 
       let nextAuditTopic = s.filterAuditTopic;
@@ -1751,6 +1760,7 @@ export function useScheduler() {
           department1: d.sectionType === 'customer' ? stdVal : '',
           department2: d.sectionType === 'internal' ? stdVal : '',
           department: hostDept,
+          confirmationStatus: d.sectionType === 'internal' ? 'confirm' : (d.confirmationStatus === 'confirm' ? 'confirm' : 'tentative'),
           createdBy: S.currentUser?.name || S.currentUser?.username || '',
           createdAt: new Date().toISOString(),
         });
@@ -1926,7 +1936,7 @@ export function useScheduler() {
         createOpen: false,
       };
     });
-    const prefix = d.sectionType === 'internal' ? 'IA' : 'CS';
+    const prefix = d.sectionType === 'internal' ? 'IA' : 'CA';
     const name = d.sectionType === 'internal' ? (d.area || 'Internal Audit') : (d.customer || 'Customer Audit');
     log('You', `created ${prefix} · ${name}`, '#2756d6');
     const isCust = d.sectionType === 'customer';
@@ -2006,6 +2016,7 @@ export function useScheduler() {
         customer: a.customer || '',
         endCustomer: a.endCustomer || '',
         purpose: a.purpose || '',
+        confirmationStatus: isInternal ? 'confirm' : (a.confirmationStatus === 'confirm' ? 'confirm' : 'tentative'),
         auditor: canonicalAuditor,
         auditor1: canonicalAuditor,
         standard: canonicalStd,
@@ -2315,6 +2326,7 @@ export function useScheduler() {
       department1: d.sectionType === 'customer' ? stdVal : '',
       department2: d.sectionType === 'internal' ? stdVal : '',
       department: hostDept,
+      confirmationStatus: (d.sectionType === 'internal' ? 'confirm' : (d.confirmationStatus === 'confirm' ? 'confirm' : 'tentative')) as 'confirm' | 'tentative',
       results: reconciledResults,
     };
     const minWeek = Math.min(...siblings.map((x) => x.week));
@@ -3853,6 +3865,7 @@ export function useScheduler() {
         obs: a.obs,
         findings: a.findings,
         status: a.status,
+        confirmationStatus: a.confirmationStatus,
         isCompleted: a.isCompleted,
         resultSummary: a.resultSummary,
         result: a.result,
@@ -4209,7 +4222,7 @@ export function useScheduler() {
       const e = engById(a.eng);
       const isInternal = isInternalAssignment(a);
       const haystack = [
-        isInternal ? 'IA' : 'CS',
+        isInternal ? 'IA' : 'CA',
         a.customer || o.customer || '',
         a.endCustomer || '',
         a.area || '',
@@ -4665,6 +4678,7 @@ export function useScheduler() {
     department2: cd.department2, site2: cd.site2, area: cd.area, auditor2: cd.auditor2,
     targetPackage: cd.targetPackage, customerNames: cd.customerNames, auditCategory: cd.auditCategory,
     department: cd.department || undefined,
+    confirmationStatus: cd.confirmationStatus || ('' as const),
     dateFrom: cd.dateFrom ?? '', dateTo: cd.dateTo ?? '',
     onChange: setDraft,
     canSubmit: canCreate,
@@ -5079,7 +5093,7 @@ export function useScheduler() {
   // (Manage > Options), so adding/removing an option there updates both. When the
   // Type filter narrows to just one type, the Department/Purpose dropdowns narrow
   // to match (Purpose has no internal-audit equivalent, so it empties for IA-only).
-  const typeIsCS = S.filterApptType.length === 1 && S.filterApptType[0] === 'CS';
+  const typeIsCS = S.filterApptType.length === 1 && S.filterApptType[0] === 'CA';
   const typeIsIA = S.filterApptType.length === 1 && S.filterApptType[0] === 'IA';
   const isFilterCS = typeIsCS;
   const isFilterIA = typeIsIA;
@@ -5194,7 +5208,7 @@ export function useScheduler() {
     }
   }, [adminDeptOptions, S.adminFilterDept, S.assignments.length, setState]);
   const auditTypes = typeIsIA ? [] : computedPurposeOptions;
-  const apptTypeOptions = [{ value: 'CS', label: 'Customer Audit (CS)' }, { value: 'IA', label: 'Internal Audit (IA)' }];
+  const apptTypeOptions = [{ value: 'CA', label: 'Customer Audit (CA)' }, { value: 'IA', label: 'Internal Audit (IA)' }];
   const hasFilters = !!(
     S.filterEmp.length ||
     S.filterSite.length ||

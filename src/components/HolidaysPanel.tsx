@@ -564,19 +564,19 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
         <span style={css('font-weight:700;color:#475569')}>Legend:</span>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#F3F4F6', border: '1px solid #D1D5DB' }} />
-          <span style={css('color:#374151')}>Public Holiday (Gray — Blocks CS & IA)</span>
+          <span style={css('color:#374151')}>Public Holiday (Gray — Blocks CA & IA)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#eff6ff', border: '1px solid #bfdbfe' }} />
-          <span style={css('color:#1d4ed8;font-weight:600')}>Shutdown Plant (Blue — CS blocked, IA restricted to non-shutdown sites)</span>
+          <span style={css('color:#1d4ed8;font-weight:600')}>Shutdown Plant (Blue — CA blocked, IA restricted to non-shutdown sites)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#eff6ff', border: '1px solid #bfdbfe' }} />
-          <span style={css('color:#1d4ed8;font-weight:600')}>No Customer Audits (Blue — CS blocked, IA allowed)</span>
+          <span style={css('color:#1d4ed8;font-weight:600')}>No Customer Audits (Blue — CA blocked, IA allowed)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:6px')}>
           <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#ffffff', border: '1px solid #cbd5e1' }} />
-          <span style={css('color:#64748b')}>Normal Working Day (White — Full CS & IA)</span>
+          <span style={css('color:#64748b')}>Normal Working Day (White — Full CA & IA)</span>
         </div>
       </div>
 
@@ -1276,7 +1276,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                       🔘 Public / General Holiday (Gray)
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '1px' }}>
-                      Styled in Gray. Disabled/locked in Schedule — blocks both CS and IA appointments.
+                      Styled in Gray. Disabled/locked in Schedule — blocks both CA and IA appointments.
                     </div>
                   </div>
                 </div>
@@ -1308,7 +1308,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                       🔷 Shutdown Plant (Blue)
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '1px' }}>
-                      Styled in Blue with "Shutdown Plant" label. Blocks Customer Audits (CS); allows Internal Audits (IA) for non-shutdown sites.
+                      Styled in Blue with "Shutdown Plant" label. Blocks Customer Audits (CA); allows Internal Audits (IA) for non-shutdown sites.
                     </div>
                   </div>
                 </div>
@@ -1409,7 +1409,7 @@ export function HolidaysPanel({ vm }: { vm: VM }) {
                       🔷 No Customer Audits (Blue)
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '1px' }}>
-                      Styled in Blue with "No Customer Audits" label. Blocks Customer Audits (CS), strictly restricted to Internal Audits (IA) only. Remains Blue when IA card is added.
+                      Styled in Blue with "No Customer Audits" label. Blocks Customer Audits (CA), strictly restricted to Internal Audits (IA) only. Remains Blue when IA card is added.
                     </div>
                   </div>
                 </div>

@@ -251,7 +251,7 @@ function engineerOut(r: any) {
 function auditTypeIn(d: any): '' | 'customer' | 'internal' {
   const t = String(d?.type || d?.sectionType || d?.auditType || '').trim().toLowerCase();
   if (t === 'internal' || t === 'internal audit' || t === 'ia') return 'internal';
-  if (t === 'customer' || t === 'customer audit' || t === 'cs') return 'customer';
+  if (t === 'customer' || t === 'customer audit' || t === 'cs' || t === 'ca') return 'customer';
   return '';
 }
 
@@ -292,6 +292,7 @@ function assignmentOut(r: any) {
     department: (r.department === 'Non-QA' ? 'Non-QA' : r.department === 'QA' ? 'QA' : undefined) as any,
     major: r.major, minor: r.minor, ofi: r.ofi, request: r.request,
     results: normalizeAuditResults(parsedResults),
+    confirmationStatus: r.confirmation_status === 'tentative' ? 'tentative' : r.confirmation_status === 'confirm' ? 'confirm' : undefined,
     createdAt: r.created_at || (r.created_at_num ? String(r.created_at_num) : undefined),
     updatedAt: r.updated_at || undefined,
     ...(r.audit_type === 'customer' || r.audit_type === 'internal'
@@ -344,6 +345,9 @@ async function ensureAssignmentColumns(DB: D1Database) {
   } catch {}
   try {
     await DB.prepare('ALTER TABLE assignments ADD COLUMN updated_at TEXT NOT NULL DEFAULT ""').run();
+  } catch {}
+  try {
+    await DB.prepare('ALTER TABLE assignments ADD COLUMN confirmation_status TEXT NOT NULL DEFAULT ""').run();
   } catch {}
   try {
     await DB.prepare('ALTER TABLE engineers ADD COLUMN site TEXT NOT NULL DEFAULT "UTL1"').run();
@@ -951,9 +955,13 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         ''
       ).trim();
 
+      const confStatus = d.sectionType === 'internal'
+        ? 'confirm'
+        : (d.confirmationStatus === 'tentative' || d.confirmationStatus === 'confirm' ? d.confirmationStatus : '');
+
       await DB.prepare(
-        `INSERT INTO assignments (id, eng, order_id, day, week, site, customer, end_customer, auditor, purpose, target_package, customer_names, audit_category, area, standard, department, results, created_at, updated_at${hasAuditTypeColumn ? ', audit_type' : ''})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAuditTypeColumn ? ', ?' : ''})`,
+        `INSERT INTO assignments (id, eng, order_id, day, week, site, customer, end_customer, auditor, purpose, target_package, customer_names, audit_category, area, standard, department, results, confirmation_status, created_at, updated_at${hasAuditTypeColumn ? ', audit_type' : ''})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAuditTypeColumn ? ', ?' : ''})`,
       ).bind(
         d.id, d.eng || '', d.order || '', d.day ?? 0, d.week ?? 0,
         resolvedSite,
@@ -962,6 +970,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         d.area || '', resolvedStandard,
         dept,
         typeof d.results === 'string' ? d.results : JSON.stringify(d.results || {}),
+        confStatus,
         d.createdAt ? String(d.createdAt) : '',
         d.updatedAt ? String(d.updatedAt) : '',
         ...(hasAuditTypeColumn ? [auditTypeIn(d)] : []),
@@ -993,10 +1002,14 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
             ? (d.department1 || d.department2 || '').trim()
             : undefined);
 
+      const confStatus = d.sectionType === 'internal'
+        ? 'confirm'
+        : (d.confirmationStatus !== undefined ? (d.confirmationStatus || '') : (existing.confirmation_status ?? ''));
+
       await DB.prepare(
         `UPDATE assignments SET eng = ?, order_id = ?, day = ?, week = ?, site = ?, customer = ?, end_customer = ?, auditor = ?, purpose = ?,
            target_package = ?, customer_names = ?, audit_category = ?, area = ?, standard = ?, department = ?, results = ?,
-           created_at = ?, updated_at = ?${hasAuditTypeColumn ? ', audit_type = ?' : ''} WHERE id = ?`,
+           confirmation_status = ?, created_at = ?, updated_at = ?${hasAuditTypeColumn ? ', audit_type = ?' : ''} WHERE id = ?`,
       ).bind(
         d.eng ?? existing.eng, d.order ?? existing.order_id, d.day ?? existing.day, d.week ?? existing.week,
         resolvedSite ?? existing.site ?? '',
@@ -1008,6 +1021,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         resolvedStandard ?? existing.standard ?? existing.department1 ?? existing.department2 ?? '',
         d.department !== undefined ? (d.department || '') : (existing.department ?? ''),
         d.results !== undefined ? (typeof d.results === 'string' ? d.results : JSON.stringify(d.results)) : (existing.results ?? '{}'),
+        confStatus,
         d.createdAt !== undefined ? String(d.createdAt) : (existing.created_at ?? ''),
         d.updatedAt !== undefined ? String(d.updatedAt) : (existing.updated_at ?? ''),
         ...(hasAuditTypeColumn ? [auditTypeIn(d) || existing.audit_type || ''] : []),

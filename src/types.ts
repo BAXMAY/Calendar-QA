@@ -230,6 +230,7 @@ export interface Assignment {
   createdAt?: string | number;
   updatedAt?: string;
   status?: string;
+  confirmationStatus?: 'tentative' | 'confirm' | '';
   isCompleted?: boolean;
   resultSummary?: string;
   result?: any;
@@ -681,12 +682,12 @@ export function formatApptDisplayTitle(a: Assignment, defaultOrder?: { customer?
     }
     return title;
   } else {
-    // Label Formatting for "CS" (Customer Audit) Type:
-    // Sequence: CS · {Customer} - {Site}
+    // Label Formatting for "CA" (Customer Audit) Type:
+    // Sequence: CA · {Customer} - {Site}
     const cust = (a.customer || (defaultOrder ? defaultOrder.customer : '') || 'Customer Audit').trim();
     const site = normalizeSites((a.site1 || a.site2 || (defaultOrder ? defaultOrder.plant : '') || '').trim());
 
-    let title = 'CS';
+    let title = 'CA';
     if (cust) {
       title += ` · ${cust}`;
     }
@@ -1154,6 +1155,7 @@ export interface CreateDraft {
   auditor2: string;
   qmsHost?: string;
   department?: Department | '';
+  confirmationStatus?: 'tentative' | 'confirm' | '';
   warn?: boolean;
   warnText?: string;
 }
@@ -1181,6 +1183,7 @@ export interface EditDraft {
   department2: string;
   qmsHost?: string;
   department?: Department | '';
+  confirmationStatus?: 'tentative' | 'confirm' | '';
   warn?: boolean;
   warnText?: string;
   editScope?: 'day' | 'all';

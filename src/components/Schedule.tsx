@@ -18,12 +18,12 @@ function getSiteStripBackground(chip: any): string {
 }
 
 function renderApptCode(code: string, overrideColor?: string) {
-  if (typeof code === 'string' && (code.startsWith('CS') || code.startsWith('IA'))) {
+  if (typeof code === 'string' && (code.startsWith('CA') || code.startsWith('CS') || code.startsWith('IA'))) {
     const spaceDotIdx = code.indexOf(' · ');
     if (spaceDotIdx !== -1) {
       const prefix = code.slice(0, spaceDotIdx);
       const rest = code.slice(spaceDotIdx);
-      const prefixColor = overrideColor || (code.startsWith('CS') ? '#2756d6' : '#004F10');
+      const prefixColor = overrideColor || ((code.startsWith('CA') || code.startsWith('CS')) ? '#2756d6' : '#004F10');
       return (
         <>
           <span style={{ color: prefixColor, fontWeight: 700 }}>{prefix}</span>
@@ -335,7 +335,7 @@ function ApptCard({ chip }: { chip: any }) {
             style={{ minWidth: 0, flex: '1 1 180px', cursor: 'pointer' }}
             title="Click to expand embedded details"
           >
-            <div style={css(`font-size:12.5px;font-weight:600;color:${titleColor}`)}>{renderApptCode(chip.code)}</div>
+            <div style={css(`font-size:12.5px;font-weight:600;color:${titleColor}`)}>{renderApptCode(chip.code, cardColors.overrideCodeColor)}</div>
             <div style={css(`font-size:11px;color:${purposeColor};margin-top:2px`)}>
               {renderApptSubtitle(chip, false, purposeColor)}
             </div>
@@ -944,8 +944,8 @@ function SearchRowItem({ dateLabel, chip, isLast }: { dateLabel: string; chip: a
         <div style={{ flex: 1, minWidth: 0, padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
           <div onClick={toggleExpand} style={{ minWidth: 0, flex: 1, cursor: 'pointer' }} title="Click to expand embedded details">
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-              <div style={css(`font-size:12.5px;font-weight:600;color:${chip.isInternal ? '#004F10' : '#2756d6'}`)}>
-                {renderApptCode(chip.code)}
+              <div style={css(`font-size:12.5px;font-weight:600;color:${cardColors.titleColor}`)}>
+                {renderApptCode(chip.code, cardColors.overrideCodeColor)}
               </div>
               {isInc && (
                 <span style={{ fontSize: '10px', fontWeight: 700, color: '#dc2626', background: '#FFFFFF', border: '1px solid #fee2e2', padding: '1px 5px', borderRadius: '4px', textTransform: 'uppercase', lineHeight: 1 }}>
@@ -953,8 +953,8 @@ function SearchRowItem({ dateLabel, chip, isLast }: { dateLabel: string; chip: a
                 </span>
               )}
             </div>
-            <div style={css('font-size:11px;color:#5c625c;margin-top:2px')}>
-              {renderApptSubtitle(chip, false, '#5c625c')}
+            <div style={css(`font-size:11px;color:${cardColors.purposeColor};margin-top:2px`)}>
+              {renderApptSubtitle(chip, false, cardColors.purposeColor)}
             </div>
           </div>
 
@@ -2101,7 +2101,7 @@ function MonthGrid({ vm }: { vm: VM }) {
                     >
                       <div style={{ width: '4px', background: siteStrip, flexShrink: 0, alignSelf: 'stretch' }} />
                       <div style={{ padding: '3px 5px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
-                        <div style={{ fontSize: '10.5px', fontWeight: 600, color: titleColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{renderApptCode(ch.code)}</div>
+                        <div style={{ fontSize: '10.5px', fontWeight: 600, color: titleColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{renderApptCode(ch.code, cardColors.overrideCodeColor)}</div>
                         <div style={{ fontSize: '9.5px', color: purposeColor, marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {renderApptSubtitle(ch, false, purposeColor)}
                         </div>
@@ -2399,7 +2399,7 @@ function YearGrid({ vm }: { vm: VM }) {
                         d.holiday
                           ? `${d.dayNum} ${m.monthName}: ${d.holiday.name}${d.hasAppts ? ` (${d.totalApptsCount} appts)` : ''}`
                           : d.hasAppts
-                          ? `${d.dayNum} ${m.monthName}: ${d.totalApptsCount} appointments (${d.customerApptsCount} CS, ${d.internalApptsCount} IA)`
+                          ? `${d.dayNum} ${m.monthName}: ${d.totalApptsCount} appointments (${d.customerApptsCount} CA, ${d.internalApptsCount} IA)`
                           : `${d.dayNum} ${m.monthName}`
                       }
                       style={css(
@@ -2423,7 +2423,7 @@ function YearGrid({ vm }: { vm: VM }) {
                     <>
                       <div style={css('display:flex;align-items:center;gap:4px;padding:3px 7px;background:#f0f4fa;border:1px solid #d4def0;border-radius:6px')}>
                         <span style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:#3a6bc4")}>{m.customerAppts}</span>
-                        <span style={css('font-size:9.5px;color:#6a7da8')}>CS</span>
+                        <span style={css('font-size:9.5px;color:#6a7da8')}>CA</span>
                       </div>
                       <div style={css('display:flex;align-items:center;gap:4px;padding:3px 7px;background:#eef3ea;border:1px solid #c7d8bf;border-radius:6px')}>
                         <span style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:#3d7840")}>{m.internalAppts}</span>

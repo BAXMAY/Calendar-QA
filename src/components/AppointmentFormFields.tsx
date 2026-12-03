@@ -300,6 +300,7 @@ export interface AppointmentFormValues {
   qmsHost?: string;
   dateFrom: string;
   dateTo: string;
+  confirmationStatus?: 'tentative' | 'confirm' | '';
   warn?: boolean;
   warnText?: string;
 }
@@ -2975,6 +2976,49 @@ export function AppointmentFormFields({
             <fieldset className="appt-fieldset" style={fld}>
               <legend className="appt-fieldset-legend"><label htmlFor={id('dateTo')}>TO <span style={{ color: '#dc2626' }}>*</span></label></legend>
               <DateInputField id={id('dateTo')} tabIndex={10} value={v.dateTo} onChange={(dateTo) => onChange({ dateTo })} style={inp} disabled={isDateLocked} hasError={errCustTo} />
+            </fieldset>
+
+            {/* ROW 6: CONFIRMATION (Confirm checkbox) */}
+            <fieldset
+              className="appt-fieldset"
+              style={{
+                ...fld,
+                gridColumn: '1 / -1',
+              }}
+            >
+              <legend className="appt-fieldset-legend">
+                STATUS
+              </legend>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '4px 2px' }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: 'pointer',
+                    padding: '6px 12px',
+                    borderRadius: '7px',
+                    border: v.confirmationStatus === 'confirm' ? '1.5px solid #15191e' : '1px solid #dde0d9',
+                    background: v.confirmationStatus === 'confirm' ? '#f4f6f1' : '#fff',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: '#15191e',
+                    userSelect: 'none',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={v.confirmationStatus === 'confirm'}
+                    onChange={() =>
+                      onChange({
+                        confirmationStatus: v.confirmationStatus === 'confirm' ? 'tentative' : 'confirm',
+                      })
+                    }
+                    style={{ width: '15px', height: '15px', accentColor: '#15191e', cursor: 'pointer', margin: 0 }}
+                  />
+                  <span>Confirm</span>
+                </label>
+              </div>
             </fieldset>
 
             <div style={{ gridColumn: '1 / -1' }}>

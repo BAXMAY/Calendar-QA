@@ -573,7 +573,7 @@ export function AvailabilityDatePicker({
                       lineHeight: 1,
                     }}
                   >
-                    {item.isInternal ? 'IA' : 'CS'}
+                    {item.isInternal ? 'IA' : 'CA'}
                   </span>
                   <span>{item.tooltipText.replace(/^⚠️\s*Booked:\s*/, '')}</span>
                 </div>

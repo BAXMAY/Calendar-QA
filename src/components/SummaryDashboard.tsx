@@ -952,7 +952,7 @@ export function SummaryDashboard({ vm }: { vm: VM }) {
                 Audit Visits by Site
               </div>
               <div style={css("font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8a9088;margin-top:2px")}>
-                Customer Audits (CS) · {targetSitesList.length} {targetSitesList.length === 1 ? 'Site' : 'Sites'} ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
+                Customer Audits (CA) · {targetSitesList.length} {targetSitesList.length === 1 ? 'Site' : 'Sites'} ({targetSitesList.join(', ')}) · 12 Months · Year {vm.summaryYear}
               </div>
             </div>
 

@@ -71,7 +71,7 @@ export function buildDemoSeed(weekOffset: number): {
   const orders: Order[] = [
     {
       id: 'ord_demo_1',
-      code: 'CS-INFINEON',
+      code: 'CA-INFINEON',
       customer: 'Infineon',
       product: 'QFN',
       plant: 'QMS',
@@ -79,7 +79,7 @@ export function buildDemoSeed(weekOffset: number): {
     },
     {
       id: 'ord_demo_2',
-      code: 'CS-NXP',
+      code: 'CA-NXP',
       customer: 'NXP',
       product: 'BGA',
       plant: 'ESD',
@@ -112,7 +112,7 @@ export function buildDemoSeed(weekOffset: number): {
       day: 0,
       date: dateForDay(0),
       sectionType: 'customer',
-      auditType: 'CS',
+      auditType: 'CA',
       customer: 'Infineon',
       endCustomer: 'Bosch',
       purpose: 'annual audit',
@@ -137,7 +137,7 @@ export function buildDemoSeed(weekOffset: number): {
       day: 1,
       date: dateForDay(1),
       sectionType: 'customer',
-      auditType: 'CS',
+      auditType: 'CA',
       customer: 'NXP',
       endCustomer: 'Continental',
       purpose: 'product qualification',
@@ -202,7 +202,7 @@ export function buildDemoSeed(weekOffset: number): {
       user: { name: 'Demo Admin', avatarInitials: 'DA' },
       actionType: 'CREATE',
       entityType: 'APPOINTMENT',
-      description: 'Created appointment "CS-INFINEON" for [Customer] Infineon on [Site] UTL1',
+      description: 'Created appointment "CA-INFINEON" for [Customer] Infineon on [Site] UTL1',
     },
     {
       id: 'log_demo_2',
@@ -210,7 +210,7 @@ export function buildDemoSeed(weekOffset: number): {
       user: { name: 'Demo Admin', avatarInitials: 'DA' },
       actionType: 'UPDATE',
       entityType: 'APPOINTMENT',
-      description: 'Updated Audit Results for appointment "CS-INFINEON"',
+      description: 'Updated Audit Results for appointment "CA-INFINEON"',
     },
     {
       id: 'log_demo_3',
