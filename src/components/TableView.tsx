@@ -246,7 +246,7 @@ export function TableView({ vm }: { vm: VM }) {
 
       return true;
     });
-  }, [allRows, search, auditTypeFilter, selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts, dateFrom, dateTo]);
+  }, [allRows, search, auditTypeFilter, selectedConfirmation, selectedSites, selectedStandards, selectedCategories, selectedPackages, selectedCustomers, selectedHosts, dateFrom, dateTo]);
 
   // Apply Sorting
   const sortedRows = useMemo(() => {
