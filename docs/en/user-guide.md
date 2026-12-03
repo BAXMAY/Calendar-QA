@@ -39,7 +39,7 @@ The top bar has up to five pages: **Schedule** (calendar), **Table** (searchable
 | **Summary** | Yearly dashboard showing CS / IA / Total Findings and Site × Month matrices with Excel export |
 | **Manage** *(Admin only)* | Workspace administration with 3 tabs: **User & Role**, **Options**, and **Holidays** (hidden for `User` accounts) |
 | **History** | Activity Audit Log with search, Action, grouped Entity filters, and date range |
-| **📖 (Documentation)** | Minimalist book button that opens the documentation portal (`/docs/index.html`) |
+| **📖 (Documentation)** | Book button that opens the documentation portal (`/docs/index.html`) |
 | **☀️ / 🌙 (Theme Swap)** | Toggles between **Light Mode** and **Dark Mode** |
 | **Avatar + Account Name** | Opens a pop-up menu with **Your profile** and **Sign out** |
 
@@ -189,7 +189,7 @@ You can save before every field is filled, but **Create appointment** stays disa
 2. The summary cards at the top show **UTL Auditors (QMS Host)** broken down by **Department** (`QA` / `Non-QA`, plus `Unassigned` if any) and **Workspace Accounts (Users)** broken down by **Role** (`Admin` / `User`).
 3. Filter entries with the **All Sites**, **All Departments**, and **All Roles** multi-select dropdowns (each with **Select All | Clear**).
 4. Select **+ New User** to add a user and QMS Host together, or click the edit button on a row to update **Display Name**, **Site**, **Department**, **Role**, or set a **New Password (Reset)** if a user forgets their password (leave blank to keep the current password). Renaming a host also renames them on their existing appointments.
-5. Each row with a linked login account displays `ID: <User ID> · <Site>` below the name so you can see the exact **User ID** used for sign-in. On any QMS Host row without a login account, a minimalist **`+`** button appears beside the edit and delete buttons; clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
+5. Each row with a linked login account displays `ID: <User ID> · <Site>` below the name so you can see the exact **User ID** used for sign-in. On any QMS Host row without a login account, a **`+`** button appears beside the edit and delete buttons; clicking **`+`** opens **Create new user** with **Display Name** pre-filled and **Site**, **Department**, **Role**, **User ID**, and **Password** at their default values.
 6. Clicking the delete (`✕`) button shows inline **Confirm** / **Cancel** buttons. To remove a QMS Host, first reassign their appointments: the app refuses to remove a host who is on any appointment, past or future.
 
 Entries are sorted alphabetically by name.

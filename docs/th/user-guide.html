@@ -66,7 +66,7 @@
 <tr><td><strong>Summary</strong></td><td>หน้าสรุปข้อมูลรายปี แสดงยอด CS / IA / Total Findings และตารางแยกตาม Site และเดือน พร้อมส่งออก Excel</td></tr>
 <tr><td><strong>Manage</strong> <em>(เฉพาะ Admin)</em></td><td>หน้าจัดการระบบ แบ่งเป็น 3 แท็บ: <strong>User &amp; Role</strong>, <strong>Options</strong> และ <strong>Holidays</strong> (บัญชี <code>User</code> จะไม่เห็นแท็บนี้)</td></tr>
 <tr><td><strong>History</strong></td><td>หน้าประวัติการเปลี่ยนแปลง (Activity Audit Log) แยกกรองตามข้อความ Action, Entity และช่วงวันที่</td></tr>
-<tr><td><strong>📖 (Documentation)</strong></td><td>ปุ่มรูปหนังสือแบบมินิมอล สำหรับเปิดหน้าคู่มือการใช้งาน (<code>/docs/index.html</code>)</td></tr>
+<tr><td><strong>📖 (Documentation)</strong></td><td>ปุ่มรูปหนังสือ สำหรับเปิดหน้าคู่มือการใช้งาน (<code>/docs/index.html</code>)</td></tr>
 <tr><td><strong>☀️ / 🌙 (Theme Swap)</strong></td><td>ปุ่มสลับธีมระหว่าง <strong>Light Mode (โหมดสว่าง)</strong> และ <strong>Dark Mode (โหมดมืด)</strong></td></tr>
 <tr><td><strong>ชื่อบัญชี + Avatar</strong></td><td>เปิดเมนูป๊อปอัปเพื่อเข้าดู <strong>Your profile</strong> (ข้อมูลส่วนตัวและบทบาท) หรือ <strong>Sign out</strong> (ออกจากระบบ)</td></tr>
 </tbody></table></div>
@@ -210,7 +210,7 @@
 <li>การ์ดสรุปด้านบนแสดงจำนวน <strong>UTL Auditors (QMS Host)</strong> แยกตาม <strong>Department</strong> (<code>QA</code> / <code>Non-QA</code> และ <code>Unassigned</code> หากมี) คู่กับการ์ด <strong>Workspace Accounts (Users)</strong> ที่แยกตาม <strong>Role</strong> (<code>Admin</code> / <code>User</code>)</li>
 <li>กรองรายชื่อด้วย Dropdown แบบเลือกหลายรายการ <strong>All Sites</strong>, <strong>All Departments</strong> และ <strong>All Roles</strong> (มีแถบ <strong>Select All | Clear</strong>)</li>
 <li>เลือก <strong>+ New User</strong> เพื่อสร้างบัญชีผู้ใช้และ QMS Host หรือคลิกปุ่มแก้ไขท้ายแถวเพื่อแก้ <strong>Display Name</strong>, <strong>Site</strong>, <strong>Department</strong>, <strong>Role</strong> รวมถึงตั้ง <strong>New Password (Reset)</strong> ให้ผู้ใช้กรณีลืมรหัสผ่านได้ (เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่าน) การเปลี่ยนชื่อ host จะเปลี่ยนชื่อในนัดหมายที่มีอยู่ของคนนั้นด้วย</li>
-<li>แถวที่มีบัญชีล็อกอินแล้วจะแสดง <code>ID: &lt;User ID&gt; · &lt;Site&gt;</code> ใต้ชื่อ เพื่อให้ดู <strong>User ID</strong> ที่ใช้เข้าสู่ระบบได้ทันที ส่วนแถวที่ยังไม่มีบัญชีล็อกอิน จะมีปุ่ม <strong><code>+</code></strong> แบบมินิมอลอยู่ด้านหน้าปุ่มแก้ไขและลบ เมื่อกด <strong><code>+</code></strong> จะเปิดหน้าต่าง <strong>Create new user</strong> โดยเติมเฉพาะ <strong>Display Name</strong> จากแถวนั้น ส่วน <strong>Site</strong>, <strong>Department</strong>, <strong>Role</strong>, <strong>User ID</strong> และ <strong>Password</strong> จะเป็นค่า Default</li>
+<li>แถวที่มีบัญชีล็อกอินแล้วจะแสดง <code>ID: &lt;User ID&gt; · &lt;Site&gt;</code> ใต้ชื่อ เพื่อให้ดู <strong>User ID</strong> ที่ใช้เข้าสู่ระบบได้ทันที ส่วนแถวที่ยังไม่มีบัญชีล็อกอิน จะมีปุ่ม <strong><code>+</code></strong> อยู่ด้านหน้าปุ่มแก้ไขและลบ เมื่อกด <strong><code>+</code></strong> จะเปิดหน้าต่าง <strong>Create new user</strong> โดยเติมเฉพาะ <strong>Display Name</strong> จากแถวนั้น ส่วน <strong>Site</strong>, <strong>Department</strong>, <strong>Role</strong>, <strong>User ID</strong> และ <strong>Password</strong> จะเป็นค่า Default</li>
 <li>เมื่อกดปุ่มลบ (<code>✕</code>) จะแสดงปุ่ม <strong>Confirm</strong> / <strong>Cancel</strong> สำหรับยืนยัน หากต้องการลบ QMS Host ให้ย้ายนัดหมายของคนนั้นไปให้คนอื่นก่อน ระบบจะไม่ยอมลบ host ที่ยังอยู่ในนัดหมายใด ๆ ไม่ว่าจะเป็นนัดหมายในอดีตหรืออนาคต</li>
 </ol>
 <p>รายชื่อจะเรียงลำดับตามตัวอักษร (A–Z) โดยอัตโนมัติ</p>
