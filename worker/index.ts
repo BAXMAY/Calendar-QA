@@ -1,3 +1,4 @@
+import { isInternalAssignment } from '../src/utils/auditKind';
 import { findSiteConflicts, siteConflictMessage, siteTokens } from '../src/utils/siteBooking';
 
 interface Env {
@@ -135,10 +136,21 @@ function normalizeSites(raw: string): string {
   return sorted.join('/');
 }
 
+/** A stored row in the shape isInternalAssignment and the booking rule read. */
+function rowAsBooking(r: any) {
+  return {
+    id: r.id, order: r.order_id, week: Number(r.week), day: Number(r.day), site: r.site || '',
+    type: r.audit_type || undefined,
+    customer: r.customer, endCustomer: r.end_customer, targetPackage: r.target_package, customerNames: r.customer_names,
+    area: r.area, auditCategory: r.audit_category,
+  };
+}
+
 /**
- * A site can be booked once per day. Returns the error to send back when another appointment
- * already holds one of `site`'s sites on this day, otherwise null. Other days of the same
- * appointment (same order) do not count, so editing or extending an appointment still works.
+ * One Customer Audit per site per day; Internal Audits may share a site and day with anything.
+ * Returns the error to send back when a new Customer Audit would share one of `site`'s sites
+ * with another Customer Audit on this day, otherwise null. Other days of the same appointment
+ * (same order) do not count, so editing or extending an appointment still works.
  */
 async function siteBookingClash(
   DB: D1Database,
@@ -146,13 +158,14 @@ async function siteBookingClash(
   week: number,
   day: number,
   ignore: { id: string; order: string },
+  internal: boolean,
 ): Promise<string | null> {
-  if (siteTokens(site).length === 0) return null;
-  const { results } = await DB.prepare('SELECT id, order_id, site FROM assignments WHERE week = ? AND day = ? AND id <> ?')
+  if (internal || siteTokens(site).length === 0) return null;
+  // SELECT *: audit_type exists only after migration 0020; older rows are classified by content.
+  const { results } = await DB.prepare('SELECT * FROM assignments WHERE week = ? AND day = ? AND id <> ?')
     .bind(week, day, ignore.id || '')
-    .all<{ id: string; order_id: string; site: string }>();
-  const sameDay = results.map((r) => ({ id: r.id, order: r.order_id, week, day, site: r.site }));
-  const conflicts = findSiteConflicts(sameDay, site, [{ week, day }], { ignoreOrder: ignore.order });
+    .all<any>();
+  const conflicts = findSiteConflicts(results.map(rowAsBooking), site, [{ week, day }], { ignoreOrder: ignore.order });
   return conflicts.length > 0 ? siteConflictMessage(conflicts, site) : null;
 }
 
@@ -982,7 +995,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         ? 'confirm'
         : (d.confirmationStatus === 'tentative' || d.confirmationStatus === 'confirm' ? d.confirmationStatus : '');
 
-      const clash = await siteBookingClash(DB, resolvedSite, Number(d.week ?? 0), Number(d.day ?? 0), { id: d.id || '', order: d.order || '' });
+      const clash = await siteBookingClash(DB, resolvedSite, Number(d.week ?? 0), Number(d.day ?? 0), { id: d.id || '', order: d.order || '' }, isInternalAssignment(d));
       if (clash) return json({ error: clash }, 409);
 
       await DB.prepare(
@@ -1032,13 +1045,16 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         ? 'confirm'
         : (d.confirmationStatus !== undefined ? (d.confirmationStatus || '') : (existing.confirmation_status ?? ''));
 
-      // Only a change of day or site can create a double booking; saving results or notes never does.
+      // Only a change of day or site, or turning an Internal Audit into a Customer Audit, can
+      // create a double booking; saving results or notes never does.
       const nextWeek = Number(d.week ?? existing.week);
       const nextDay = Number(d.day ?? existing.day);
       const nextSite = resolvedSite ?? existing.site ?? '';
+      const wasInternal = isInternalAssignment(rowAsBooking(existing));
+      const nextInternal = auditTypeIn(d) ? auditTypeIn(d) === 'internal' : wasInternal;
       const movesSlot = nextWeek !== Number(existing.week) || nextDay !== Number(existing.day) || normalizeSites(nextSite) !== normalizeSites(existing.site || '');
-      if (movesSlot) {
-        const clash = await siteBookingClash(DB, nextSite, nextWeek, nextDay, { id: assignMatch[1], order: d.order ?? existing.order_id ?? '' });
+      if (movesSlot || (wasInternal && !nextInternal)) {
+        const clash = await siteBookingClash(DB, nextSite, nextWeek, nextDay, { id: assignMatch[1], order: d.order ?? existing.order_id ?? '' }, nextInternal);
         if (clash) return json({ error: clash }, 409);
       }
 

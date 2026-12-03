@@ -1830,9 +1830,9 @@ export function useScheduler() {
       }));
       return;
     }
-    // One booking per site per day: refuse days another appointment already holds for this site.
+    // One Customer Audit per site per day; Internal Audits may share a site and day.
     const bookedSite = newAssignments[0].site || '';
-    const siteClashes = findSiteConflicts(S.assignments, bookedSite, newAssignments);
+    const siteClashes = findSiteConflicts(S.assignments, bookedSite, newAssignments, { internal: d.sectionType === 'internal' });
     if (siteClashes.length > 0) {
       setState((s) => ({ createDraft: { ...s.createDraft, warn: true, warnText: siteConflictMessage(siteClashes, bookedSite) } }));
       return;
@@ -2260,13 +2260,14 @@ export function useScheduler() {
       }));
       return;
     }
-    // One booking per site per day. The appointment's own days (same order) do not count.
+    // One Customer Audit per site per day; Internal Audits may share a site and day.
+    // The appointment's own days (same order) do not count.
     const editedSite = d.site || (d.sectionType === 'internal' ? d.site2 : d.site1) || '';
     const editClashes = findSiteConflicts(
       S.assignments,
       editedSite,
       slots.map((slot) => ({ week: slot.weekOffset, day: slot.wd })),
-      { ignoreOrder: target.order },
+      { ignoreOrder: target.order, internal: d.sectionType === 'internal' },
     );
     if (editClashes.length > 0) {
       setState((s) => ({ editDraft: { ...s.editDraft, warn: true, warnText: siteConflictMessage(editClashes, editedSite) } }));

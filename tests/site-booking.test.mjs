@@ -1,5 +1,6 @@
-// Regression test: a site that already has an appointment on a day cannot be booked again that day.
-// The same rule runs in the date picker, in the Create/Edit submit checks, and in the Worker. Run: npm test
+// Regression test: a site that already has a Customer Audit on a day cannot get another Customer Audit
+// that day; Internal Audits may share a site and day. The same rule runs in the date picker, in the
+// Create/Edit submit checks, and in the Worker. Run: npm test
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(process.cwd() + '/package.json');
@@ -38,6 +39,19 @@ check('site stored only in site2 still counts', ids(findSiteConflicts(booked, 'U
 check('no site chosen blocks nothing', ids(findSiteConflicts(booked, '', [fri])), []);
 check('an appointment with no site blocks nothing', ids(findSiteConflicts(booked, 'UTL1', [{ week: 22, day: 2 }])), []);
 check('the appointment being edited never blocks itself', ids(findSiteConflicts(booked, 'UTL1', [fri], { ignoreOrder: 'o1' })), []);
+
+// Only Customer Audits take a site for the day. Internal Audits may share a site and day with anything.
+const typed = [
+  { id: 'c1', order: 'oc1', week: 23, day: 0, site: 'UTL1', sectionType: 'customer', customer: 'Infineon' },
+  { id: 'i1', order: 'oi1', week: 23, day: 1, site: 'UTL1', sectionType: 'internal', auditCategory: 'Process Audit' },
+  { id: 'l1', order: 'ol1', week: 23, day: 2, site: 'UTL1', area: 'EHS', auditCategory: 'Safety' }, // older row, no type stored
+  { id: 'l2', order: 'ol2', week: 23, day: 3, site: 'UTL1', customer: 'NXP' }, // older row, no type stored
+];
+check('new Customer Audit is blocked by a Customer Audit', ids(findSiteConflicts(typed, 'UTL1', [{ week: 23, day: 0 }])), ['c1']);
+check('new Customer Audit is not blocked by an Internal Audit', ids(findSiteConflicts(typed, 'UTL1', [{ week: 23, day: 1 }])), []);
+check('new Internal Audit is never blocked', ids(findSiteConflicts(typed, 'UTL1', [{ week: 23, day: 0 }], { internal: true })), []);
+check('older row with internal-audit data does not block', ids(findSiteConflicts(typed, 'UTL1', [{ week: 23, day: 2 }])), []);
+check('older row with customer data blocks', ids(findSiteConflicts(typed, 'UTL1', [{ week: 23, day: 3 }])), ['l2']);
 
 // The date picker colours every day an appointment holds one of the chosen sites.
 check('sharesSite: shared site', sharesSite(booked[1], 'UTL3'), true);

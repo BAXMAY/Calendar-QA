@@ -1,6 +1,8 @@
-// One booking per site per day. The date picker, the Create/Edit submit checks, and the
-// Worker all use this module, so the browser and the server always agree on what is taken.
-// It has no imports, so the Worker can bundle it without pulling in browser code.
+// One Customer Audit per site per day; Internal Audits may share a site and day with anything.
+// The date picker, the Create/Edit submit checks, and the Worker all use this module, so the
+// browser and the server always agree on what is taken. Its only import is free of browser
+// code, so the Worker can bundle it.
+import { isInternalAssignment } from './auditKind';
 
 /** Week 0, day 0 of the scheduling grid: Monday 29 June 2026. `day` is 0 (Monday) to 6 (Sunday). */
 export interface SiteSlot {
@@ -44,24 +46,30 @@ export function slotISO(week: number, day: number): string {
   return new Date(Date.UTC(2026, 5, 29 + week * 7 + day)).toISOString().slice(0, 10);
 }
 
+/** Whether the appointment is a Customer Audit, the only kind that takes a site for the day. */
+export function holdsSiteForDay(b: object): boolean {
+  return !isInternalAssignment(b);
+}
+
 /**
- * Appointments that already hold one of `site`'s sites on one of `slots`.
- * Days of the appointment being edited (`ignoreOrder`) never count, and neither do
- * appointments without a site.
+ * Customer Audits that already hold one of `site`'s sites on one of `slots`, for a new
+ * Customer Audit. A new Internal Audit (`internal: true`) is never blocked. Days of the
+ * appointment being edited (`ignoreOrder`) never count, and neither do appointments without a site.
  */
 export function findSiteConflicts<T extends SiteBooking>(
   existing: readonly T[],
   site: string | null | undefined,
   slots: readonly SiteSlot[],
-  opts: { ignoreOrder?: string } = {},
+  opts: { ignoreOrder?: string; internal?: boolean } = {},
 ): T[] {
-  if (siteTokens(site).length === 0 || slots.length === 0) return [];
+  if (opts.internal || siteTokens(site).length === 0 || slots.length === 0) return [];
   const slotKeys = new Set(slots.map((s) => `${s.week}:${s.day}`));
   return existing.filter(
     (b) =>
       slotKeys.has(`${b.week}:${b.day}`) &&
       !(opts.ignoreOrder && b.order === opts.ignoreOrder) &&
-      sharesSite(b, site),
+      sharesSite(b, site) &&
+      holdsSiteForDay(b),
   );
 }
 

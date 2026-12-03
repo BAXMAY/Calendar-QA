@@ -3,7 +3,7 @@ import type { Assignment, Engineer } from '../types';
 import { formatAreaString } from '../types';
 import { css, HButton } from '../ui';
 import { getHolidayForDate, getHolidayStyle, isOfficialHoliday } from '../holidays';
-import { sharesSite, siteConflictMessage, siteTokens } from '../utils/siteBooking';
+import { holdsSiteForDay, sharesSite, siteConflictMessage, siteTokens } from '../utils/siteBooking';
 
 export interface AvailabilityDatePickerProps {
   sectionType: 'customer' | 'internal';
@@ -72,6 +72,7 @@ function getTodayMidnight(): Date {
 }
 
 export function AvailabilityDatePicker({
+  sectionType,
   site,
   auditor,
   dateFrom,
@@ -119,9 +120,10 @@ export function AvailabilityDatePicker({
   const [hoveredBookedIso, setHoveredBookedIso] = useState<string | null>(null);
   const [hoveredCellRect, setHoveredCellRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
 
-  // Busy dates. Once a site is chosen, every day another appointment holds that site is
-  // blocked: it cannot be picked, and the server refuses it too. Before a site is chosen,
-  // days the chosen QMS host is busy are only shown as a warning.
+  // Busy dates. For a Customer Audit, a day another Customer Audit holds at the chosen site is
+  // blocked: it cannot be picked, and the server refuses it too. Every other booking at the
+  // site (or, before a site is chosen, of the chosen QMS host) is only shown as a warning.
+  // Internal Audits are never blocked.
   const { bookedDatesSet, blockedDatesMap, bookedDetailsMap } = useMemo(() => {
     const set = new Set<string>();
     const blocked = new Map<string, Assignment[]>();
@@ -164,7 +166,7 @@ export function AvailabilityDatePicker({
         const assignDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + dayOffset);
         const iso = fmtISO(assignDate);
         set.add(iso);
-        if (siteMatch) blocked.set(iso, [...(blocked.get(iso) || []), a]);
+        if (siteMatch && sectionType === 'customer' && holdsSiteForDay(a)) blocked.set(iso, [...(blocked.get(iso) || []), a]);
 
         const isIA = a.sectionType === 'internal' || (!a.sectionType && (!!a.area || !!a.site2));
         const displaySite = (a.site1 || a.site2 || site || '').trim();
@@ -206,7 +208,7 @@ export function AvailabilityDatePicker({
     }
 
     return { bookedDatesSet: set, blockedDatesMap: blocked, bookedDetailsMap: details };
-  }, [site, auditor, assignments, engineers, editingTargetId]);
+  }, [sectionType, site, auditor, assignments, engineers, editingTargetId]);
 
   // Derived selected range directly from props
   const selectedRange = useMemo(() => {
@@ -475,7 +477,9 @@ export function AvailabilityDatePicker({
             cellStyle = `background:#15191e;color:#fff;border:1px solid #15191e;font-weight:700;border-radius:${borderRadius};cursor:pointer;`;
             tooltip = undefined;
           } else if (isBooked) {
-            cellStyle = `background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;cursor:${isBlocked ? 'not-allowed' : 'pointer'};font-weight:600;border-radius:6px;`;
+            cellStyle = isBlocked
+              ? 'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;cursor:not-allowed;font-weight:600;border-radius:6px;'
+              : 'background:#fffbeb;color:#b45309;border:1px solid #fcd34d;cursor:pointer;font-weight:600;border-radius:6px;';
             tooltip = undefined;
           } else {
             cellStyle = 'background:#eefbf4;color:#15803d;border:1px solid #bbf7d0;font-weight:600;border-radius:6px;cursor:pointer;';
@@ -511,7 +515,7 @@ export function AvailabilityDatePicker({
                     width: inSelected ? '6px' : '5px',
                     height: inSelected ? '6px' : '5px',
                     borderRadius: '50%',
-                    background: inSelected ? '#ef4444' : '#dc2626',
+                    background: isBlocked ? (inSelected ? '#ef4444' : '#dc2626') : '#d97706',
                     border: inSelected ? '1px solid #fff' : 'none',
                     position: 'absolute',
                     top: '3px',
@@ -654,10 +658,10 @@ export function AvailabilityDatePicker({
           </span>
         </div>
       ) : hasConflict && (
-        <div style={css('display:flex;align-items:center;gap:7px;font-size:11.5px;color:#dc2626;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 12px')}>
+        <div style={css('display:flex;align-items:center;gap:7px;font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px')}>
           <span style={{ fontSize: '13px' }}>⚠️</span>
           <span>
-            <strong>Booking Notice:</strong> The selected QMS Host already has appointment(s) on the selected date(s). You can still proceed if intended.
+            <strong>Booking Notice:</strong> The selected date(s) already have other appointment(s) for this Site or QMS Host. You can still proceed if intended.
           </span>
         </div>
       )}
@@ -672,9 +676,15 @@ export function AvailabilityDatePicker({
           <span style={css('width:10px;height:10px;border-radius:3px;background:#15191e')} />
           <span style={css('font-size:10.5px;color:#5c625c')}>Selected</span>
         </div>
+        {sectionType === 'customer' && siteTokens(site).length > 0 && (
+          <div style={css('display:flex;align-items:center;gap:5px')}>
+            <span style={css('width:10px;height:10px;border-radius:3px;background:#fef2f2;border:1px solid #fca5a5')} />
+            <span style={css('font-size:10.5px;color:#dc2626;font-weight:600')}>Customer Audit booked</span>
+          </div>
+        )}
         <div style={css('display:flex;align-items:center;gap:5px')}>
-          <span style={css('width:10px;height:10px;border-radius:3px;background:#fef2f2;border:1px solid #fca5a5')} />
-          <span style={css('font-size:10.5px;color:#dc2626;font-weight:600')}>{siteTokens(site).length > 0 ? 'Booked for this site' : 'Booked'}</span>
+          <span style={css('width:10px;height:10px;border-radius:3px;background:#fffbeb;border:1px solid #fcd34d')} />
+          <span style={css('font-size:10.5px;color:#b45309;font-weight:600')}>Other booking (allowed)</span>
         </div>
         <div style={css('display:flex;align-items:center;gap:5px')}>
           <span style={css('width:10px;height:10px;border-radius:3px;background:#f4f6f1;border:1px solid #e8ebe4')} />
