@@ -777,7 +777,7 @@ export function TableView({ vm }: { vm: VM }) {
           <HButton
             className="tap"
             onClick={handleExportCSV}
-            title="Download CSV file matching the 7-column layout"
+            title="Download a CSV file with the columns shown"
             style={css("background:#fff;border:1px solid #dde0d9;color:#23282a;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif;display:flex;align-items:center;gap:6px")}
             hover={{ background: '#f4f6f1' }}
           >

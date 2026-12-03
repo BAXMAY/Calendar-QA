@@ -81,6 +81,15 @@ function imageSize(file) {
   try {
     const buf = readFileSync(file);
     if (buf.slice(1, 4).toString() === 'PNG') return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('latin1', 12, 16);
+      if (chunk === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+      if (chunk === 'VP8L') {
+        const b = buf.readUInt32LE(21);
+        return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1];
+      }
+      if (chunk === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1];
+    }
     const svg = buf.toString('utf8', 0, 600);
     const vb = svg.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/);
     if (vb) return [Math.round(+vb[1]), Math.round(+vb[2])];
@@ -106,7 +115,8 @@ function createMarked(lang, slug, figCounter) {
       paragraph({ tokens }) {
         if (tokens.length === 1 && tokens[0].type === 'image') {
           const img = tokens[0];
-          const n = ++figCounter.n;
+          // Only captioned figures are numbered; the pictures under numbered steps have no caption.
+          const n = img.title ? ++figCounter.n : 0;
           const caption = img.title ? `<figcaption><span class="fig">${t.fig} ${n}</span> ${esc(img.title)}</figcaption>` : '';
           const kind = /\.svg$/i.test(img.href) ? ' class="diagram"' : '';
           const size = imageSize(join(DOCS, lang, img.href));

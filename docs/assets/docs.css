@@ -202,6 +202,7 @@ body.th .callout .badge{font-family:var(--sans);font-size:12px;letter-spacing:0}
 .callout p{margin:0 0 10px}
 
 figure{margin:22px 0 28px}
+li>figure{margin:10px 0 20px}
 .shot{display:block;background:var(--wash);border:1px solid var(--rule);border-radius:10px;overflow:hidden;line-height:0}
 .shot img{display:block;margin:0 auto;width:auto;max-width:100%;max-height:540px;height:auto}
 .shot:hover{border-color:#c8ccc4}
