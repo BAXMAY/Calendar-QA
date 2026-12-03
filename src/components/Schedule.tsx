@@ -980,6 +980,16 @@ function Sidebar({ vm, onOpenIncomplete, onOpenPendingResult }: { vm: VM; onOpen
               </div>
             ))}
           </div>
+          {/* Card title colour: a Customer Audit stays red until it is confirmed (see getApptCardColors). */}
+          <div style={css("font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:#9aa097;letter-spacing:.45px;margin:12px 0 8px")}>TEXT COLOR</div>
+          <div style={css('display:flex;flex-direction:column;gap:7px')}>
+            {([['#15191e', 'Confirmed'], ['#dc2626', 'Tentative']] as const).map(([color, label]) => (
+              <div key={label} style={css('display:flex;align-items:center;gap:6px')}>
+                <span aria-hidden="true" style={css(`width:10px;flex-shrink:0;text-align:center;font-size:11px;font-weight:700;line-height:1;color:${color}`)}>A</span>
+                <span style={css(`font-size:10.5px;line-height:1.25;font-weight:600;color:${color}`)}>{label}</span>
+              </div>
+            ))}
+          </div>
         </div>
         <div>
           <div style={css("font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:#9aa097;letter-spacing:.35px;margin-bottom:8px")}>SITE COLOR CODE</div>

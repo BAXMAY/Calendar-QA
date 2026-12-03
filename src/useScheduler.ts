@@ -159,6 +159,16 @@ export interface ApptCardColors {
   overrideCodeColor?: string;
 }
 
+/**
+ * A stored appointment ready for getApptCardColors: its type, and the date range of its whole
+ * multi-day series, so every day of an appointment that has started is judged the same way the
+ * Schedule cards judge it. Use for raw rows (Table rows, phone month dots).
+ */
+export function seriesCardInput<T extends Assignment>(a: T, all: readonly Assignment[]) {
+  const { fromDate, toDate } = getAssignmentDateRange(a, all as Assignment[]);
+  return { ...a, isInternal: isInternalAssignment(a), fromDate, toDate };
+}
+
 export function getApptCardColors(
   chip: {
     isIncomplete?: boolean;
@@ -178,13 +188,12 @@ export function getApptCardColors(
 ): ApptCardColors {
   const status = resolveAuditStatus(chip, nowMs);
 
-  const textColorOverride = !chip.isInternal && chip.confirmationStatus === 'tentative'
-    ? '#dc2626'
-    : (chip.isInternal || chip.confirmationStatus === 'confirm')
-      ? '#15191e'
-      : undefined;
-  const defaultTitleColor = textColorOverride || (chip.isInternal ? '#004F10' : '#2756d6');
-  const defaultPurposeColor = textColorOverride || '#5c625c';
+  // Title text: a Customer Audit is red until it is confirmed (records saved before the Confirm box
+  // existed count as tentative, as in the Table and the Edit form); confirmed and Internal Audits are ink.
+  const isInternal = typeof chip.isInternal === 'boolean' ? chip.isInternal : isInternalAssignment(chip);
+  const textColorOverride = !isInternal && chip.confirmationStatus !== 'confirm' ? '#dc2626' : '#15191e';
+  const defaultTitleColor = textColorOverride;
+  const defaultPurposeColor = textColorOverride;
   // Priority 1: INCOMPLETE FORM (Soft Red)
   if (status === 'INCOMPLETE_DATA') {
     return {
@@ -3960,7 +3969,7 @@ export function useScheduler() {
     const isHolidayOrWeekend = weekend || isDateCompletelyBlocked(holiday);
     monthCells.push({
       blank: false,
-      dots: appointments.slice(0, 3).map((a) => getApptCardColors(a, nowTick, true).accentBg),
+      dots: appointments.slice(0, 3).map((a) => getApptCardColors(seriesCardInput(a, S.assignments), nowTick, true).accentBg),
       count: appointments.length,
       isToday,
       isWeekend: weekend,

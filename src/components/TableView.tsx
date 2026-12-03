@@ -1,6 +1,6 @@
 import { Fragment, useState, useMemo } from 'react';
 import type { VM } from '../useScheduler';
-import { getApptCardColors } from '../useScheduler';
+import { getApptCardColors, seriesCardInput } from '../useScheduler';
 import type { Assignment } from '../types';
 import { calculateAuditStats, normalizeSite, getSiteOrderIndex, getSeriesSiblings } from '../types';
 import { TABLE_COLUMNS, columnAppliesTo, tableCellText, tableRowFields, visibleTableColumns, type AuditTypeFilter, type TableColumnKey, type TableRowFields } from '../utils/tableColumns';
@@ -11,6 +11,8 @@ import { FilterDropdown } from './FilterDropdown';
 interface TableRowData extends TableRowFields {
   id: string;
   assignment: Assignment;
+  /** The appointment with its whole multi-day range, so its colour matches the Schedule card. */
+  colorInput: ReturnType<typeof seriesCardInput<Assignment>>;
   dateObj: Date;
   dateStr: string;
   dayName: string;
@@ -88,6 +90,7 @@ export function TableView({ vm }: { vm: VM }) {
       list.push({
         id: a.id,
         assignment: a,
+        colorInput: seriesCardInput(a, vm.assignments),
         dateObj: d,
         dateStr,
         dayName,
@@ -959,7 +962,7 @@ export function TableView({ vm }: { vm: VM }) {
             ) : (
               paginatedRows.map((row) => {
                 const siteStrip = getSiteStripBackground(row.site, vm.siteColors);
-                const cardBackground = getApptCardColors(row.assignment, Date.now(), false).barBg;
+                const cardBackground = getApptCardColors(row.colorInput, Date.now(), false).barBg;
                 const isCustomer = row.auditType === 'Customer Audit';
                 const isConfirmingDelete = deleteConfirmId === row.id;
                 const seriesDays = isConfirmingDelete ? getSeriesSiblings(vm.assignments, row.assignment).length : 1;
@@ -1090,7 +1093,7 @@ export function TableView({ vm }: { vm: VM }) {
             {paginatedRows.length > 0 && (
             <tbody>
               {paginatedRows.map((row) => {
-                  const rowBackground = getApptCardColors(row.assignment, Date.now(), false).barBg;
+                  const rowBackground = getApptCardColors(row.colorInput, Date.now(), false).barBg;
                   const isConfirmingDelete = deleteConfirmId === row.id;
                   // Each row is one day; a multi-day appointment asks whether to delete this day or all of its days.
                   const seriesDays = isConfirmingDelete ? getSeriesSiblings(vm.assignments, row.assignment).length : 1;
