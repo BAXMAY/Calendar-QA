@@ -27,7 +27,7 @@ npm run docs:screenshots    # in a second terminal
 npm run docs
 ```
 
-The script opens the dev app in headless Chrome at 1440×900 (and 390×844 for the phone steps), loads fictional demonstration data dated around the current date, and walks through every task in the User Guide. For each step it draws numbered red boxes and labels, then writes one WebP picture per language to `images/steps/en/` and `images/steps/th/`. It never contacts a real Worker or database. Set `CHROME_PATH` if Chrome is not installed in a standard location.
+The script opens the dev app in headless Chrome at 1440×900, loads fictional demonstration data dated around the current date, and walks through every task in the User Guide. For each step it draws numbered red boxes and labels, then writes one WebP picture per language to `images/steps/en/` and `images/steps/th/`. It never contacts a real Worker or database. Set `CHROME_PATH` if Chrome is not installed in a standard location.
 
 - The steps, their marks and their English and Thai labels live in `scripts/docs-steps.mjs`; the boxes and labels are drawn by `scripts/docs-annotate.js`. If a UI label the script looks for changes, the run stops and names the step to update.
 - `DOCS_ONLY=<regex>` rewrites only the matching pictures (the script still walks every step). `DOCS_PEEK=<dir>` also saves plain JPG views of the screens, which helps when placing a new mark.

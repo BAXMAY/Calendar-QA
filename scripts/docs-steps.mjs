@@ -37,7 +37,6 @@ export async function captureSteps(ui) {
   };
   const B = (text, extra = {}) => ({ text, tag: 'button', ...extra });
   // A sidebar filter button on Schedule ("Site ▾", "Site · 2 ▾" …).
-  const F = (label) => ({ re: '^' + label + '(?![A-Za-z])', tag: 'button', within: { css: 'aside, [class*=sidebar]' } });
 
   // ---------- 1.2 Sign in and change password ----------
   await ui.signOut();
@@ -264,7 +263,6 @@ export async function captureSteps(ui) {
     { find: { title: 'Clear all active filters' }, n: 1, pad: 3, en: 'Clear all', th: 'Clear all', side: 'right' },
   ]);
   await clickOn(CARD('Proseware Optics'));
-  const DAY = { re: '^(Monday|Tuesday|Wednesday|Thursday|Friday)$', grow: { w: 420, h: 120 } };
   const ICON = (title) => ({ css: `button[title="${title}"]`, last: true });
   await stepShot('find-2-day', [
     { find: ICON('Audit Results'), n: 2, pad: 2, en: 'Audit Results', th: 'Audit Results (ผลตรวจ)', side: 'top', dx: -70 },
@@ -479,27 +477,4 @@ export async function captureSteps(ui) {
     { find: { re: '^Jordan Lee$', nth: 1, grow: { w: 140, h: 30 } }, n: 3, pad: 4, en: 'Who made the change', th: 'ผู้ที่ทำการเปลี่ยนแปลง', side: 'bottom' },
     { find: { css: 'td:last-child, [role=cell]:last-child', nth: 0 }, n: 3, pad: 4, en: 'When (your local time)', th: 'เวลา (ตามเวลาเครื่องของคุณ)', side: 'bottom' },
   ], { crop: 'band', minH: 260 });
-
-  // ---------- Phone ----------
-  await ui.p('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await sleep(500);
-  await clickOn(NAV('Schedule'));
-  const BOTTOM = [{ text: 'Schedule', tag: 'button', last: true }, { text: 'History', tag: 'button', last: true }];
-  await stepShot('phone-1-nav', [
-    { find: BOTTOM, n: 1, pad: 4, en: 'On a phone the pages are in the bottom bar', th: 'บนมือถือ หน้าต่างๆ อยู่ที่แถบด้านล่าง', side: 'top', maxw: 260 },
-  ], { minH: 300 });
-  await stepShot('phone-2-period', [
-    { find: [{ text: 'December 2026', last: true }, { text: 'Today', tag: 'button', up: 1 }], n: 2, pad: 4, en: 'The period you are viewing, with Today and arrows to move', th: 'ช่วงเวลาที่กำลังดู พร้อมปุ่ม Today และลูกศรเลื่อน', side: 'bottom', maxw: 280 },
-  ], { minH: 300 });
-  const D9 = { text: '9', grow: { w: 36, h: 36 } };
-  await clickOn(D9, 500);
-  await stepShot('phone-3-month', [
-    { find: D9, n: 3, pad: 3, en: 'One dot per appointment, in its status colour. Tap a day.', th: 'จุดหนึ่งจุดต่อหนึ่งนัดหมาย เป็นสีตามสถานะ แตะวันที่', side: 'top', maxw: 240 },
-    { find: CARD('Litware Power', { last: true }), n: 3, pad: 3, en: 'Its appointments are listed below the calendar', th: 'นัดหมายของวันนั้นแสดงใต้ปฏิทิน', side: 'bottom', maxw: 240 },
-  ], { minH: 600 });
-  await clickOn({ text: 'Table', tag: 'button', last: true });
-  await stepShot('phone-4-filters', [
-    { find: { re: 'Filters$', tag: 'button' }, n: 4, pad: 3, en: 'In Table, Filters opens the filters', th: 'ในหน้า Table ปุ่ม Filters ใช้เปิดตัวกรอง', side: 'bottom', maxw: 240 },
-  ], { minH: 400 });
-  await ui.p('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
 }
