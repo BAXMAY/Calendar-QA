@@ -168,6 +168,24 @@ export interface ApptCardColors {
 }
 
 /**
+ * The month (an offset from June 2026) the Month view opens on. Month and Year views keep the
+ * month they show. From Week view it is the current month when the current week is shown, and
+ * otherwise the month that holds most of the week's working days (the month of its Wednesday).
+ */
+export function monthOffsetWhenOpeningMonth(
+  from: State['timeScale'],
+  weekOffset: number,
+  monthOffset: number,
+  todayWeekOffset: number,
+  todayMonthOffset: number,
+): number {
+  if (from === 'month' || from === 'year') return monthOffset;
+  if (weekOffset === todayWeekOffset) return todayMonthOffset;
+  const wednesday = new Date(2026, 5, 29 + weekOffset * 7 + 2);
+  return (wednesday.getFullYear() - 2026) * 12 + (wednesday.getMonth() - 5);
+}
+
+/**
  * A stored appointment ready for getApptCardColors: its type, and the date range of its whole
  * multi-day series, so every day of an appointment that has started is judged the same way the
  * Schedule cards judge it. Use for raw rows (Table rows, phone month dots).
@@ -961,9 +979,7 @@ export function useScheduler() {
     setState((s) => {
       const patch: Partial<State> = { timeScale: sc, selected: null, sidebarOpen: false };
       if (sc === 'month') {
-        // show the month containing the week currently being viewed
-        const weekMonday = new Date(2026, 5, 29 + s.weekOffset * 7);
-        patch.monthOffset = (weekMonday.getFullYear() - 2026) * 12 + (weekMonday.getMonth() - 5);
+        patch.monthOffset = monthOffsetWhenOpeningMonth(s.timeScale, s.weekOffset, s.monthOffset || 0, todayWeekOffset, todayMonthOffset);
       } else if (sc === 'week') {
         if (s.monthSelectedDate) {
           // a specific date was clicked in Month view — jump to its week
