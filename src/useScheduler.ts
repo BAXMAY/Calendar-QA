@@ -76,6 +76,8 @@ import { authClient } from './utils/authClient';
 import { getActiveDropdownOptions } from './utils/auditOptionsHelper';
 import { findSiteConflicts, siteConflictMessage, slotISO } from './utils/siteBooking';
 import { newRecordId } from './utils/recordId';
+import { saveAfter } from './utils/saveAfter';
+import { formatNoteTime, noteInitials } from './utils/noteMeta';
 
 /** The days (yyyy-mm-dd) an appointment's whole series already holds. Day rules set after the
  *  booking do not apply to them, so the appointment can still be edited in place or moved away. */
@@ -1574,11 +1576,16 @@ export function useScheduler() {
       dateRange: cloneDateStr,
     });
   };
+  // A new note carries the signed-in name and the time; the Worker stores the same from the session.
+  const newNote = (text: string) => {
+    const who = S.currentUser?.name || S.currentUser?.username || 'Unknown user';
+    return { id: newRecordId('c'), who, initials: noteInitials(who), text, ago: new Date().toISOString(), color: '#2756d6' };
+  };
   const addComment = () => {
     const aid = S.selected;
     const t = S.draft.trim();
     if (!aid || !t) return;
-    const comment = { id: newRecordId('c'), who: 'You', initials: 'YO', text: t, ago: 'just now', color: '#2756d6' };
+    const comment = newNote(t);
     api.createComment(aid, comment).catch(reportSaveFailure);
     setState((s) => {
       const list = (s.comments[aid] || []).concat([comment]);
@@ -2260,6 +2267,8 @@ export function useScheduler() {
     const newAuditors = Array.from(new Set(newAuditorRaw.split(',').map((s) => s.trim()).filter(Boolean)));
     const newAuditorPrimary = newAuditors[0] || 'Unassigned';
     let finalEngId = target.eng;
+    // A QMS Host typed in for the first time must be stored before any appointment points at it.
+    let hostSaved: Promise<unknown> = Promise.resolve();
     let updatedEngineers = S.engineers;
 
     if (newAuditorPrimary && newAuditorPrimary !== 'Unassigned') {
@@ -2288,7 +2297,8 @@ export function useScheduler() {
             subDepartments: [],
             isMaster: false,
           };
-          api.createEngineer(newEng).catch(reportSaveFailure);
+          hostSaved = api.createEngineer(newEng);
+          hostSaved.catch(reportSaveFailure);
           finalEngId = newEngId;
           updatedEngineers = S.engineers.concat([newEng]);
         }
@@ -2554,7 +2564,7 @@ export function useScheduler() {
         results: reconciledResults,
       };
 
-      api.updateAssignment(target.id, {
+      saveAfter(hostSaved, () => api.updateAssignment(target.id, {
         eng: finalEngId,
         seriesId,
         groupId: seriesId,
@@ -2563,7 +2573,7 @@ export function useScheduler() {
         ...fields,
         department: hostDept || '',
         results: reconciledResults,
-      }).catch(reportSaveFailure);
+      }), reportSaveFailure);
 
       // Synchronize seriesId, groupId, and reconciledResults to all sibling days across the series
       const otherSiblings = siblings.filter((x) => x.id !== target.id);
@@ -2657,8 +2667,8 @@ export function useScheduler() {
     const droppedIds = reuseIds.slice(slots.length);
 
     updated.forEach((a, i) => {
-      if (i < siblings.length) api.updateAssignment(a.id, { eng: a.eng, day: a.day, week: a.week, seriesId: a.seriesId, groupId: a.groupId, createdAt: a.createdAt, updatedAt: a.updatedAt, ...fields, department: hostDept || '' }).catch(reportSaveFailure);
-      else api.createAssignment(a).catch(reportSaveFailure);
+      if (i < siblings.length) saveAfter(hostSaved, () => api.updateAssignment(a.id, { eng: a.eng, day: a.day, week: a.week, seriesId: a.seriesId, groupId: a.groupId, createdAt: a.createdAt, updatedAt: a.updatedAt, ...fields, department: hostDept || '' }), reportSaveFailure);
+      else saveAfter(hostSaved, () => api.createAssignment(a), reportSaveFailure);
     });
     droppedIds.forEach((id: string) => api.deleteAssignment(id).catch(reportSaveFailure));
 
@@ -4163,14 +4173,14 @@ export function useScheduler() {
       who: m.who,
       initials: m.initials,
       text: m.text,
-      ago: m.ago,
+      ago: formatNoteTime(m.ago),
       color: m.color,
       avatarStyle: sx({ width: '22px', height: '22px', borderRadius: '50%', background: m.color || '#2756d6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '9.5px', fontWeight: 600, flexShrink: 0 }),
       onDelete: () => removeComment(a.id, m.id),
     }));
     const onAddNote = (text: string) => {
       if (!text.trim()) return;
-      const comment = { id: newRecordId('c'), who: 'You', initials: 'YO', text: text.trim(), ago: 'just now', color: '#2756d6' };
+      const comment = newNote(text.trim());
       api.createComment(a.id, comment).catch(reportSaveFailure);
       setState((s) => {
         const list = (s.comments[a.id] || []).concat([comment]);

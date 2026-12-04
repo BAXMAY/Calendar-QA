@@ -1141,11 +1141,15 @@ async function routeApi(request: Request, env: Env, path: string, ctx: RouteCont
     }
 
     // --- comments ---
+    // Notes: the author comes from the session and the time (`ago`, ISO) from the server clock.
     if (method === 'POST' && path === 'comments') {
-      const { id, assignmentId, who, initials, text, ago, color } = body || {};
+      const { id, assignmentId, text, color } = body || {};
+      const who = String(sessionUser?.name || sessionUser?.username || 'Unknown user');
+      const initials = who.split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || '?';
+      const ago = new Date().toISOString();
       await DB.prepare('INSERT INTO comments (id, assignment_id, who, initials, text, ago, color) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, assignmentId, who || '', initials || '', text || '', ago || '', color || '#0f9d8c').run();
-      return json({ id }, 201);
+        .bind(id, assignmentId, who, initials, text || '', ago, color || '#0f9d8c').run();
+      return json({ id, who, initials, ago }, 201);
     }
     const commentMatch = path.match(/^comments\/(.+)$/);
     if (commentMatch && method === 'DELETE') {
