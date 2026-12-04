@@ -196,9 +196,9 @@ Do not add a form field without its API and database path. Do not break old rows
 ### 7.3 Add an API route
 
 1. Define request and response types and add the client method in `src/api.ts`.
-2. Add the route in `handleApi()` in `worker/index.ts`; check method, payload, and errors.
+2. Add the route in `routeApi()` in `worker/index.ts`; check method, payload, and errors. A write by a signed-in user goes into the change log by itself; if the route replaces or removes a stored record, add it to `beforeTarget()` and `readBefore()` in `worker/changeLog.ts` so the log keeps the record as it was.
 3. Bind every request value with `DB.prepare(...).bind(...)`. Never build SQL from strings.
-4. Remember that `admin` is not enforced server-side yet (see the [IT Handover](it-handover.md#4-security-findings)), and that the Worker does not validate required fields. Add explicit checks if the route needs them.
+4. For an admin-only route, call `requireAdmin()` first and return its answer if it refuses. The Worker does not validate required fields (see the [IT Handover](it-handover.md#42-decisions-still-open)); add explicit checks if the route needs them.
 
 ### 7.4 Change status colors or rules
 
@@ -280,11 +280,11 @@ There is no staging environment in `wrangler.toml`. Local is not staging, and pr
 
 ## 11. Security notes
 
-Read the [security findings](it-handover.md#4-security-findings) before widening access. In short:
+Read the [security section of the IT Handover](it-handover.md#4-security), including the decisions still open, before widening access. In short:
 
 - The Worker enforces `admin` with `requireAdmin()` on user management, QMS Host edits and removals, removing a site, plants, holiday rules, option order and the change log. Adding hosts and option values, and removing other option values, stay open to every signed-in user because the appointment form does that. In the browser, `useScheduler.ts` does the same: a `user` adds a new host instead of renaming one, and only an admin's browser tidies the site list.
 - The Worker still trusts the browser for required fields and holiday rules, and the last save wins. New record ids are random (`newRecordId()` in `src/utils/recordId.ts`: the type letter plus 32 hex characters), so two people creating at once no longer collide. Older ids such as `a123` stay as they are.
-- `localStorage` keeps the full calendar snapshot (including `customHolidays` and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out. This is kept on purpose (see the IT handover, finding 4). When the server answers 401, `calendar:unauthorized` (`src/api.ts`) sends the user back to the sign-in screen, but the cached copy stays.
+- `localStorage` keeps the full calendar snapshot (including `customHolidays` and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out. This is kept on purpose (see the open decisions in the IT Handover). When the server answers 401, `calendar:unauthorized` (`src/api.ts`) sends the user back to the sign-in screen, but the cached copy stays.
 - History records the real user and time, but the description is written by the browser. For what actually changed, use the server change log (`change_log`), which the Worker writes itself; admins download it from **History**.
 - Self sign-up is removed from `Login.tsx`; Admins create accounts and reset passwords in **Manage → User & Role** (`PATCH /api/users/:id/password`). Passwords are stored with PBKDF2-SHA-256 at 100,000 iterations, the most Workers allow (`worker/auth.ts`); `verifyPassword()` still accepts the old SHA-256 form and asks the caller to store the new one. The minimum is 8 characters (`MIN_PASSWORD_LENGTH`, in both `worker/auth.ts` and `src/utils/authClient.ts`). An unknown User ID costs the same work as a wrong password (`burnPasswordCheck()`).
 - Never log credentials, cookies, session tokens, registration codes, or unneeded customer data.

@@ -1,6 +1,6 @@
 # IT Handover
 
-Everything UTAC IT needs to take over UTAC QA Calendar (QMS-CASS): what to verify, who should own what, the security findings and what is still open, the known issues, and how to release, migrate, recover, and respond to incidents. For how the code works, see the [Developer Guide](developer-guide.md).
+Everything UTAC IT needs to take over UTAC QA Calendar (QMS-CASS): what to verify, who should own what, how the app is protected and which security decisions are still open, the known issues, and how to release, migrate, recover, and respond to incidents. For how the code works, see the [Developer Guide](developer-guide.md).
 
 > [!IMPORTANT]
 > Reviewed against the repository on 4 December 2026. The live Cloudflare account, URL, deployed version, and database have **not** been verified from the repository. Confirm them before treating this as a production runbook.
@@ -56,27 +56,37 @@ Replace each role with a named person and escalation contact during the formal h
 2. Confirm the production Worker, URL or custom domain, D1 database, deployed version, Cloudflare account, and GitHub repository ownership. Record them in the company's service register, not in a public document.
 3. Confirm that self-registration remains disabled (`REGISTRATION_CODE` unset unless `/api/auth/register` is intentionally needed) and verify the Admin account creation/password-reset workflow.
 4. Create IT-owned secrets and API access. Do not reuse a developer's personal Cloudflare credentials.
-5. Review the [security findings](#4-security-findings) and [known issues](#7-known-application-issues) with IT Security and the QA data owner; assign an owner and decision to each.
+5. Review the [open security decisions](#42-decisions-still-open) and [known issues](#7-known-application-issues) with IT Security and the QA data owner; assign an owner and decision to each.
 6. Name the release approver, rollback decision-maker, support contact, data classification, retention, RPO / RTO, and escalation path.
 7. Check D1 recovery coverage on the current Cloudflare plan and rehearse a recovery outside production.
 8. Agree what proves a release succeeded: tests, lint and build, sign-in and sign-out, create / edit / delete, Excel download, D1 persistence seen from a second browser, and a clean Worker error log.
 
-## 4. Security findings
+## 4. Security
 
-The review of November 2026 found eight issues. Five are now fixed in the code, one is partly fixed, one was kept on purpose (the browser copy of the calendar), and one needs a policy decision (admin governance). The table gives the status of each one.
+What protects the app today, and the security decisions IT still has to make. Decide each open item before broad production use.
 
-| # | Finding | Status | What is still open |
+### 4.1 Controls in place
+
+- **Roles enforced by the server.** The Worker refuses (403) a `user` who tries to edit or remove a QMS Host, remove a site, change plants, holiday rules or the order of an option list, manage accounts, or read the change log (`requireAdmin()`). Adding a QMS Host or an option value, and removing a value from other option lists, are open to every signed-in user, because the appointment form does that while booking. A QMS Host who still has appointments cannot be removed (409).
+- **Passwords.** Stored with PBKDF2-SHA-256 at 100,000 iterations (the most Cloudflare Workers allows) with a random salt per password. Older SHA-256 hashes are replaced the next time their owner signs in. Passwords need at least 8 characters. Hashes are compared in constant time, and an unknown User ID gets the same message and takes the same time as a wrong password.
+- **Sign-in lock.** Five wrong passwords in a row (sign-in and **Change password** count together) lock that User ID for 15 minutes. An admin password reset lifts the lock. Anyone who knows a User ID can therefore lock that account for 15 minutes.
+- **Sessions.** Random tokens stored only as hashes in D1 and sent in an HttpOnly, `SameSite=Lax` cookie (`Secure` over HTTPS). Changing or resetting a password ends all of that account's sessions. When a session has ended, the app returns to the sign-in screen.
+- **Server change log.** The Worker records every successful change made through the API in `change_log`: the signed-in account, the server time, the method and path, the request, and, for an edit or a deletion, the record as it was just before. Passwords, password hashes, salts, tokens and codes are removed before saving. No API route edits or deletes these rows. Admins download it from **History → Download change log** as a CSV file. The History page stays as the readable summary that the browser writes.
+- **Record ids.** New appointments, orders, QMS Hosts and notes get random 128-bit ids, so two people creating at the same moment cannot collide.
+- **Errors.** A 500 response shows only a general message with an 8-character reference. The Worker logs the full error under that reference, and Workers Logs is turned on in `wrangler.toml`.
+- **Requests and dependencies.** The Worker rejects cross-origin requests, and all SQL uses bound parameters. `npm audit --omit=dev` reported no known vulnerabilities on 4 December 2026; run it at every release ([5.1](#51-code-release)).
+
+### 4.2 Decisions still open
+
+| # | Topic | Current state | Decision needed |
 |---|---|---|---|
-| 1 | **Admin-only actions were checked only in the browser.** A signed-in `user` could call the QMS Host, site, holiday and option APIs directly. | **Fixed.** The Worker now refuses (403) a non-admin request that edits or removes a QMS Host, removes a site from the site list, changes plants, changes holiday rules or the order of an option list, manages accounts, or reads the change log. Removing a QMS Host who still has appointments is refused for everyone (409); before, it silently deleted all of that host's appointments. Adding a QMS Host or an option value, and removing a value from other option lists, stay open to every signed-in user, because the appointment form does that while booking. The change log records who did it. | Nothing, unless IT also wants option lists to be admin-only. Then only an admin could add a new customer or purpose while booking. |
-| 2 | **Admin governance.** Admins create accounts, promote a `user` to `admin`, reset passwords, and delete `user` accounts in **Manage → User & Role**. Admins cannot delete another admin from the app. The Worker promotes the oldest account to admin whenever no admin exists. | **Open (policy).** No code change. | Agree an account lifecycle and admin governance process, or move to company SSO. |
-| 3 | **Weak password storage and no protection against guessing.** Passwords used fast salted SHA-256 with a 4-character minimum, there was no lockout, error messages showed whether an account existed, and the hash comparison was not constant-time. | **Fixed, except SSO / MFA.** Passwords are stored with PBKDF2-SHA-256 (100,000 iterations, the most Cloudflare Workers allows, with a random salt per password). Older passwords are stored again in the new form the next time each person signs in. New passwords need at least 8 characters. After 5 wrong passwords in a row, that User ID is locked for 15 minutes; sign-in and **Change password** count together, and an admin password reset lifts the lock. An unknown User ID gets the same message and takes the same time as a wrong password, and hashes are compared in constant time. | SSO and MFA are still a decision for IT Security. Accounts whose owner never signs in again keep the old SHA-256 hash; reset those passwords if that matters. Anyone who knows a User ID can lock that account for 15 minutes. |
-| 4 | **Business data stays in the browser after sign-out.** The copy of the schedule, option lists, notes and History entries not yet saved remain in `localStorage` (see section 1). | **Kept by decision.** The copy stays so the app opens quickly and keeps working through short outages. Two related problems are fixed: when the server reports that the session has ended, the app now returns to the sign-in screen instead of showing the cached calendar, and changing a password no longer stores a password hash in the browser. | Shared or unmanaged computers must be covered by IT device policy, for example one Windows account per person, or clearing browser data on shared PCs. |
-| 5 | **History was not proof of what changed.** The browser wrote each History entry, so a change was recorded only if the browser sent it, and QMS Host roster changes were not recorded. | **Fixed.** The Worker now writes its own change log (`change_log`, migration `0023`). It records every successful change made through the API: the signed-in account, the server time, the method and path, the request, and, for an edit or a deletion, the record as it was just before. Passwords, password hashes, salts, tokens and codes are removed before saving. No API route edits or deletes these rows. Admins download it from **History → Download change log** as a CSV file. The History page stays as the readable summary. | Decide how long to keep the change log; it grows with every change and nothing deletes old rows. Limit who can open D1 in Cloudflare, because anyone with D1 access can still change the table directly. |
-| 6 | **The Worker trusts the browser.** Ids were made by a counter in each browser, so two people creating at the same moment could get the same id, which failed a save or merged two appointments. Required fields and holiday rules are checked only in the browser, and edits are last-write-wins. | **Partly fixed.** New ids for appointments, orders, QMS Hosts and notes are now random 128-bit values, so they no longer collide. | Required fields and holiday rules are still checked only in the browser, and the last save wins. Add server-side checks if the data must be protected against direct API use. The change log shows who wrote what. |
-| 7 | **Server errors showed internal details and were not logged.** | **Fixed.** A 500 response now shows only a general message with an 8-character reference. The Worker writes the full error, with that reference, the method and the path, to its log, and `wrangler.toml` turns on Workers Logs. | Set up an alert on Worker errors if IT wants one. |
-| 8 | **An unused dependency with security advisories (`xlsx@0.18.5`).** | **Fixed.** `xlsx` is removed. `npm audit --omit=dev` reports no known vulnerabilities on 4 December 2026. | Run `npm audit --omit=dev` at every release ([5.1](#51-code-release)). |
-
-Other controls already in place: sessions are random tokens stored only as hashes in D1 and sent in an HttpOnly, `SameSite=Lax` cookie (`Secure` over HTTPS); changing or resetting a password ends all of that account's sessions; the Worker rejects cross-origin requests; all SQL uses bound parameters.
+| 1 | Admin governance | Admins create accounts, promote a `user` to `admin`, reset passwords, and delete `user` accounts in **Manage → User & Role**. Admins cannot delete another admin from the app. The Worker promotes the oldest account to admin whenever no admin exists. | Agree an account lifecycle and admin governance process, or move to company SSO. |
+| 2 | SSO and MFA | Sign-in uses a User ID and password only. | IT Security to decide whether SSO or MFA is required. |
+| 3 | Browser copy of the calendar | After sign-out, the browser keeps the schedule copy, option lists, notes and History entries not yet saved in `localStorage` (see section 1). This is on purpose, so the app opens quickly and keeps working through short outages. | Cover shared or unmanaged computers with IT device policy, for example one Windows account per person, or clearing browser data on shared PCs. |
+| 4 | Server-side data checks | Required fields and holiday rules are checked only in the browser, and the last save wins. | Decide whether the Worker must also check them, to protect the data against direct API use. The change log shows who wrote what. |
+| 5 | Change log retention and access | The change log grows with every change, and nothing deletes old rows. Anyone with D1 access in Cloudflare can still change the table directly. | Decide how long to keep it, and limit who can open D1. |
+| 6 | Who may edit option lists | Every signed-in user can add option values and remove them, except sites. | Keep this, or make it admin-only. Then only an admin could add a new customer or purpose while booking. |
+| 7 | Old password hashes | Accounts whose owner never signs in again keep the old SHA-256 hash. | Reset those passwords if that matters. |
 
 ## 5. Release and database runbook
 
@@ -143,8 +153,7 @@ Complete jointly, with an owner and evidence for each line.
 - [ ] Live Worker, URL or domain, D1 database, secrets, and deployed version recorded in an approved internal location.
 - [ ] Production migration state inspected (including `0022` and `0023`); database recovery rehearsed outside production.
 - [ ] An admin has downloaded the change log from **History**, and a test lockout was cleared by an admin password reset.
-- [ ] Registration, admin lifecycle, and role-enforcement findings reviewed by IT Security and QA.
-- [ ] Browser cache, audit-trail, and data-retention findings addressed or formally accepted by the data owner.
+- [ ] Every open decision in [4.2](#42-decisions-still-open) has an owner and a recorded outcome, agreed by IT Security and the QA data owner.
 - [ ] Known application issues triaged, each with an owner or an accepted risk.
 - [ ] Release, rollback, monitoring, support, RPO / RTO, and escalation owners assigned.
 - [ ] QA users have validated the agreed audit workflows and exports.
