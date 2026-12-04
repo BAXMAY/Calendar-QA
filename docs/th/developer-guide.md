@@ -77,7 +77,7 @@ Vite ที่ `http://localhost:5173` เหมาะกับงาน layout 
 | `npm run dev:worker` | build แล้ว `wrangler dev` กับ local D1 |
 | `npm run build` | ตรวจ type (`tsc -b`) และ bundle ด้วย Vite |
 | `npm run lint` | `oxlint` |
-| `npm test` | regression test การแยกประเภท Customer / Internal Audit และเกณฑ์ว่าการตรวจใดนับว่ามีผลตรวจแล้ว |
+| `npm test` | regression test ใน `tests/`: ประเภทการตรวจและผลตรวจ การจองไซต์ กฎของวัน สีการ์ด คอลัมน์ตาราง ข้อมูลล่าสุดจากเซิร์ฟเวอร์ การเก็บรหัสผ่านและการล็อกการเข้าสู่ระบบ id ของรายการ และ change log ของเซิร์ฟเวอร์ |
 | `npm run preview` | ดูตัวอย่าง production build |
 | `npm run migrate:local` | apply migration กับ local D1 |
 | `npm run migrate:remote` | apply migration กับ D1 ใน `wrangler.toml` (production) |
@@ -110,7 +110,9 @@ Vite ที่ `http://localhost:5173` เหมาะกับงาน layout 
 | `custom_holidays` | `date` | กฎวันหยุด shutdown no-customer-audit และ working-day พร้อมไซต์ที่ล็อก |
 | `activity` | `id` | activity feed แบบเก่า (แสดงในหน้า Profile) และแถว audit ของการเปลี่ยนวันหยุด โดยระบุบัญชีที่ sign-in อยู่ หน้า History ไม่ได้ใช้ตารางนี้ |
 | `history_log` | `id` | History ที่ใช้ร่วมกัน (migration `0021`): หนึ่งแถวต่อหนึ่งการเปลี่ยนแปลง โดย Worker กำหนดผู้ใช้และเวลาจาก session ส่วน action, entity, คำอธิบาย และ metadata มาจากเบราว์เซอร์ |
-| `users` | `id` | ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท (`admin` / `user`) และ `engineer_id` (ไม่บังคับ) |
+| `users` | `id` | ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท (`admin` / `user`) และ `engineer_id` (ไม่บังคับ) hash ใหม่อยู่ในรูป `pbkdf2-sha256$<iterations>$<hex>` ส่วน hash ที่เป็น hex ล้วนคือรูปแบบ SHA-256 เดิม ซึ่งจะถูกแทนที่เมื่อเจ้าของเข้าสู่ระบบครั้งถัดไป |
+| `login_attempts` | `username` | การเข้าสู่ระบบที่ไม่สำเร็จต่อ User ID ตัวพิมพ์เล็ก (migration `0022`): จำนวนครั้ง เวลาที่การล็อกสิ้นสุด และเวลาที่ผิดครั้งล่าสุด |
+| `change_log` | `id` | change log ของเซิร์ฟเวอร์ (migration `0023`): หนึ่งแถวต่อการเปลี่ยนแปลงผ่าน API ที่สำเร็จ Worker เป็นผู้เขียน มีผู้ใช้ เวลาของเซิร์ฟเวอร์ method, path, status คำขอ และข้อมูลของรายการก่อนเปลี่ยน (JSON ที่นำข้อมูลลับออกแล้ว) |
 | `sessions` | `token_hash` | session ฝั่งเซิร์ฟเวอร์ (เชื่อม `users` เชิงตรรกะ ไม่มี foreign key) แถวที่หมดอายุแล้วไม่ถูกลบทิ้ง |
 
 อ่าน migration ตามลำดับเลขตั้งแต่ `0001_init.sql` ห้ามแก้ migration ที่อาจ apply ไปแล้ว ให้เพิ่มไฟล์หมายเลขถัดไป
@@ -123,28 +125,31 @@ Worker ยังแก้ schema ตอน runtime ด้วย: ใน request 
 
 ## 5. API
 
-ทุก route อยู่ใต้ `/api/` แบบ same-origin Worker ตอบ request ข้าม origin (ตรวจ Origin หรือ `Sec-Fetch-Site`) ด้วย 403 "Cross-origin request denied." ทุก route ต้องมี session ที่ใช้ได้ ยกเว้น `auth/session` (ตอบ 401 เอง), `auth/logout`, `auth/login`, `auth/register` และ `auth/reset-password` ส่วน alias `auth/signin`, `auth/signup` และ `auth/reset` ทำงานเหมือนกัน
+ทุก route อยู่ใต้ `/api/` แบบ same-origin Worker ตอบ request ข้าม origin (ตรวจ Origin หรือ `Sec-Fetch-Site`) ด้วย 403 "Cross-origin request denied." ทุก route ต้องมี session ที่ใช้ได้ ยกเว้น `auth/session` (ตอบ 401 เอง), `auth/logout`, `auth/login`, `auth/register` และ `auth/reset-password` ส่วน alias `auth/signin`, `auth/signup` และ `auth/reset` ทำงานเหมือนกัน route ที่ระบุว่าเฉพาะ Admin จะตอบ 403 ให้บัญชี `user` (`requireAdmin()`)
+
+ทุก `POST`, `PUT`, `PATCH` หรือ `DELETE` ที่สำเร็จจากผู้ใช้ที่เข้าสู่ระบบ ยกเว้น `auth/*`, `history` และ `activity` จะถูกเขียนลง `change_log` ด้วย `handleApi()` อ่านข้อมูลของรายการที่คำขอกำลังจะแทนที่หรือลบ เรียก `routeApi()` แล้วเมื่อ status ต่ำกว่า 400 จึงเก็บแถวนั้น (`worker/changeLog.ts`) หากเขียนแถวไม่สำเร็จ จะบันทึก error ไว้โดยไม่ย้อนการเปลี่ยนแปลง
 
 | Route | Methods | หน้าที่ |
 |---|---|---|
 | `auth/session` | `GET` | session ปัจจุบัน |
-| `auth/login` | `POST` | เข้าสู่ระบบ |
+| `auth/login` | `POST` | เข้าสู่ระบบ ใส่รหัสผ่านผิด 5 ครั้งติดกันสำหรับ User ID เดียว (นับรวมกับ `auth/reset-password`) จะล็อก User ID นั้น 15 นาที: ตอบ 429 User ID ที่ไม่มีอยู่จะได้ 401 แบบเดียวกับรหัสผ่านผิด |
 | `auth/register` | `POST` | สมัคร ต้องใช้ `REGISTRATION_CODE` (ตอบ 403 หากไม่ได้ตั้งค่าไว้) |
-| `auth/reset-password` | `POST` | เปลี่ยนรหัสผ่านโดยใช้รหัสผ่าน**ปัจจุบัน** (ไม่มีการรีเซ็ตกรณีลืมรหัสผ่าน) และยกเลิกทุก session ของบัญชี |
+| `auth/reset-password` | `POST` | เปลี่ยนรหัสผ่านโดยใช้รหัสผ่าน**ปัจจุบัน** (ไม่มีการรีเซ็ตกรณีลืมรหัสผ่าน) และยกเลิกทุก session ของบัญชี รหัสผ่านปัจจุบันที่ผิดนับรวมในการล็อก |
 | `auth/logout` | `POST` | ยกเลิก session ปัจจุบัน |
 | `state` | `GET` | ข้อมูลทั้งหมดที่แอปใช้ตอนเริ่ม |
 | `assignments` · `assignments/:id` | `GET` `POST` · `PUT` `DELETE` | วันของนัดหมาย `PUT` จะ merge body บางส่วนเข้ากับแถวที่เก็บไว้ |
 | `orders` · `orders/:id` | `GET` `POST` · `PUT` `DELETE` | Orders `DELETE` จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย |
-| `users` · `users/:id/role` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `DELETE` | จัดการผู้ใช้สำหรับ Admin เท่านั้น: ดูรายการ สร้างบัญชี `user` เลื่อนสิทธิ์ `user` เป็น `admin` และลบ `user` (ห้ามสร้างหรือลบ `admin` โดยตรง) |
-| `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Host `DELETE` จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย |
-| `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | plant แบบเก่า (UI ไม่ได้ใช้) |
+| `users` · `users/:id/role` · `users/:id/password` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `PATCH`/`PUT` · `DELETE` | จัดการผู้ใช้สำหรับ Admin เท่านั้น (การรีเซ็ตรหัสผ่านปลดการล็อกด้วย): ดูรายการ สร้างบัญชี `user` เลื่อนสิทธิ์ `user` เป็น `admin` และลบ `user` (ห้ามสร้างหรือลบ `admin` โดยตรง) |
+| `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Host `POST` เปิดให้ทุกคนที่เข้าสู่ระบบ เพราะฟอร์มนัดหมายเพิ่ม host ได้ `PUT` และ `DELETE` เฉพาะ Admin `DELETE` ตอบ 409 ตราบที่ยังมีนัดหมายใช้ host นั้นอยู่ |
+| `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | plant แบบเก่า (UI ไม่ได้ใช้) การเขียนทำได้เฉพาะ Admin |
 | `comments` · `comments/:id` | `POST` · `DELETE` | บันทึกของวัน |
 | `history` | `GET` `POST` | History ที่ใช้ร่วมกัน `GET` คืนค่าทีละหน้าโดยเรียงจากใหม่ไปเก่า (`before`, `beforeId`, `limit` สูงสุด 500 ค่าเริ่มต้น 200) `POST` เก็บหนึ่งรายการ โดย Worker กำหนดผู้ใช้และเวลา และตรวจชื่อ action และ entity |
 | `activity` | `POST` | activity feed แบบเก่า |
-| `options` · `options/reorder` | `POST` `DELETE` · `PUT` | ค่าของ dropdown และลำดับ |
-| `holidays` · `holidays/:date` · `holidays/reset` | `GET` `POST` `DELETE` · `DELETE` · `POST` | กฎวัน ลบหลายรายการ รีเซ็ตทั้งปี ทุกการเปลี่ยนแปลงจะเขียนแถว `activity` |
+| `options` · `options/reorder` | `POST` `DELETE` · `PUT` | ค่าของ dropdown และลำดับ `POST` และ `DELETE` เปิดให้ทุกคนที่เข้าสู่ระบบ ยกเว้นการลบ `site_code` (ไซต์) ซึ่งทำได้เฉพาะ Admin ส่วน `reorder` เฉพาะ Admin |
+| `change-log` | `GET` | เฉพาะ Admin: change log ของเซิร์ฟเวอร์ เรียงจากใหม่ไปเก่า (`limit` สูงสุด 5000 ค่าเริ่มต้น 500; `before` และ `beforeId` สำหรับหน้าถัดไป) ตอบ 503 จนกว่าจะ apply migration `0023` |
+| `holidays` · `holidays/:date` · `holidays/reset` | `GET` `POST` `DELETE` · `DELETE` · `POST` | กฎวัน ลบหลายรายการ รีเซ็ตทั้งปี การเขียนทำได้เฉพาะ Admin และทุกการเปลี่ยนแปลงจะเขียนแถว `activity` |
 
-session ใช้ cookie `qa_session` แบบ HttpOnly (`SameSite=Lax` และ `Secure` เฉพาะเมื่อใช้ HTTPS) เมื่อเลือก **Remember me** cookie จะอยู่ได้ 30 วัน หากไม่เลือก cookie จะไม่มีวันหมดอายุ จึงหมดไปเมื่อปิดเบราว์เซอร์ และเซิร์ฟเวอร์จะให้หมดอายุหลัง 12 ชั่วโมง ค่าคงที่อยู่ต้นไฟล์ `worker/index.ts` response 500 จะส่งข้อความ exception ดิบกลับไป และ Worker ไม่ได้ log ไว้
+session ใช้ cookie `qa_session` แบบ HttpOnly (`SameSite=Lax` และ `Secure` เฉพาะเมื่อใช้ HTTPS) เมื่อเลือก **Remember me** cookie จะอยู่ได้ 30 วัน หากไม่เลือก cookie จะไม่มีวันหมดอายุ จึงหมดไปเมื่อปิดเบราว์เซอร์ และเซิร์ฟเวอร์จะให้หมดอายุหลัง 12 ชั่วโมง ค่าคงที่อยู่ต้นไฟล์ `worker/index.ts` response 500 แสดงเพียง "Something went wrong on the server" พร้อมรหัสอ้างอิง 8 ตัวอักษร Worker บันทึก error, stack, method และ path ภายใต้รหัสอ้างอิงนั้นด้วย `console.error` และ `[observability]` ใน `wrangler.toml` เก็บไว้ใน Workers Logs
 
 ## 6. Business Logics
 
@@ -229,9 +234,10 @@ export อยู่ใน `TableView.tsx` (`handleExportExcel`, `handleExportCSV
 ก่อนส่ง review:
 
 ```bash
-npm test          # audit type and audit result regression tests
+npm test          # every regression test in tests/
 npm run lint
 npm run build
+npm audit --omit=dev
 ```
 
 จากนั้นทดสอบด้วยมือบน Worker + local D1 ตามส่วนที่แก้:
@@ -276,11 +282,11 @@ npm run build
 
 อ่าน [ข้อค้นพบด้านความปลอดภัย](it-handover.md#4-ข้อค้นพบด้านความปลอดภัย) ก่อนเปิดให้ใช้งานกว้างขึ้น โดยสรุป:
 
-- `admin` / `user` เป็นเพียงป้ายชื่อ ไม่ใช่สิทธิ์ฝั่งเซิร์ฟเวอร์ อย่าสมมติว่า route ของ Manage ใช้ได้เฉพาะ admin
-- Worker เชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และ id ถูกสร้างในเบราว์เซอร์
-- `localStorage` เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง `customHolidays` และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น
-- History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์
-- หน้า **Sign up** ถูกนำออกจาก `Login.tsx` แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน **Manage → User & Role** (`PATCH /api/users/:id/password`) รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร
+- Worker บังคับสิทธิ์ `admin` ด้วย `requireAdmin()` ในการจัดการผู้ใช้ การแก้ไขและลบ QMS Host การลบไซต์ plant กฎวันหยุด ลำดับตัวเลือก และ change log การเพิ่ม host และค่าตัวเลือก และการลบค่าตัวเลือกอื่น ยังเปิดให้ทุกคนที่เข้าสู่ระบบ เพราะฟอร์มนัดหมายทำสิ่งนี้ ในเบราว์เซอร์ `useScheduler.ts` ทำแบบเดียวกัน: บัญชี `user` จะเพิ่ม host ใหม่แทนการเปลี่ยนชื่อ host เดิม และมีเพียงเบราว์เซอร์ของ Admin ที่จัดรายการไซต์ให้เรียบร้อย
+- Worker ยังเชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และการบันทึกครั้งหลังสุดชนะ id ของรายการใหม่เป็นค่าสุ่ม (`newRecordId()` ใน `src/utils/recordId.ts`: ตัวอักษรบอกประเภทตามด้วย hex 32 ตัว) สองคนที่สร้างพร้อมกันจึงไม่ได้ id ชนกันอีก ส่วน id เดิมเช่น `a123` ยังคงเดิม
+- `localStorage` เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง `customHolidays` และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out โดยตั้งใจ (ดูคู่มือส่งมอบ IT ข้อค้นพบที่ 4) เมื่อเซิร์ฟเวอร์ตอบ 401 เหตุการณ์ `calendar:unauthorized` (`src/api.ts`) จะพาผู้ใช้กลับไปหน้าเข้าสู่ระบบ แต่ข้อมูลใน cache ยังอยู่
+- History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์ หากต้องการดูว่าเปลี่ยนอะไรจริง ให้ใช้ change log ของเซิร์ฟเวอร์ (`change_log`) ซึ่ง Worker เขียนเอง Admin ดาวน์โหลดได้จากหน้า **History**
+- หน้า **Sign up** ถูกนำออกจาก `Login.tsx` แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน **Manage → User & Role** (`PATCH /api/users/:id/password`) รหัสผ่านเก็บด้วย PBKDF2-SHA-256 จำนวน 100,000 รอบ ซึ่งเป็นค่าสูงสุดที่ Workers รองรับ (`worker/auth.ts`) `verifyPassword()` ยังรับรูปแบบ SHA-256 เดิมและแจ้งให้ผู้เรียกเก็บรูปแบบใหม่แทน ความยาวขั้นต่ำคือ 8 ตัวอักษร (`MIN_PASSWORD_LENGTH` ทั้งใน `worker/auth.ts` และ `src/utils/authClient.ts`) User ID ที่ไม่มีอยู่ใช้การคำนวณเท่ากับรหัสผ่านผิด (`burnPasswordCheck()`)
 - ห้าม log credential, cookie, session token, registration code หรือข้อมูลลูกค้าที่ไม่จำเป็น
 
 ## 12. แผนที่อ่านโค้ด
@@ -297,4 +303,6 @@ npm run build
 | Database schema | `migrations/` และฟังก์ชัน `ensure*()` ใน `worker/index.ts` |
 | การ release | `scripts/deploy.mjs` |
 | History | `HistoryView.tsx`, `logActivity()` และ `loadOlderHistory()` ใน `src/useScheduler.ts`, route `history` ใน `worker/index.ts` |
+| รหัสผ่านและการล็อกการเข้าสู่ระบบ | `worker/auth.ts`, route `auth/*` ใน `worker/index.ts` |
+| change log ของเซิร์ฟเวอร์ | `worker/changeLog.ts`, `handleApi()` ใน `worker/index.ts`, `downloadChangeLog()` ใน `HistoryView.tsx` |
 | การดูแลระบบจริง | [คู่มือส่งมอบ IT](it-handover.md) |

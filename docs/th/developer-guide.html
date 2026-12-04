@@ -91,7 +91,7 @@
 <tr><td><code>npm run dev:worker</code></td><td>build แล้ว <code>wrangler dev</code> กับ local D1</td></tr>
 <tr><td><code>npm run build</code></td><td>ตรวจ type (<code>tsc -b</code>) และ bundle ด้วย Vite</td></tr>
 <tr><td><code>npm run lint</code></td><td><code>oxlint</code></td></tr>
-<tr><td><code>npm test</code></td><td>regression test การแยกประเภท Customer / Internal Audit และเกณฑ์ว่าการตรวจใดนับว่ามีผลตรวจแล้ว</td></tr>
+<tr><td><code>npm test</code></td><td>regression test ใน <code>tests/</code>: ประเภทการตรวจและผลตรวจ การจองไซต์ กฎของวัน สีการ์ด คอลัมน์ตาราง ข้อมูลล่าสุดจากเซิร์ฟเวอร์ การเก็บรหัสผ่านและการล็อกการเข้าสู่ระบบ id ของรายการ และ change log ของเซิร์ฟเวอร์</td></tr>
 <tr><td><code>npm run preview</code></td><td>ดูตัวอย่าง production build</td></tr>
 <tr><td><code>npm run migrate:local</code></td><td>apply migration กับ local D1</td></tr>
 <tr><td><code>npm run migrate:remote</code></td><td>apply migration กับ D1 ใน <code>wrangler.toml</code> (production)</td></tr>
@@ -130,7 +130,9 @@
 <tr><td><code>custom_holidays</code></td><td><code>date</code></td><td>กฎวันหยุด shutdown no-customer-audit และ working-day พร้อมไซต์ที่ล็อก</td></tr>
 <tr><td><code>activity</code></td><td><code>id</code></td><td>activity feed แบบเก่า (แสดงในหน้า Profile) และแถว audit ของการเปลี่ยนวันหยุด โดยระบุบัญชีที่ sign-in อยู่ หน้า History ไม่ได้ใช้ตารางนี้</td></tr>
 <tr><td><code>history_log</code></td><td><code>id</code></td><td>History ที่ใช้ร่วมกัน (migration <code>0021</code>): หนึ่งแถวต่อหนึ่งการเปลี่ยนแปลง โดย Worker กำหนดผู้ใช้และเวลาจาก session ส่วน action, entity, คำอธิบาย และ metadata มาจากเบราว์เซอร์</td></tr>
-<tr><td><code>users</code></td><td><code>id</code></td><td>ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท (<code>admin</code> / <code>user</code>) และ <code>engineer_id</code> (ไม่บังคับ)</td></tr>
+<tr><td><code>users</code></td><td><code>id</code></td><td>ชื่อผู้ใช้ hash และ salt ของรหัสผ่าน ชื่อที่แสดง บทบาท (<code>admin</code> / <code>user</code>) และ <code>engineer_id</code> (ไม่บังคับ) hash ใหม่อยู่ในรูป <code>pbkdf2-sha256$&lt;iterations&gt;$&lt;hex&gt;</code> ส่วน hash ที่เป็น hex ล้วนคือรูปแบบ SHA-256 เดิม ซึ่งจะถูกแทนที่เมื่อเจ้าของเข้าสู่ระบบครั้งถัดไป</td></tr>
+<tr><td><code>login_attempts</code></td><td><code>username</code></td><td>การเข้าสู่ระบบที่ไม่สำเร็จต่อ User ID ตัวพิมพ์เล็ก (migration <code>0022</code>): จำนวนครั้ง เวลาที่การล็อกสิ้นสุด และเวลาที่ผิดครั้งล่าสุด</td></tr>
+<tr><td><code>change_log</code></td><td><code>id</code></td><td>change log ของเซิร์ฟเวอร์ (migration <code>0023</code>): หนึ่งแถวต่อการเปลี่ยนแปลงผ่าน API ที่สำเร็จ Worker เป็นผู้เขียน มีผู้ใช้ เวลาของเซิร์ฟเวอร์ method, path, status คำขอ และข้อมูลของรายการก่อนเปลี่ยน (JSON ที่นำข้อมูลลับออกแล้ว)</td></tr>
 <tr><td><code>sessions</code></td><td><code>token_hash</code></td><td>session ฝั่งเซิร์ฟเวอร์ (เชื่อม <code>users</code> เชิงตรรกะ ไม่มี foreign key) แถวที่หมดอายุแล้วไม่ถูกลบทิ้ง</td></tr>
 </tbody></table></div>
 <p>อ่าน migration ตามลำดับเลขตั้งแต่ <code>0001_init.sql</code> ห้ามแก้ migration ที่อาจ apply ไปแล้ว ให้เพิ่มไฟล์หมายเลขถัดไป</p>
@@ -143,26 +145,28 @@
 <section class="sheet" id="ch-5" data-ch="5">
 <div class="runhead"><span>คู่มือนักพัฒนา · 5</span><span>ปรับปรุง 2026-12-04</span></div>
 <h2 id="5-api"><span class="num">5</span><span class="ht">API</span><a class="anchor" href="#5-api" aria-label="ลิงก์ไปยังหัวข้อนี้: API"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
-<p>ทุก route อยู่ใต้ <code>/api/</code> แบบ same-origin Worker ตอบ request ข้าม origin (ตรวจ Origin หรือ <code>Sec-Fetch-Site</code>) ด้วย 403 &quot;Cross-origin request denied.&quot; ทุก route ต้องมี session ที่ใช้ได้ ยกเว้น <code>auth/session</code> (ตอบ 401 เอง), <code>auth/logout</code>, <code>auth/login</code>, <code>auth/register</code> และ <code>auth/reset-password</code> ส่วน alias <code>auth/signin</code>, <code>auth/signup</code> และ <code>auth/reset</code> ทำงานเหมือนกัน</p>
+<p>ทุก route อยู่ใต้ <code>/api/</code> แบบ same-origin Worker ตอบ request ข้าม origin (ตรวจ Origin หรือ <code>Sec-Fetch-Site</code>) ด้วย 403 &quot;Cross-origin request denied.&quot; ทุก route ต้องมี session ที่ใช้ได้ ยกเว้น <code>auth/session</code> (ตอบ 401 เอง), <code>auth/logout</code>, <code>auth/login</code>, <code>auth/register</code> และ <code>auth/reset-password</code> ส่วน alias <code>auth/signin</code>, <code>auth/signup</code> และ <code>auth/reset</code> ทำงานเหมือนกัน route ที่ระบุว่าเฉพาะ Admin จะตอบ 403 ให้บัญชี <code>user</code> (<code>requireAdmin()</code>)</p>
+<p>ทุก <code>POST</code>, <code>PUT</code>, <code>PATCH</code> หรือ <code>DELETE</code> ที่สำเร็จจากผู้ใช้ที่เข้าสู่ระบบ ยกเว้น <code>auth/*</code>, <code>history</code> และ <code>activity</code> จะถูกเขียนลง <code>change_log</code> ด้วย <code>handleApi()</code> อ่านข้อมูลของรายการที่คำขอกำลังจะแทนที่หรือลบ เรียก <code>routeApi()</code> แล้วเมื่อ status ต่ำกว่า 400 จึงเก็บแถวนั้น (<code>worker/changeLog.ts</code>) หากเขียนแถวไม่สำเร็จ จะบันทึก error ไว้โดยไม่ย้อนการเปลี่ยนแปลง</p>
 <div class="table"><table><thead><tr><th scope="col">Route</th><th scope="col">Methods</th><th scope="col">หน้าที่</th></tr></thead><tbody>
 <tr><td><code>auth/session</code></td><td><code>GET</code></td><td>session ปัจจุบัน</td></tr>
-<tr><td><code>auth/login</code></td><td><code>POST</code></td><td>เข้าสู่ระบบ</td></tr>
+<tr><td><code>auth/login</code></td><td><code>POST</code></td><td>เข้าสู่ระบบ ใส่รหัสผ่านผิด 5 ครั้งติดกันสำหรับ User ID เดียว (นับรวมกับ <code>auth/reset-password</code>) จะล็อก User ID นั้น 15 นาที: ตอบ 429 User ID ที่ไม่มีอยู่จะได้ 401 แบบเดียวกับรหัสผ่านผิด</td></tr>
 <tr><td><code>auth/register</code></td><td><code>POST</code></td><td>สมัคร ต้องใช้ <code>REGISTRATION_CODE</code> (ตอบ 403 หากไม่ได้ตั้งค่าไว้)</td></tr>
-<tr><td><code>auth/reset-password</code></td><td><code>POST</code></td><td>เปลี่ยนรหัสผ่านโดยใช้รหัสผ่าน<strong>ปัจจุบัน</strong> (ไม่มีการรีเซ็ตกรณีลืมรหัสผ่าน) และยกเลิกทุก session ของบัญชี</td></tr>
+<tr><td><code>auth/reset-password</code></td><td><code>POST</code></td><td>เปลี่ยนรหัสผ่านโดยใช้รหัสผ่าน<strong>ปัจจุบัน</strong> (ไม่มีการรีเซ็ตกรณีลืมรหัสผ่าน) และยกเลิกทุก session ของบัญชี รหัสผ่านปัจจุบันที่ผิดนับรวมในการล็อก</td></tr>
 <tr><td><code>auth/logout</code></td><td><code>POST</code></td><td>ยกเลิก session ปัจจุบัน</td></tr>
 <tr><td><code>state</code></td><td><code>GET</code></td><td>ข้อมูลทั้งหมดที่แอปใช้ตอนเริ่ม</td></tr>
 <tr><td><code>assignments</code> · <code>assignments/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PUT</code> <code>DELETE</code></td><td>วันของนัดหมาย <code>PUT</code> จะ merge body บางส่วนเข้ากับแถวที่เก็บไว้</td></tr>
 <tr><td><code>orders</code> · <code>orders/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PUT</code> <code>DELETE</code></td><td>Orders <code>DELETE</code> จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย</td></tr>
-<tr><td><code>users</code> · <code>users/:id/role</code> · <code>users/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PATCH</code>/<code>PUT</code> · <code>DELETE</code></td><td>จัดการผู้ใช้สำหรับ Admin เท่านั้น: ดูรายการ สร้างบัญชี <code>user</code> เลื่อนสิทธิ์ <code>user</code> เป็น <code>admin</code> และลบ <code>user</code> (ห้ามสร้างหรือลบ <code>admin</code> โดยตรง)</td></tr>
-<tr><td><code>engineers</code> · <code>engineers/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PUT</code> <code>DELETE</code></td><td>QMS Host <code>DELETE</code> จะลบ assignment ทุกแถวที่เชื่อมอยู่และ comment ของแถวเหล่านั้นด้วย</td></tr>
-<tr><td><code>plants</code> · <code>plants/:id</code> · <code>plants/:id/toggle</code></td><td><code>GET</code> <code>POST</code> · <code>DELETE</code> · <code>POST</code></td><td>plant แบบเก่า (UI ไม่ได้ใช้)</td></tr>
+<tr><td><code>users</code> · <code>users/:id/role</code> · <code>users/:id/password</code> · <code>users/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PATCH</code>/<code>PUT</code> · <code>PATCH</code>/<code>PUT</code> · <code>DELETE</code></td><td>จัดการผู้ใช้สำหรับ Admin เท่านั้น (การรีเซ็ตรหัสผ่านปลดการล็อกด้วย): ดูรายการ สร้างบัญชี <code>user</code> เลื่อนสิทธิ์ <code>user</code> เป็น <code>admin</code> และลบ <code>user</code> (ห้ามสร้างหรือลบ <code>admin</code> โดยตรง)</td></tr>
+<tr><td><code>engineers</code> · <code>engineers/:id</code></td><td><code>GET</code> <code>POST</code> · <code>PUT</code> <code>DELETE</code></td><td>QMS Host <code>POST</code> เปิดให้ทุกคนที่เข้าสู่ระบบ เพราะฟอร์มนัดหมายเพิ่ม host ได้ <code>PUT</code> และ <code>DELETE</code> เฉพาะ Admin <code>DELETE</code> ตอบ 409 ตราบที่ยังมีนัดหมายใช้ host นั้นอยู่</td></tr>
+<tr><td><code>plants</code> · <code>plants/:id</code> · <code>plants/:id/toggle</code></td><td><code>GET</code> <code>POST</code> · <code>DELETE</code> · <code>POST</code></td><td>plant แบบเก่า (UI ไม่ได้ใช้) การเขียนทำได้เฉพาะ Admin</td></tr>
 <tr><td><code>comments</code> · <code>comments/:id</code></td><td><code>POST</code> · <code>DELETE</code></td><td>บันทึกของวัน</td></tr>
 <tr><td><code>history</code></td><td><code>GET</code> <code>POST</code></td><td>History ที่ใช้ร่วมกัน <code>GET</code> คืนค่าทีละหน้าโดยเรียงจากใหม่ไปเก่า (<code>before</code>, <code>beforeId</code>, <code>limit</code> สูงสุด 500 ค่าเริ่มต้น 200) <code>POST</code> เก็บหนึ่งรายการ โดย Worker กำหนดผู้ใช้และเวลา และตรวจชื่อ action และ entity</td></tr>
 <tr><td><code>activity</code></td><td><code>POST</code></td><td>activity feed แบบเก่า</td></tr>
-<tr><td><code>options</code> · <code>options/reorder</code></td><td><code>POST</code> <code>DELETE</code> · <code>PUT</code></td><td>ค่าของ dropdown และลำดับ</td></tr>
-<tr><td><code>holidays</code> · <code>holidays/:date</code> · <code>holidays/reset</code></td><td><code>GET</code> <code>POST</code> <code>DELETE</code> · <code>DELETE</code> · <code>POST</code></td><td>กฎวัน ลบหลายรายการ รีเซ็ตทั้งปี ทุกการเปลี่ยนแปลงจะเขียนแถว <code>activity</code></td></tr>
+<tr><td><code>options</code> · <code>options/reorder</code></td><td><code>POST</code> <code>DELETE</code> · <code>PUT</code></td><td>ค่าของ dropdown และลำดับ <code>POST</code> และ <code>DELETE</code> เปิดให้ทุกคนที่เข้าสู่ระบบ ยกเว้นการลบ <code>site_code</code> (ไซต์) ซึ่งทำได้เฉพาะ Admin ส่วน <code>reorder</code> เฉพาะ Admin</td></tr>
+<tr><td><code>change-log</code></td><td><code>GET</code></td><td>เฉพาะ Admin: change log ของเซิร์ฟเวอร์ เรียงจากใหม่ไปเก่า (<code>limit</code> สูงสุด 5000 ค่าเริ่มต้น 500; <code>before</code> และ <code>beforeId</code> สำหรับหน้าถัดไป) ตอบ 503 จนกว่าจะ apply migration <code>0023</code></td></tr>
+<tr><td><code>holidays</code> · <code>holidays/:date</code> · <code>holidays/reset</code></td><td><code>GET</code> <code>POST</code> <code>DELETE</code> · <code>DELETE</code> · <code>POST</code></td><td>กฎวัน ลบหลายรายการ รีเซ็ตทั้งปี การเขียนทำได้เฉพาะ Admin และทุกการเปลี่ยนแปลงจะเขียนแถว <code>activity</code></td></tr>
 </tbody></table></div>
-<p>session ใช้ cookie <code>qa_session</code> แบบ HttpOnly (<code>SameSite=Lax</code> และ <code>Secure</code> เฉพาะเมื่อใช้ HTTPS) เมื่อเลือก <strong>Remember me</strong> cookie จะอยู่ได้ 30 วัน หากไม่เลือก cookie จะไม่มีวันหมดอายุ จึงหมดไปเมื่อปิดเบราว์เซอร์ และเซิร์ฟเวอร์จะให้หมดอายุหลัง 12 ชั่วโมง ค่าคงที่อยู่ต้นไฟล์ <code>worker/index.ts</code> response 500 จะส่งข้อความ exception ดิบกลับไป และ Worker ไม่ได้ log ไว้</p>
+<p>session ใช้ cookie <code>qa_session</code> แบบ HttpOnly (<code>SameSite=Lax</code> และ <code>Secure</code> เฉพาะเมื่อใช้ HTTPS) เมื่อเลือก <strong>Remember me</strong> cookie จะอยู่ได้ 30 วัน หากไม่เลือก cookie จะไม่มีวันหมดอายุ จึงหมดไปเมื่อปิดเบราว์เซอร์ และเซิร์ฟเวอร์จะให้หมดอายุหลัง 12 ชั่วโมง ค่าคงที่อยู่ต้นไฟล์ <code>worker/index.ts</code> response 500 แสดงเพียง &quot;Something went wrong on the server&quot; พร้อมรหัสอ้างอิง 8 ตัวอักษร Worker บันทึก error, stack, method และ path ภายใต้รหัสอ้างอิงนั้นด้วย <code>console.error</code> และ <code>[observability]</code> ใน <code>wrangler.toml</code> เก็บไว้ใน Workers Logs</p>
 
 <footer class="sheet-foot"><a href="#4-โครงสร้างข้อมูล" rel="prev"><span class="dir">← ก่อนหน้า</span>โครงสร้างข้อมูล</a><span class="folio">5 / 12</span><a href="#6-business-logics" rel="next"><span class="dir">ถัดไป →</span>Business Logics</a></footer>
 </section>
@@ -245,9 +249,10 @@
 <div class="runhead"><span>คู่มือนักพัฒนา · 8</span><span>ปรับปรุง 2026-12-04</span></div>
 <h2 id="8-ตรวจงานก่อนส่ง"><span class="num">8</span><span class="ht">ตรวจงานก่อนส่ง</span><a class="anchor" href="#8-ตรวจงานก่อนส่ง" aria-label="ลิงก์ไปยังหัวข้อนี้: ตรวจงานก่อนส่ง"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>ก่อนส่ง review:</p>
-<div class="code"><pre><code data-lang="bash">npm test          # audit type and audit result regression tests
+<div class="code"><pre><code data-lang="bash">npm test          # every regression test in tests/
 npm run lint
-npm run build</code></pre><button type="button" class="copy" data-copied="คัดลอกแล้ว">คัดลอก</button></div>
+npm run build
+npm audit --omit=dev</code></pre><button type="button" class="copy" data-copied="คัดลอกแล้ว">คัดลอก</button></div>
 <p>จากนั้นทดสอบด้วยมือบน Worker + local D1 ตามส่วนที่แก้:</p>
 <ul>
 <li>sign-in, refresh, sign-out (หากแก้ auth)</li>
@@ -300,11 +305,11 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <h2 id="11-ข้อควรระวังด้านความปลอดภัย"><span class="num">11</span><span class="ht">ข้อควรระวังด้านความปลอดภัย</span><a class="anchor" href="#11-ข้อควรระวังด้านความปลอดภัย" aria-label="ลิงก์ไปยังหัวข้อนี้: ข้อควรระวังด้านความปลอดภัย"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h2>
 <p>อ่าน <a href="it-handover.html#4-ข้อค้นพบด้านความปลอดภัย">ข้อค้นพบด้านความปลอดภัย</a> ก่อนเปิดให้ใช้งานกว้างขึ้น โดยสรุป:</p>
 <ul>
-<li><code>admin</code> / <code>user</code> เป็นเพียงป้ายชื่อ ไม่ใช่สิทธิ์ฝั่งเซิร์ฟเวอร์ อย่าสมมติว่า route ของ Manage ใช้ได้เฉพาะ admin</li>
-<li>Worker เชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และ id ถูกสร้างในเบราว์เซอร์</li>
-<li><code>localStorage</code> เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง <code>customHolidays</code> และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out และเมื่อ session หมดแล้ว แอปก็ยังเปิดด้วยข้อมูลใน cache นั้น</li>
-<li>History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์</li>
-<li>หน้า <strong>Sign up</strong> ถูกนำออกจาก <code>Login.tsx</code> แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน <strong>Manage → User &amp; Role</strong> (<code>PATCH /api/users/:id/password</code>) รหัสผ่านใช้ salted SHA-256 ยาวขั้นต่ำ 4 ตัวอักษร</li>
+<li>Worker บังคับสิทธิ์ <code>admin</code> ด้วย <code>requireAdmin()</code> ในการจัดการผู้ใช้ การแก้ไขและลบ QMS Host การลบไซต์ plant กฎวันหยุด ลำดับตัวเลือก และ change log การเพิ่ม host และค่าตัวเลือก และการลบค่าตัวเลือกอื่น ยังเปิดให้ทุกคนที่เข้าสู่ระบบ เพราะฟอร์มนัดหมายทำสิ่งนี้ ในเบราว์เซอร์ <code>useScheduler.ts</code> ทำแบบเดียวกัน: บัญชี <code>user</code> จะเพิ่ม host ใหม่แทนการเปลี่ยนชื่อ host เดิม และมีเพียงเบราว์เซอร์ของ Admin ที่จัดรายการไซต์ให้เรียบร้อย</li>
+<li>Worker ยังเชื่อข้อมูลจากเบราว์เซอร์เรื่องฟิลด์บังคับและกฎวันหยุด และการบันทึกครั้งหลังสุดชนะ id ของรายการใหม่เป็นค่าสุ่ม (<code>newRecordId()</code> ใน <code>src/utils/recordId.ts</code>: ตัวอักษรบอกประเภทตามด้วย hex 32 ตัว) สองคนที่สร้างพร้อมกันจึงไม่ได้ id ชนกันอีก ส่วน id เดิมเช่น <code>a123</code> ยังคงเดิม</li>
+<li><code>localStorage</code> เก็บ snapshot ของปฏิทินครบทุกฟิลด์ (รวมถึง <code>customHolidays</code> และรายการตัวเลือกทั้งหมด) บันทึก รายการ History ที่ยังไม่ได้เก็บบนเซิร์ฟเวอร์ และผู้ใช้ที่จำไว้หลัง sign-out โดยตั้งใจ (ดูคู่มือส่งมอบ IT ข้อค้นพบที่ 4) เมื่อเซิร์ฟเวอร์ตอบ 401 เหตุการณ์ <code>calendar:unauthorized</code> (<code>src/api.ts</code>) จะพาผู้ใช้กลับไปหน้าเข้าสู่ระบบ แต่ข้อมูลใน cache ยังอยู่</li>
+<li>History บันทึกผู้ใช้และเวลาจริง แต่คำอธิบายเขียนโดยเบราว์เซอร์ หากต้องการดูว่าเปลี่ยนอะไรจริง ให้ใช้ change log ของเซิร์ฟเวอร์ (<code>change_log</code>) ซึ่ง Worker เขียนเอง Admin ดาวน์โหลดได้จากหน้า <strong>History</strong></li>
+<li>หน้า <strong>Sign up</strong> ถูกนำออกจาก <code>Login.tsx</code> แล้ว; Admin สร้างบัญชีและรีเซ็ตรหัสผ่านให้ผู้ใช้ผ่าน <strong>Manage → User &amp; Role</strong> (<code>PATCH /api/users/:id/password</code>) รหัสผ่านเก็บด้วย PBKDF2-SHA-256 จำนวน 100,000 รอบ ซึ่งเป็นค่าสูงสุดที่ Workers รองรับ (<code>worker/auth.ts</code>) <code>verifyPassword()</code> ยังรับรูปแบบ SHA-256 เดิมและแจ้งให้ผู้เรียกเก็บรูปแบบใหม่แทน ความยาวขั้นต่ำคือ 8 ตัวอักษร (<code>MIN_PASSWORD_LENGTH</code> ทั้งใน <code>worker/auth.ts</code> และ <code>src/utils/authClient.ts</code>) User ID ที่ไม่มีอยู่ใช้การคำนวณเท่ากับรหัสผ่านผิด (<code>burnPasswordCheck()</code>)</li>
 <li>ห้าม log credential, cookie, session token, registration code หรือข้อมูลลูกค้าที่ไม่จำเป็น</li>
 </ul>
 
@@ -324,6 +329,8 @@ npm run build</code></pre><button type="button" class="copy" data-copied="คั
 <tr><td>Database schema</td><td><code>migrations/</code> และฟังก์ชัน <code>ensure*()</code> ใน <code>worker/index.ts</code></td></tr>
 <tr><td>การ release</td><td><code>scripts/deploy.mjs</code></td></tr>
 <tr><td>History</td><td><code>HistoryView.tsx</code>, <code>logActivity()</code> และ <code>loadOlderHistory()</code> ใน <code>src/useScheduler.ts</code>, route <code>history</code> ใน <code>worker/index.ts</code></td></tr>
+<tr><td>รหัสผ่านและการล็อกการเข้าสู่ระบบ</td><td><code>worker/auth.ts</code>, route <code>auth/*</code> ใน <code>worker/index.ts</code></td></tr>
+<tr><td>change log ของเซิร์ฟเวอร์</td><td><code>worker/changeLog.ts</code>, <code>handleApi()</code> ใน <code>worker/index.ts</code>, <code>downloadChangeLog()</code> ใน <code>HistoryView.tsx</code></td></tr>
 <tr><td>การดูแลระบบจริง</td><td><a href="it-handover.html">คู่มือส่งมอบ IT</a></td></tr>
 </tbody></table></div>
 

@@ -479,6 +479,9 @@ export async function captureSteps(ui) {
     { find: { re: '^Jordan Lee$', nth: 1, grow: { w: 140, h: 30 } }, n: 3, pad: 4, en: 'Who made the change', th: 'ผู้ที่ทำการเปลี่ยนแปลง', side: 'bottom' },
     { find: { css: 'td:last-child, [role=cell]:last-child', nth: 0 }, n: 3, pad: 4, en: 'When (your local time)', th: 'เวลา (ตามเวลาเครื่องของคุณ)', side: 'bottom' },
   ], { crop: 'band', minH: 260 });
+  await stepShot('history-4-changelog', [
+    { find: B('Download change log'), n: 4, pad: 4, en: 'Admins: download the server change log (CSV)', th: 'Admin: ดาวน์โหลด change log ของเซิร์ฟเวอร์ (ไฟล์ CSV)', side: 'left', maxw: 260 },
+  ], { crop: 'band', minH: 260 });
 
   // ---------- Phone ----------
   await ui.p('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

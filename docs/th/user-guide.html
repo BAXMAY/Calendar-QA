@@ -67,7 +67,7 @@
 <li><p>ที่หน้าเข้าสู่ระบบ เลือก <strong>Change password</strong></p>
 <figure><a class="shot" href="../images/steps/th/password-1-link.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/password-1-link.webp" alt="ลิงก์ Change password ในหน้าเข้าสู่ระบบ" width="1720" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
-<li><p>กรอก User ID รหัสผ่านปัจจุบัน และรหัสผ่านใหม่สองครั้ง</p>
+<li><p>กรอก User ID รหัสผ่านปัจจุบัน และรหัสผ่านใหม่สองครั้ง รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร</p>
 <figure><a class="shot" href="../images/steps/th/password-2-fields.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/password-2-fields.webp" alt="แบบฟอร์ม Change password ทำเครื่องหมายที่ช่องต่าง ๆ" width="1720" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
 <li><p>เลือก <strong>Change password</strong> แล้วเข้าสู่ระบบด้วยรหัสผ่านใหม่ การเปลี่ยนรหัสผ่านจะทำให้ทุกเซสชันของบัญชีสิ้นสุด</p>
@@ -75,6 +75,7 @@
 </li>
 </ol>
 <aside class="callout note" role="note"><span class="badge">หมายเหตุ</span><p>ระบบไม่มีลิงก์ &quot;forgot password&quot; หากลืมรหัสผ่าน ให้ติดต่อ QA Admin เพื่อตั้งรหัสผ่านใหม่ในหน้า <strong>Manage → User &amp; Role</strong></p>
+<p>หากใส่รหัสผ่านผิด 5 ครั้งติดกัน บัญชีจะถูกล็อก 15 นาที ให้รอ 15 นาที หรือติดต่อ QA Admin เพื่อตั้งรหัสผ่านใหม่ ซึ่งจะปลดล็อกบัญชีด้วย</p>
 </aside>
 <h3 id="13-เมนูหลัก"><span class="num">1.3</span><span class="ht">เมนูหลัก</span><a class="anchor" href="#13-เมนูหลัก" aria-label="ลิงก์ไปยังหัวข้อนี้: เมนูหลัก"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>แถบด้านบนมีหน้าต่าง ๆ และบัญชีของคุณ ตัวเลขในรูปตรงกับตาราง</p>
@@ -312,7 +313,7 @@
 <li><p>หากต้องการเพิ่มคน เลือก <strong>+ New User</strong> ซึ่งสร้างบัญชีเข้าสู่ระบบและ QMS Host พร้อมกัน หากต้องการแก้ไข เลือก ✏️ ท้ายแถวของคนนั้น แถวที่มีบัญชีแล้วจะแสดง <code>ID: &lt;User ID&gt; · &lt;Site&gt;</code> ใต้ชื่อ ส่วน QMS Host ที่ยังไม่มีบัญชีจะมีปุ่ม <strong><code>+</code></strong> ซึ่งเปิด <strong>Create new user</strong> โดยเติมชื่อไว้ให้</p>
 <figure><a class="shot" href="../images/steps/th/users-4-row.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/users-4-row.webp" alt="แถวผู้ใช้ ทำเครื่องหมายที่ + New User ปุ่มแก้ไข บรรทัด ID และปุ่ม +" width="2144" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
-<li><p>ในหน้าต่าง <strong>Edit User &amp; Role</strong> แก้ <strong>Display Name</strong>, <strong>Site</strong>, <strong>Department</strong> หรือ <strong>Role</strong> หากต้องการรีเซ็ตรหัสผ่านที่ลืม ให้พิมพ์ใน <strong>New Password (Reset)</strong> หรือเว้นว่างไว้หากไม่เปลี่ยน แล้วเลือก <strong>Save Changes</strong> การเปลี่ยนชื่อ host จะเปลี่ยนชื่อในนัดหมายที่มีอยู่ของคนนั้นด้วย</p>
+<li><p>ในหน้าต่าง <strong>Edit User &amp; Role</strong> แก้ <strong>Display Name</strong>, <strong>Site</strong>, <strong>Department</strong> หรือ <strong>Role</strong> หากต้องการรีเซ็ตรหัสผ่านที่ลืม ให้พิมพ์รหัสผ่านใหม่ที่ยาวอย่างน้อย 8 ตัวอักษรใน <strong>New Password (Reset)</strong> หรือเว้นว่างไว้หากไม่เปลี่ยน การรีเซ็ตจะปลดล็อกบัญชีที่ถูกล็อกเพราะใส่รหัสผ่านผิด 5 ครั้งด้วย แล้วเลือก <strong>Save Changes</strong> การเปลี่ยนชื่อ host จะเปลี่ยนชื่อในนัดหมายที่มีอยู่ของคนนั้นด้วย</p>
 <figure><a class="shot" href="../images/steps/th/users-5-edit.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/users-5-edit.webp" alt="หน้าต่าง Edit User &amp; Role ทำเครื่องหมายที่ฟิลด์ต่าง ๆ และปุ่ม Save Changes" width="1720" height="1126" loading="lazy" decoding="async"></a></figure>
 </li>
 <li><p>หากต้องการลบ เลือก ✕ ท้ายแถว แล้วเลือก <strong>Confirm</strong> ให้ย้ายนัดหมายของคนนั้นไปให้คนอื่นก่อน ระบบจะไม่ยอมลบ host ที่ยังอยู่ในนัดหมายใด ๆ ไม่ว่าจะเป็นนัดหมายในอดีตหรืออนาคต</p>
@@ -403,12 +404,15 @@
 <li><p>แต่ละแถวแสดงว่าใครเปลี่ยนแปลงและเมื่อใด เซิร์ฟเวอร์บันทึกบัญชีที่เข้าสู่ระบบอยู่ในขณะนั้น</p>
 <figure><a class="shot" href="../images/steps/th/history-3-row.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/history-3-row.webp" alt="ทำเครื่องหมายที่ผู้ใช้และเวลาในแถวของ History" width="2880" height="520" loading="lazy" decoding="async"></a></figure>
 </li>
+<li><p><strong>สำหรับ Admin:</strong> เลือก <strong>Download change log</strong> เพื่อบันทึกประวัติการเปลี่ยนแปลงทุกรายการที่เซิร์ฟเวอร์เก็บไว้เอง เป็นไฟล์ CSV ที่เปิดใน Excel ได้ แต่ละแถวมีเวลา (UTC) ผู้ใช้ สิ่งที่ถูกเปลี่ยน และข้อมูลของรายการนั้นก่อนเปลี่ยน ไฟล์นี้ไม่มีรหัสผ่าน</p>
+<figure><a class="shot" href="../images/steps/th/history-4-changelog.webp" target="_blank" rel="noopener" title="เปิดภาพขนาดเต็มในแท็บใหม่"><img src="../images/steps/th/history-4-changelog.webp" alt="ทำเครื่องหมายที่ปุ่ม Download change log" width="2880" height="520" loading="lazy" decoding="async"></a></figure>
+</li>
 </ol>
 <aside class="callout note" role="note"><span class="badge">หมายเหตุ</span><p>History จะโหลดการเปลี่ยนแปลงล่าสุด 200 รายการก่อน เลือก <strong>Load older changes</strong> ที่ด้านล่างเพื่อดูรายการก่อนหน้า (ตัวกรองค้นหาเฉพาะการเปลี่ยนแปลงที่โหลดมาแล้ว) การลากเรียงลำดับรายชื่อ QMS Host ไม่ได้ถูกบันทึก หากพบสิ่งผิดปกติ ให้จดเวลาและรายการ แล้วติดต่อ QA Admin</p>
 </aside>
 <aside class="callout note" role="note"><span class="badge">หมายเหตุ</span><p>รายการที่มีป้าย <strong>This browser only</strong> เก็บไว้เฉพาะในเครื่องนี้: เป็นรายการที่บันทึกไว้ก่อนที่ History จะย้ายไปเก็บบนเซิร์ฟเวอร์ หรือบันทึกไปที่เซิร์ฟเวอร์ไม่สำเร็จ (จะมีข้อความแจ้งเตือนเมื่อเกิดกรณีนี้) เพื่อนร่วมงานจะไม่เห็น และจะหายเมื่อล้างข้อมูลเบราว์เซอร์</p>
 </aside>
-<aside class="callout warning" role="note"><span class="badge">คำเตือน</span><p>ไฟล์ที่ส่งออกอาจมีชื่อลูกค้าและรายละเอียดการตรวจ ให้จัดเก็บและส่งต่อตามแนวทางการจัดการข้อมูลของ UTAC</p>
+<aside class="callout warning" role="note"><span class="badge">คำเตือน</span><p>ไฟล์ที่ส่งออกและ change log อาจมีชื่อลูกค้าและรายละเอียดการตรวจ ให้จัดเก็บและส่งต่อตามแนวทางการจัดการข้อมูลของ UTAC</p>
 </aside>
 
 <footer class="sheet-foot"><a href="#5-qa-admin-ดูแลผู้ใช้-ตัวเลือก-และวันหยุด" rel="prev"><span class="dir">← ก่อนหน้า</span>QA Admin: ดูแลผู้ใช้ ตัวเลือก และวันหยุด</a><span class="folio">6 / 8</span><a href="#7-ตรวจสอบก่อนจบวัน" rel="next"><span class="dir">ถัดไป →</span>ตรวจสอบก่อนจบวัน</a></footer>
@@ -434,11 +438,13 @@
 <tr><td>การ์ดเป็นสีแดง</td><td><strong>Incomplete Appointments</strong> ในแถบด้านข้างของหน้า Schedule แสดง &quot;Missing: …&quot; ของการ์ดนั้น</td></tr>
 <tr><td>จอง CA ไม่ได้</td><td>มีวัน <code>No Customer Audits</code> อยู่ในช่วงวันที่ หรือทุกวันในช่วงเป็นวันเสาร์-อาทิตย์หรือวันหยุดนักขัตฤกษ์</td></tr>
 <tr><td>จอง IA ไม่ได้</td><td>ทุกวันในช่วงเป็นวันเสาร์-อาทิตย์หรือวันหยุดนักขัตฤกษ์ หรือมีวัน <code>Shutdown Plant</code> ในช่วงวันที่ที่ล็อกไซต์ของคุณไซต์ใดไซต์หนึ่ง</td></tr>
-<tr><td>ข้อมูลดูไม่เป็นปัจจุบัน หรือทุกการเปลี่ยนแปลงแสดง &quot;A change could not be saved to the shared calendar&quot;</td><td>เซสชันของคุณสิ้นสุดแล้ว (ปิดเบราว์เซอร์ ครบกำหนด 12 ชั่วโมง หรือมีการเปลี่ยนรหัสผ่าน) แต่แอปยังแสดงสำเนาข้อมูลในเบราว์เซอร์นี้อยู่ ให้เลือก <strong>Sign out</strong> แล้วเข้าสู่ระบบใหม่</td></tr>
-<tr><td>การเปลี่ยนแปลงหายไปหลังรีเฟรช</td><td>หน้าจออัปเดตทันทีแบบ Optimistic UI แล้วค่อยบันทึกขึ้นเซิร์ฟเวอร์ หากเซสชันหมดอายุหรือการเชื่อมต่อหลุด (มีแถบเตือน <em>&quot;A change could not be saved...&quot;</em>) เมื่อรีโหลดหน้า ระบบจะดึงข้อมูลจากเซิร์ฟเวอร์มาทับรายการที่ยังบันทึกไม่สำเร็จ ให้ Sign out แล้วเข้าสู่ระบบใหม่ก่อนทำรายการต่อ</td></tr>
+<tr><td>ข้อมูลดูไม่เป็นปัจจุบัน หรือทุกการเปลี่ยนแปลงแสดง &quot;A change could not be saved to the shared calendar&quot;</td><td>แอปติดต่อเซิร์ฟเวอร์ไม่ได้ จึงแสดงสำเนาข้อมูลในเบราว์เซอร์นี้ ให้ตรวจการเชื่อมต่อเครือข่ายแล้วรีโหลดหน้า หากเซสชันของคุณสิ้นสุดแล้ว (ปิดเบราว์เซอร์ ครบกำหนด 12 ชั่วโมง หรือมีการเปลี่ยนรหัสผ่าน) แอปจะพากลับไปหน้าเข้าสู่ระบบ ให้เข้าสู่ระบบใหม่</td></tr>
+<tr><td>การเปลี่ยนแปลงหายไปหลังรีเฟรช</td><td>หน้าจออัปเดตทันทีแบบ Optimistic UI แล้วค่อยบันทึกขึ้นเซิร์ฟเวอร์ หากบันทึกไม่สำเร็จ (มีแถบเตือน <em>&quot;A change could not be saved...&quot;</em>) เมื่อรีโหลดหน้า ระบบจะนำข้อมูลจากเซิร์ฟเวอร์มาแทนรายการที่ยังบันทึกไม่สำเร็จ ให้ทำรายการนั้นอีกครั้งเมื่อแถบเตือนหายไปแล้ว</td></tr>
+<tr><td>&quot;Something went wrong on the server… give IT this reference&quot;</td><td>ส่งรหัสอ้างอิง (ตัวอักษรและตัวเลข 8 ตัว) ให้ IT พร้อมเวลาและสิ่งที่ทำ IT จะหาสาเหตุใน log ของเซิร์ฟเวอร์จากรหัสนั้น</td></tr>
 <tr><td>ไฟล์ส่งออกไม่ตรง</td><td>ตัวกรอง ช่วงวันที่ ปี และจำนวนผลลัพธ์</td></tr>
 <tr><td>หน้าเข้าสู่ระบบขึ้นมาทุกครั้ง</td><td>ใช้ InPrivate/Incognito หรือเบราว์เซอร์ล้างข้อมูลเว็บไซต์เมื่อปิด</td></tr>
 <tr><td>เข้าสู่ระบบไม่ได้</td><td>ตรวจ User ID และรหัสผ่าน หรือติดต่อ QA Admin เพื่อสร้างบัญชีใน <strong>Manage → User &amp; Role</strong> หรือรีเซ็ตรหัสผ่านที่ลืม</td></tr>
+<tr><td>&quot;Too many failed sign-in attempts&quot;</td><td>ใส่รหัสผ่านผิด 5 ครั้งติดกัน บัญชีจึงถูกล็อก 15 นาที ให้รอ หรือติดต่อ QA Admin เพื่อตั้งรหัสผ่านใหม่ ซึ่งจะปลดล็อกบัญชีด้วย</td></tr>
 </tbody></table></div>
 <p>เมื่อแจ้งปัญหา ให้ระบุหน้า เวลา ไซต์ และขั้นตอนที่ทำ และลบข้อมูลลูกค้าออกจากภาพหน้าจอ</p>
 

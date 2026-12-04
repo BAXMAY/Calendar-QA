@@ -38,7 +38,7 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
    ![The Change password link on the sign-in screen.](../images/steps/en/password-1-link.webp)
 
-2. Enter your User ID, your current password, and the new password twice.
+2. Enter your User ID, your current password, and the new password twice. The new password needs at least 8 characters.
 
    ![The Change password form with its fields marked.](../images/steps/en/password-2-fields.webp)
 
@@ -48,6 +48,8 @@ Use a current **Microsoft Edge** (UTAC standard) or **Google Chrome** in a stand
 
 > [!NOTE]
 > There is no "forgot password" link. If you forget your password, ask your QA Admin to set a new one in **Manage → User & Role**.
+>
+> After 5 wrong passwords in a row, your account is locked for 15 minutes. Wait 15 minutes, or ask your QA Admin to set a new password, which also unlocks it.
 
 ### 1.3 Find your way around
 
@@ -321,7 +323,7 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
 
    ![A user row with + New User, edit, the ID line and the + button marked.](../images/steps/en/users-4-row.webp)
 
-5. In **Edit User & Role**, change **Display Name**, **Site**, **Department** or **Role**. To reset a forgotten password, type it in **New Password (Reset)**; leave it blank to keep the current one. Select **Save Changes**. Renaming a host also renames them on their existing appointments.
+5. In **Edit User & Role**, change **Display Name**, **Site**, **Department** or **Role**. To reset a forgotten password, type a new one of at least 8 characters in **New Password (Reset)**; leave it blank to keep the current one. A reset also unlocks an account that was locked after 5 wrong passwords. Select **Save Changes**. Renaming a host also renames them on their existing appointments.
 
    ![The Edit User & Role dialog with its fields and Save Changes marked.](../images/steps/en/users-5-edit.webp)
 
@@ -427,6 +429,10 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
 
    ![A History row with the user and the time marked.](../images/steps/en/history-3-row.webp)
 
+4. **Admins:** select **Download change log** to save the server's own record of every change as a CSV file that opens in Excel. Each row has the time (UTC), the user, what was changed, and the record as it was before the change. Passwords are never included.
+
+   ![The Download change log button marked.](../images/steps/en/history-4-changelog.webp)
+
 > [!NOTE]
 > History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list order are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
 
@@ -434,7 +440,7 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
 > An entry marked **This browser only** is stored only on this computer: it was recorded before History moved to the server, or it could not be saved there (a warning appears when that happens). Colleagues do not see it, and clearing browser data erases it.
 
 > [!WARNING]
-> Exported workbooks can contain customer names and audit details. Store and share them under UTAC's data-handling rules.
+> Exported workbooks and the change log can contain customer names and audit details. Store and share them under UTAC's data-handling rules.
 
 ## 7. End-of-day checklist
 
@@ -452,10 +458,12 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
 | A card is red | **Incomplete Appointments** in the Schedule sidebar shows "Missing: …" for it. |
 | Cannot book a CA | A `No Customer Audits` day somewhere in the range, or every day in the range is a weekend or public holiday. |
 | Cannot book an IA | Every day is a weekend or public holiday, or a `Shutdown Plant` day in the range locks one of your sites. |
-| Data looks out of date, or every change shows "A change could not be saved to the shared calendar" | Your session has ended (the browser was closed, the 12-hour limit passed, or the password was changed), but the app kept showing this browser's copy. Choose **Sign out**, then sign in again. |
-| A change disappeared after refresh | The screen updates immediately (optimistic UI) while saving to the server in the background. If your session expired or the connection dropped (showing *"A change could not be saved..."*), reloading overwrites unsaved local edits with the server state. Sign out and sign in again before retrying. |
+| Data looks out of date, or every change shows "A change could not be saved to the shared calendar" | The app cannot reach the server, so it shows this browser's copy. Check the network connection and reload the page. If your session has ended (the browser was closed, the 12-hour limit passed, or the password was changed), the app takes you back to the sign-in screen; sign in again. |
+| A change disappeared after refresh | The screen updates immediately (optimistic UI) while saving to the server in the background. If the save failed (showing *"A change could not be saved..."*), reloading replaces the unsaved change with the server's copy. Make the change again once the warning is gone. |
+| "Something went wrong on the server… give IT this reference" | Send the reference (8 letters and numbers) to IT with the time and what you did. IT finds the cause in the server log under that reference. |
 | Export does not match | Filters, date range, year, and result count. |
 | Sign-in screen appears every time | InPrivate/Incognito, or the browser clears site data on exit. |
 | Cannot sign in | Check User ID and password. Ask your QA Admin to create your account in **Manage → User & Role** or reset a forgotten password. |
+| "Too many failed sign-in attempts" | 5 wrong passwords in a row locked the account for 15 minutes. Wait, or ask your QA Admin to set a new password, which also unlocks it. |
 
 When you report a problem, include the page, the time, the site, and what you did. Remove customer details from screenshots.
