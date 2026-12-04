@@ -2,6 +2,10 @@ name = "utac-qa-calendar"
 main = "worker/index.ts"
 compatibility_date = "2025-04-01"
 
+# Keep Worker logs (console output and errors) in the Cloudflare dashboard.
+[observability]
+enabled = true
+
 [assets]
 directory = "dist"
 binding = "ASSETS"

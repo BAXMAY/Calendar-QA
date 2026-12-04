@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { VM } from '../useScheduler';
 import { css, HButton, HInput } from '../ui';
-import { authClient, validateUserId } from '../utils/authClient';
+import { authClient, MIN_PASSWORD_LENGTH, validateUserId } from '../utils/authClient';
 
 type AuthMode = 'signin' | 'reset';
 
@@ -86,8 +86,8 @@ export function Login({ vm }: { vm: VM }) {
       setError('Current password is required.');
       return;
     }
-    if (password.length < 4) {
-      setError('New password must be at least 4 characters long.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
     if (!confirmPassword) {

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { VM } from '../useScheduler';
 import { css, HButton, HInput } from '../ui';
-import { authClient, validateUserId, type UserRecord } from '../utils/authClient';
+import { authClient, MIN_PASSWORD_LENGTH, validateUserId, type UserRecord } from '../utils/authClient';
 
 function ApptStyleSelect({
   id,
@@ -319,8 +319,8 @@ export function UsersPanel({
       setDialogError(idCheck.error || 'Invalid User ID.');
       return;
     }
-    if (!newPassword || newPassword.length < 4) {
-      setDialogError('Password must be at least 4 characters long.');
+    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+      setDialogError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
     if (users.some((u) => u.username.toLowerCase() === cleanUserId.toLowerCase())) {
@@ -378,8 +378,8 @@ export function UsersPanel({
       setEditError('Display Name is required.');
       return;
     }
-    if (editingTarget.user && editPassword.length > 0 && editPassword.length < 4) {
-      setEditError('New password must be at least 4 characters long.');
+    if (editingTarget.user && editPassword.length > 0 && editPassword.length < MIN_PASSWORD_LENGTH) {
+      setEditError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
 
@@ -548,7 +548,7 @@ export function UsersPanel({
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 4 characters"
+                placeholder={`Min ${MIN_PASSWORD_LENGTH} characters`}
                 style={inpStyle}
               />
             </fieldset>
@@ -680,7 +680,7 @@ export function UsersPanel({
                   autoComplete="new-password"
                   value={editPassword}
                   onChange={(e) => setEditPassword(e.target.value)}
-                  placeholder="Leave blank to keep current password (min 4 chars)"
+                  placeholder={`Leave blank to keep current password (min ${MIN_PASSWORD_LENGTH} chars)`}
                   style={inpStyle}
                 />
               </fieldset>

@@ -67,7 +67,7 @@
 <li><p>On the sign-in screen, select <strong>Change password</strong>.</p>
 <figure><a class="shot" href="../images/steps/en/password-1-link.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/password-1-link.webp" alt="The Change password link on the sign-in screen." width="1720" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
-<li><p>Enter your User ID, your current password, and the new password twice.</p>
+<li><p>Enter your User ID, your current password, and the new password twice. The new password needs at least 8 characters.</p>
 <figure><a class="shot" href="../images/steps/en/password-2-fields.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/password-2-fields.webp" alt="The Change password form with its fields marked." width="1720" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
 <li><p>Select <strong>Change password</strong>, then sign in with the new password. Changing it ends every session for your account.</p>
@@ -75,6 +75,7 @@
 </li>
 </ol>
 <aside class="callout note" role="note"><span class="badge">Note</span><p>There is no &quot;forgot password&quot; link. If you forget your password, ask your QA Admin to set a new one in <strong>Manage → User &amp; Role</strong>.</p>
+<p>After 5 wrong passwords in a row, your account is locked for 15 minutes. Wait 15 minutes, or ask your QA Admin to set a new password, which also unlocks it.</p>
 </aside>
 <h3 id="13-find-your-way-around"><span class="num">1.3</span><span class="ht">Find your way around</span><a class="anchor" href="#13-find-your-way-around" aria-label="Link to this section: Find your way around"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a></h3>
 <p>The top bar holds the pages and your account. The numbers in the picture match the table.</p>
@@ -281,7 +282,7 @@
 <li><p>Check the numbers and the site, then select <strong>Save Results</strong>. Results apply to the whole multi-day series. A result with every count at 0 is saved too.</p>
 <figure><a class="shot" href="../images/steps/en/results-3-save.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/results-3-save.webp" alt="The Save Results button marked." width="2880" height="1800" loading="lazy" decoding="async"></a></figure>
 </li>
-<li><p>For handover remarks, show the card&#39;s details and use <strong>NOTES</strong>. A note belongs to that day only and does not record who wrote it or when (every note shows &quot;You&quot; and &quot;just now&quot;), so put your name and the date in the text.</p>
+<li><p>For handover remarks, show the card&#39;s details and use <strong>NOTES</strong>. A note belongs to that day only. Each note shows who wrote it and when. Older notes, written before the app recorded this, show &quot;You&quot; and &quot;just now&quot;.</p>
 <figure><a class="shot" href="../images/steps/en/results-4-notes.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/results-4-notes.webp" alt="The NOTES area of a card marked." width="1720" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
 <li><p>The card turns <strong>green</strong> (<code>Complete Data</code>).</p>
@@ -312,7 +313,7 @@
 <li><p>To add someone, select <strong>+ New User</strong>; it creates the login and the QMS Host together. To change someone, select ✏️ on their row. A row with a login shows <code>ID: &lt;User ID&gt; · &lt;Site&gt;</code> under the name. A QMS Host without a login shows <strong><code>+</code></strong>, which opens <strong>Create new user</strong> with the name filled in.</p>
 <figure><a class="shot" href="../images/steps/en/users-4-row.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/users-4-row.webp" alt="A user row with + New User, edit, the ID line and the + button marked." width="2154" height="920" loading="lazy" decoding="async"></a></figure>
 </li>
-<li><p>In <strong>Edit User &amp; Role</strong>, change <strong>Display Name</strong>, <strong>Site</strong>, <strong>Department</strong> or <strong>Role</strong>. To reset a forgotten password, type it in <strong>New Password (Reset)</strong>; leave it blank to keep the current one. Select <strong>Save Changes</strong>. Renaming a host also renames them on their existing appointments.</p>
+<li><p>In <strong>Edit User &amp; Role</strong>, change <strong>Display Name</strong>, <strong>Site</strong>, <strong>Department</strong> or <strong>Role</strong>. To reset a forgotten password, type a new one of at least 8 characters in <strong>New Password (Reset)</strong>; leave it blank to keep the current one. A reset also unlocks an account that was locked after 5 wrong passwords. Select <strong>Save Changes</strong>. Renaming a host also renames them on their existing appointments.</p>
 <figure><a class="shot" href="../images/steps/en/users-5-edit.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/users-5-edit.webp" alt="The Edit User &amp; Role dialog with its fields and Save Changes marked." width="1720" height="1126" loading="lazy" decoding="async"></a></figure>
 </li>
 <li><p>To remove someone, select ✕ on the row, then <strong>Confirm</strong>. Reassign their appointments first: the app refuses to remove a host who is on any appointment, past or future.</p>
@@ -403,12 +404,15 @@
 <li><p>Each row shows who made the change and when. The server records the account that was signed in.</p>
 <figure><a class="shot" href="../images/steps/en/history-3-row.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/history-3-row.webp" alt="A History row with the user and the time marked." width="2880" height="520" loading="lazy" decoding="async"></a></figure>
 </li>
+<li><p><strong>Admins:</strong> select <strong>Download change log</strong> to save the server&#39;s own record of every change as a CSV file that opens in Excel. Each row has the time (UTC), the user, what was changed, and the record as it was before the change. Passwords are never included.</p>
+<figure><a class="shot" href="../images/steps/en/history-4-changelog.webp" target="_blank" rel="noopener" title="Open full size in a new tab"><img src="../images/steps/en/history-4-changelog.webp" alt="The Download change log button marked." width="2880" height="520" loading="lazy" decoding="async"></a></figure>
+</li>
 </ol>
-<aside class="callout note" role="note"><span class="badge">Note</span><p>History first loads the latest 200 changes; select <strong>Load older changes</strong> at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list order are not recorded. If something looks wrong, note the time and record and contact the QA Admin.</p>
+<aside class="callout note" role="note"><span class="badge">Note</span><p>History first loads the latest 200 changes; select <strong>Load older changes</strong> at the bottom for earlier ones (the filters search the changes loaded). If something looks wrong, note the time and record and contact the QA Admin.</p>
 </aside>
 <aside class="callout note" role="note"><span class="badge">Note</span><p>An entry marked <strong>This browser only</strong> is stored only on this computer: it was recorded before History moved to the server, or it could not be saved there (a warning appears when that happens). Colleagues do not see it, and clearing browser data erases it.</p>
 </aside>
-<aside class="callout warning" role="note"><span class="badge">Warning</span><p>Exported workbooks can contain customer names and audit details. Store and share them under UTAC&#39;s data-handling rules.</p>
+<aside class="callout warning" role="note"><span class="badge">Warning</span><p>Exported workbooks and the change log can contain customer names and audit details. Store and share them under UTAC&#39;s data-handling rules.</p>
 </aside>
 
 <footer class="sheet-foot"><a href="#5-qa-admin-maintain-users-options-and-holidays" rel="prev"><span class="dir">← Previous</span>QA Admin: maintain users, options, and holidays</a><span class="folio">6 / 8</span><a href="#7-end-of-day-checklist" rel="next"><span class="dir">Next →</span>End-of-day checklist</a></footer>
@@ -434,11 +438,13 @@
 <tr><td>A card is red</td><td><strong>Incomplete Appointments</strong> in the Schedule sidebar shows &quot;Missing: …&quot; for it.</td></tr>
 <tr><td>Cannot book a CA</td><td>A <code>No Customer Audits</code> day somewhere in the range, or every day in the range is a weekend or public holiday.</td></tr>
 <tr><td>Cannot book an IA</td><td>Every day is a weekend or public holiday, or a <code>Shutdown Plant</code> day in the range locks one of your sites.</td></tr>
-<tr><td>Data looks out of date, or every change shows &quot;A change could not be saved to the shared calendar&quot;</td><td>Your session has ended (the browser was closed, the 12-hour limit passed, or the password was changed), but the app kept showing this browser&#39;s copy. Choose <strong>Sign out</strong>, then sign in again.</td></tr>
-<tr><td>A change disappeared after refresh</td><td>The screen updates immediately (optimistic UI) while saving to the server in the background. If your session expired or the connection dropped (showing <em>&quot;A change could not be saved...&quot;</em>), reloading overwrites unsaved local edits with the server state. Sign out and sign in again before retrying.</td></tr>
+<tr><td>Data looks out of date, or every change shows &quot;A change could not be saved to the shared calendar&quot;</td><td>The app cannot reach the server, so it shows this browser&#39;s copy. Check the network connection and reload the page. If your session has ended (the browser was closed, the 12-hour limit passed, or the password was changed), the app takes you back to the sign-in screen; sign in again.</td></tr>
+<tr><td>A change disappeared after refresh</td><td>The screen updates immediately (optimistic UI) while saving to the server in the background. If the save failed (showing <em>&quot;A change could not be saved...&quot;</em>), reloading replaces the unsaved change with the server&#39;s copy. Make the change again once the warning is gone.</td></tr>
+<tr><td>&quot;Something went wrong on the server… give IT this reference&quot;</td><td>Send the reference (8 letters and numbers) to IT with the time and what you did. IT finds the cause in the server log under that reference.</td></tr>
 <tr><td>Export does not match</td><td>Filters, date range, year, and result count.</td></tr>
 <tr><td>Sign-in screen appears every time</td><td>InPrivate/Incognito, or the browser clears site data on exit.</td></tr>
 <tr><td>Cannot sign in</td><td>Check User ID and password. Ask your QA Admin to create your account in <strong>Manage → User &amp; Role</strong> or reset a forgotten password.</td></tr>
+<tr><td>&quot;Too many failed sign-in attempts&quot;</td><td>5 wrong passwords in a row locked the account for 15 minutes. Wait, or ask your QA Admin to set a new password, which also unlocks it.</td></tr>
 </tbody></table></div>
 <p>When you report a problem, include the page, the time, the site, and what you did. Remove customer details from screenshots.</p>
 

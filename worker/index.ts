@@ -1,5 +1,16 @@
 import { isInternalAssignment } from '../src/utils/auditKind';
 import { findSiteConflicts, siteConflictMessage, siteTokens } from '../src/utils/siteBooking';
+import {
+  burnPasswordCheck,
+  clearFailedAttempts,
+  hashPassword,
+  lockedMessage,
+  lockedMinutes,
+  passwordProblem,
+  recordFailedAttempt,
+  verifyPassword,
+} from './auth';
+import { beforeTarget, isTrackedWrite, readBefore, readChangeLog, recordChange } from './changeLog';
 
 interface Env {
   DB: D1Database;
@@ -403,15 +414,6 @@ async function ensureAssignmentColumns(DB: D1Database) {
   migrationChecked = true;
 }
 
-async function hashPassword(password: string, salt: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password + ':' + salt);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 let usersTableChecked = false;
 async function ensureUsersTable(DB: D1Database) {
   if (usersTableChecked) return;
@@ -475,7 +477,33 @@ async function ensureCustomHolidaysTable(DB: D1Database) {
   customHolidaysTableChecked = true;
 }
 
+/** Filled in by routeApi once it knows who is signed in. */
+interface RouteContext {
+  user: { id: string; name: string } | null;
+}
+
+/**
+ * Every API request. A change made by a signed-in user is also written to the server change log
+ * (worker/changeLog.ts), with the record as it was just before the change.
+ */
 async function handleApi(request: Request, env: Env, path: string): Promise<Response> {
+  const method = request.method.toUpperCase();
+  const ctx: RouteContext = { user: null };
+  if (!isTrackedWrite(method, path) || !cookieValue(request, SESSION_COOKIE)) return routeApi(request, env, path, ctx);
+
+  const sent = await request.clone().json().catch(() => null);
+  const before = await readBefore(env.DB, beforeTarget(method, path, sent), method).catch((e) => {
+    console.error(JSON.stringify({ level: 'error', where: 'change_log before', method, path, error: String(e) }));
+    return null;
+  });
+  const response = await routeApi(request, env, path, ctx);
+  if (ctx.user && response.status < 400) {
+    await recordChange(env.DB, { user: ctx.user, method, path, status: response.status, before, request: sent });
+  }
+  return response;
+}
+
+async function routeApi(request: Request, env: Env, path: string, ctx: RouteContext): Promise<Response> {
   const method = request.method.toUpperCase();
   const DB = env.DB;
 
@@ -517,6 +545,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     if (!publicAuthRoute) {
       sessionUser = await findSessionUser(DB, request);
       if (!sessionUser) return json({ error: 'Authentication required.' }, 401);
+      ctx.user = { id: String(sessionUser.id || ''), name: String(sessionUser.name || sessionUser.username || 'Unknown user') };
     }
     // Audit entries are attributed to the server-verified account, never to a name sent by the browser.
     const actorName = String(sessionUser?.name || sessionUser?.username || 'Unknown user').trim();
@@ -538,17 +567,15 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       if (!/^[a-zA-Z0-9._-]+$/.test(rawUser)) {
         return json({ error: 'User ID may only contain letters, numbers, dashes, or dots.' }, 400);
       }
-      if (!rawPass || rawPass.length < 4) {
-        return json({ error: 'Password must be at least 4 characters long.' }, 400);
-      }
+      const registerProblem = passwordProblem(rawPass);
+      if (registerProblem) return json({ error: registerProblem }, 400);
 
       const existing = await DB.prepare('SELECT id, username FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first();
       if (existing) {
         return json({ error: 'User ID is already registered.' }, 409);
       }
 
-      const salt = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-      const passwordHash = await hashPassword(rawPass, salt);
+      const { hash: passwordHash, salt } = await hashPassword(rawPass);
       const newUserId = 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const displayName = String(name || rawUser).trim();
       await DB.prepare(
@@ -582,14 +609,24 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         return json({ error: 'Please enter your password.' }, 400);
       }
 
-      const user = await DB.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first<any>();
-      if (!user) {
-        return json({ error: 'User ID is not registered. Please contact your administrator.' }, 401);
-      }
+      const lockedFor = await lockedMinutes(DB, rawUser);
+      if (lockedFor > 0) return json({ error: lockedMessage(lockedFor) }, 429);
 
-      const testHash = await hashPassword(rawPass, user.salt || '');
-      if (testHash !== user.password_hash) {
-        return json({ error: 'Incorrect password. Please try again.' }, 401);
+      // One message for an unknown User ID and a wrong password, so the answer does not reveal
+      // which accounts exist; an unknown User ID also takes as long to check.
+      const user = await DB.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first<any>();
+      let passwordCheck = { ok: false, upgrade: false };
+      if (user) passwordCheck = await verifyPassword(rawPass, user.password_hash || '', user.salt || '');
+      else await burnPasswordCheck(rawPass);
+      if (!user || !passwordCheck.ok) {
+        await recordFailedAttempt(DB, rawUser);
+        return json({ error: 'User ID or password is incorrect.' }, 401);
+      }
+      await clearFailedAttempts(DB, rawUser);
+      if (passwordCheck.upgrade) {
+        // Re-store a password saved with the old SHA-256 scheme as PBKDF2.
+        const upgraded = await hashPassword(rawPass);
+        await DB.prepare('UPDATE users SET password_hash = ?, salt = ? WHERE id = ?').bind(upgraded.hash, upgraded.salt, user.id).run();
       }
 
       const token = crypto.randomUUID() + crypto.randomUUID();
@@ -621,21 +658,24 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       if (!rawUser) {
         return json({ error: 'User ID is required.' }, 400);
       }
-      if (!rawPass || rawPass.length < 4) {
-        return json({ error: 'New password must be at least 4 characters long.' }, 400);
-      }
+      const newProblem = passwordProblem(rawPass);
+      if (newProblem) return json({ error: 'New ' + newProblem.charAt(0).toLowerCase() + newProblem.slice(1) }, 400);
       if (!oldPass) return json({ error: 'Current password is required.' }, 400);
 
+      // Shares the sign-in lockout and its single message for an unknown User ID or a wrong password.
+      const lockedFor = await lockedMinutes(DB, rawUser);
+      if (lockedFor > 0) return json({ error: lockedMessage(lockedFor) }, 429);
       const user = await DB.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first<any>();
-      if (!user) {
-        return json({ error: 'User ID is not registered.' }, 404);
+      let currentCheck = { ok: false, upgrade: false };
+      if (user) currentCheck = await verifyPassword(oldPass, user.password_hash || '', user.salt || '');
+      else await burnPasswordCheck(oldPass);
+      if (!user || !currentCheck.ok) {
+        await recordFailedAttempt(DB, rawUser);
+        return json({ error: 'User ID or current password is incorrect.' }, 401);
       }
-      if (await hashPassword(oldPass, user.salt || '') !== user.password_hash) {
-        return json({ error: 'Current password is incorrect.' }, 401);
-      }
+      await clearFailedAttempts(DB, rawUser);
 
-      const salt = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-      const passwordHash = await hashPassword(rawPass, salt);
+      const { hash: passwordHash, salt } = await hashPassword(rawPass);
 
       await DB.prepare(
         'UPDATE users SET password_hash = ?, salt = ? WHERE id = ?'
@@ -791,15 +831,13 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       if (!/^[a-zA-Z0-9._-]+$/.test(rawUser) || rawUser.length < 3) {
         return json({ error: 'User ID must be at least 3 characters and contain only letters, numbers, dots, underscores, or dashes.' }, 400);
       }
-      if (!rawPass || rawPass.length < 4) {
-        return json({ error: 'Password must be at least 4 characters long.' }, 400);
-      }
+      const createProblem = passwordProblem(rawPass);
+      if (createProblem) return json({ error: createProblem }, 400);
       const existing = await DB.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').bind(rawUser).first();
       if (existing) {
         return json({ error: 'User ID is already registered.' }, 409);
       }
-      const salt = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-      const passwordHash = await hashPassword(rawPass, salt);
+      const { hash: passwordHash, salt } = await hashPassword(rawPass);
       const newUserId = 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const displayName = String(name || rawUser).trim();
       const linkedEngId = String(engineerId || '').trim();
@@ -848,16 +886,16 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       if (denied) return denied;
       const targetId = decodeURIComponent(userPassMatch[1]);
       const rawPass = String(body?.newPassword || body?.password || '');
-      if (!rawPass || rawPass.length < 4) {
-        return json({ error: 'New password must be at least 4 characters long.' }, 400);
-      }
-      const target = await DB.prepare('SELECT id FROM users WHERE id = ?').bind(targetId).first<any>();
+      const resetProblem = passwordProblem(rawPass);
+      if (resetProblem) return json({ error: 'New ' + resetProblem.charAt(0).toLowerCase() + resetProblem.slice(1) }, 400);
+      const target = await DB.prepare('SELECT id, username FROM users WHERE id = ?').bind(targetId).first<any>();
       if (!target) return json({ error: 'User not found.' }, 404);
-      const salt = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-      const passwordHash = await hashPassword(rawPass, salt);
+      const { hash: passwordHash, salt } = await hashPassword(rawPass);
       await DB.prepare('UPDATE users SET password_hash = ?, salt = ? WHERE id = ?')
         .bind(passwordHash, salt, targetId).run();
       await DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      // A reset also lifts a sign-in lock on that account.
+      await clearFailedAttempts(DB, String(target.username || ''));
       return json({ ok: true });
     }
     const userDeleteMatch = path.match(/^users\/([^/]+)$/);
@@ -889,8 +927,12 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
         .bind(id, name || '', role || '', hostDept, engSite, hostDept, sd).run();
       return json({ id, name, role, site: engSite, department: hostDept || undefined, subDepartments: subDepartments || [] }, 201);
     }
+    // Creating a QMS Host stays open: saving an appointment with a new host name adds one.
+    // Changing or removing the roster is admin-only.
     const engMatch = path.match(/^engineers\/(.+)$/);
     if (engMatch && method === 'PUT') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const { name, role, site, department, subDepartments } = body || {};
       const hostDept = department === 'Non-QA' ? 'Non-QA' : (department === 'QA' ? 'QA' : '');
       const engSite = site || 'UTL1';
@@ -899,9 +941,14 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       return json({ ok: true });
     }
     if (engMatch && method === 'DELETE') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const id = engMatch[1];
-      await DB.prepare('DELETE FROM comments WHERE assignment_id IN (SELECT id FROM assignments WHERE eng = ?)').bind(id).run();
-      await DB.prepare('DELETE FROM assignments WHERE eng = ?').bind(id).run();
+      // Never take appointments down with their host: they must be moved to someone else first.
+      const inUse = await DB.prepare('SELECT 1 AS used FROM assignments WHERE eng = ? LIMIT 1').bind(id).first();
+      if (inUse) {
+        return json({ error: 'This QMS Host still has appointments. Move them to another host before removing this one.' }, 409);
+      }
       await DB.prepare('DELETE FROM engineers WHERE id = ?').bind(id).run();
       return json({ ok: true });
     }
@@ -912,6 +959,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       return json(results);
     }
     if (method === 'POST' && path === 'plants') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const { id, name, loc, code, color } = body || {};
       const pid = id || name;
       await DB.prepare('INSERT INTO plants (id, name, loc, code, color) VALUES (?, ?, ?, ?, ?)')
@@ -921,6 +970,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     }
     const plantToggleMatch = path.match(/^plants\/(.+)\/toggle$/);
     if (plantToggleMatch && method === 'POST') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       const pid = plantToggleMatch[1];
       const existing = await DB.prepare('SELECT active FROM active_plants WHERE plant_id = ?').bind(pid).first<{ active: number }>();
       const nowActive = existing ? !existing.active : true;
@@ -933,6 +984,8 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     }
     const plantMatch = path.match(/^plants\/([^/]+)$/);
     if (plantMatch && method === 'DELETE') {
+      const denied = requireAdmin();
+      if (denied) return denied;
       await DB.prepare('DELETE FROM active_plants WHERE plant_id = ?').bind(plantMatch[1]).run();
       await DB.prepare('DELETE FROM plants WHERE id = ?').bind(plantMatch[1]).run();
       return json({ ok: true });
@@ -1088,11 +1141,15 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     }
 
     // --- comments ---
+    // Notes: the author comes from the session and the time (`ago`, ISO) from the server clock.
     if (method === 'POST' && path === 'comments') {
-      const { id, assignmentId, who, initials, text, ago, color } = body || {};
+      const { id, assignmentId, text, color } = body || {};
+      const who = String(sessionUser?.name || sessionUser?.username || 'Unknown user');
+      const initials = who.split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || '?';
+      const ago = new Date().toISOString();
       await DB.prepare('INSERT INTO comments (id, assignment_id, who, initials, text, ago, color) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, assignmentId, who || '', initials || '', text || '', ago || '', color || '#0f9d8c').run();
-      return json({ id }, 201);
+        .bind(id, assignmentId, who, initials, text || '', ago, color || '#0f9d8c').run();
+      return json({ id, who, initials, ago }, 201);
     }
     const commentMatch = path.match(/^comments\/(.+)$/);
     if (commentMatch && method === 'DELETE') {
@@ -1106,6 +1163,17 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
       const limit = Math.min(Math.max(Math.floor(Number(params.get('limit'))) || HISTORY_PAGE, 1), 500);
       const page = await readHistory(DB, limit, { timestamp: String(params.get('before') || ''), id: String(params.get('beforeId') || '') });
       if (!page) return json({ error: 'History is not available yet: apply the pending D1 migrations.' }, 503);
+      return json(page);
+    }
+
+    // --- server change log (admin only): newest first, `limit` at a time ---
+    if (method === 'GET' && path === 'change-log') {
+      const denied = requireAdmin();
+      if (denied) return denied;
+      const params = new URL(request.url).searchParams;
+      const limit = Math.min(Math.max(Math.floor(Number(params.get('limit'))) || 500, 1), 5000);
+      const page = await readChangeLog(DB, limit, { timestamp: String(params.get('before') || ''), id: String(params.get('beforeId') || '') });
+      if (!page) return json({ error: 'The change log is not available yet: apply the pending D1 migrations.' }, 503);
       return json(page);
     }
 
@@ -1168,6 +1236,12 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
     }
     if (method === 'DELETE' && path === 'options') {
       const { category, value } = body || {};
+      // Option lists are shared suggestions everyone maintains from the forms, except the site
+      // list, which only an admin may change.
+      if (category === 'site_code') {
+        const denied = requireAdmin();
+        if (denied) return denied;
+      }
       if (category && value) {
         await DB.prepare('DELETE FROM options WHERE category = ? AND (value = ? OR LOWER(value) = LOWER(?))')
           .bind(category, value, value).run();
@@ -1369,7 +1443,17 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
 
     return json({ error: 'not found', path, method }, 404);
   } catch (err) {
-    return json({ error: String(err) }, 500);
+    // The details go to the Worker log only; the browser gets a reference to quote to IT.
+    const reference = crypto.randomUUID().slice(0, 8);
+    console.error(JSON.stringify({
+      level: 'error',
+      reference,
+      method,
+      path,
+      error: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+    }));
+    return json({ error: `Something went wrong on the server. Please try again, or give IT this reference: ${reference}.` }, 500);
   }
 }
 

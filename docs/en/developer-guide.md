@@ -77,7 +77,7 @@ Vite on `http://localhost:5173`, good for layout and component work. There is no
 | `npm run dev:worker` | Build, then `wrangler dev` with local D1 |
 | `npm run build` | Type-check (`tsc -b`) and bundle with Vite |
 | `npm run lint` | `oxlint` |
-| `npm test` | Regression tests: Customer vs Internal Audit classification, and when an audit counts as having a result |
+| `npm test` | Regression tests in `tests/`: audit type and results, site booking, day rules, card colours, table columns, fresh state, password storage and sign-in lock, record ids, the server change log, note author and time, and the order of saves |
 | `npm run preview` | Preview the production build |
 | `npm run migrate:local` | Apply migrations to local D1 |
 | `npm run migrate:remote` | Apply migrations to the D1 database in `wrangler.toml` (production) |
@@ -104,13 +104,15 @@ If the screen is empty, check which mode you are in (Vite only or Worker + D1), 
 | `assignments` | `id` | One row per bookable appointment day: `audit_type` (`customer`, `internal`, or `''` = unknown, treated as CS), site, customer, purpose, audit fields, results (per site; `recorded: true` marks a saved result, so all-zero counts still count as a result), timestamps. Foreign keys to `engineers.id` (`eng`) and `orders.id` (`order_id`). |
 | `orders` | `id` | One row per appointment. Every day of the appointment shares it, so it is what links a series. `product` holds the end customer (CS) or area (IA); `plant` holds the site (CS) or standard (IA). |
 | `engineers` | `id` | QMS Hosts: name, role, department, sub-departments, plus `site` and `host_department`. A row is created automatically when a new host name is typed in the form. |
-| `comments` | `id` | Day notes; `assignment_id` links to `assignments`. Author and time are not recorded (always "You", "just now"). |
+| `comments` | `id` | Day notes; `assignment_id` links to `assignments`. The Worker sets the author (`who`, `initials`) from the session and the time (`ago`, ISO) from the server clock; notes saved before that hold "You" and "just now". |
 | `plants` / `active_plants` | `id` / `plant_id` | Legacy QMS / EHS / ESD plant records and their active flag. No screen uses them. |
 | `options` | `(category, value)` | Dropdown values. Sites are `site_code` rows with their color in `meta`. Custom orders are stored as JSON in `_order_<category>` rows. |
 | `custom_holidays` | `date` | Holiday, shutdown, no-customer-audit, and working-day rules, with locked sites |
 | `activity` | `id` | The legacy activity feed (shown on Profile) and audit rows for holiday changes, attributed to the signed-in account. Not used by the History screen. |
 | `history_log` | `id` | The shared History (migration `0021`): one row per change, with the user and time set by the Worker from the session; action, entity, description and metadata come from the browser. |
-| `users` | `id` | Username, password hash and salt, display name, role (`admin` / `user`), optional `engineer_id` link |
+| `users` | `id` | Username, password hash and salt, display name, role (`admin` / `user`), optional `engineer_id` link. New hashes read `pbkdf2-sha256$<iterations>$<hex>`; a plain hex hash is the old SHA-256 form, replaced at that person's next sign-in. |
+| `login_attempts` | `username` | Failed sign-ins per lower-case User ID (migration `0022`): the count, when the lock ends, and when the last failure happened |
+| `change_log` | `id` | The server change log (migration `0023`): one row per successful API change, written by the Worker, with the user, server time, method, path, status, the request, and the record before the change (JSON, secrets removed) |
 | `sessions` | `token_hash` | Server sessions (logical link to `users`; no foreign key). Expired rows are not purged. |
 
 Read the migrations in numeric order from `0001_init.sql`. Never edit a migration that may already be applied; add the next number.
@@ -123,28 +125,31 @@ An appointment that spans several days is several `assignments` rows, one per bo
 
 ## 5. API
 
-All routes are same-origin under `/api/`. The Worker answers a cross-origin request (Origin or `Sec-Fetch-Site` check) with 403 "Cross-origin request denied." Every route needs a valid session except `auth/session` (returns its own 401), `auth/logout`, `auth/login`, `auth/register` and `auth/reset-password`. The aliases `auth/signin`, `auth/signup` and `auth/reset` behave the same.
+All routes are same-origin under `/api/`. The Worker answers a cross-origin request (Origin or `Sec-Fetch-Site` check) with 403 "Cross-origin request denied." Every route needs a valid session except `auth/session` (returns its own 401), `auth/logout`, `auth/login`, `auth/register` and `auth/reset-password`. The aliases `auth/signin`, `auth/signup` and `auth/reset` behave the same. Routes marked admin-only answer 403 to a `user` (`requireAdmin()`).
+
+Every successful `POST`, `PUT`, `PATCH` or `DELETE` by a signed-in user, except `auth/*`, `history` and `activity`, is also written to `change_log`. `handleApi()` reads the record the request is about to replace or remove, calls `routeApi()`, and on a status below 400 stores the row (`worker/changeLog.ts`). A failure to write the row is logged and does not undo the change.
 
 | Route | Methods | Purpose |
 |---|---|---|
 | `auth/session` | `GET` | Current session |
-| `auth/login` | `POST` | Sign in |
+| `auth/login` | `POST` | Sign in. Five wrong passwords in a row for one User ID (counted together with `auth/reset-password`) lock it for 15 minutes: 429. An unknown User ID gets the same 401 as a wrong password. |
 | `auth/register` | `POST` | Sign up; needs `REGISTRATION_CODE` (returns 403 if it is not set) |
-| `auth/reset-password` | `POST` | Change password with the **current** password (there is no forgotten-password reset); revokes the account's sessions |
+| `auth/reset-password` | `POST` | Change password with the **current** password (there is no forgotten-password reset); revokes the account's sessions. Wrong current passwords count toward the lock. |
 | `auth/logout` | `POST` | Revoke the current session |
 | `state` | `GET` | Everything the app needs at startup |
 | `assignments` · `assignments/:id` | `GET` `POST` · `PUT` `DELETE` | Appointment days. `PUT` merges a partial body onto the stored row. |
 | `orders` · `orders/:id` | `GET` `POST` · `PUT` `DELETE` | Orders. `DELETE` also deletes every linked assignment and its comments. |
-| `users` · `users/:id/role` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `DELETE` | Admin-only user management: list accounts, create a `user` account, promote a `user` to `admin`, and delete a `user` (cannot create or delete `admin` accounts) |
-| `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Hosts. `DELETE` also deletes every linked assignment and its comments. |
-| `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | Legacy plants (unused by the UI) |
-| `comments` · `comments/:id` | `POST` · `DELETE` | Day notes |
+| `users` · `users/:id/role` · `users/:id/password` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `PATCH`/`PUT` · `DELETE` | Admin-only user management (a password reset also lifts the sign-in lock): list accounts, create a `user` account, promote a `user` to `admin`, and delete a `user` (cannot create or delete `admin` accounts) |
+| `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Hosts. `POST` is open to every signed-in user, because the appointment form adds hosts. `PUT` and `DELETE` are admin-only. `DELETE` answers 409 while any appointment uses the host. |
+| `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | Legacy plants (unused by the UI). Writes are admin-only. |
+| `comments` · `comments/:id` | `POST` · `DELETE` | Day notes. `POST` ignores any author or time in the body and uses the session and the server clock. |
 | `history` | `GET` `POST` | Shared History. `GET` pages newest first (`before`, `beforeId`, `limit` up to 500; default 200). `POST` stores one entry; the Worker sets the user and time and checks the action and entity names. |
 | `activity` | `POST` | Legacy activity feed |
-| `options` · `options/reorder` | `POST` `DELETE` · `PUT` | Dropdown values and their order |
-| `holidays` · `holidays/:date` · `holidays/reset` | `GET` `POST` `DELETE` · `DELETE` · `POST` | Day rules, bulk delete, reset a year; each change writes an `activity` row |
+| `options` · `options/reorder` | `POST` `DELETE` · `PUT` | Dropdown values and their order. `POST` and `DELETE` are open to every signed-in user, except deleting a `site_code` (a site), which is admin-only. `reorder` is admin-only. |
+| `change-log` | `GET` | Admin-only. The server change log, newest first (`limit` up to 5000, default 500; `before` and `beforeId` for the next page). 503 until migration `0023` is applied. |
+| `holidays` · `holidays/:date` · `holidays/reset` | `GET` `POST` `DELETE` · `DELETE` · `POST` | Day rules, bulk delete, reset a year. Writes are admin-only; each change writes an `activity` row. |
 
-Sessions use the HttpOnly `qa_session` cookie (`SameSite=Lax`, `Secure` only over HTTPS). With **Remember me** the cookie lasts 30 days; without it the cookie has no expiry, so it ends when the browser closes, and the server expires it after 12 hours. The constants are at the top of `worker/index.ts`. A 500 response returns the raw exception text, and the Worker does not log it.
+Sessions use the HttpOnly `qa_session` cookie (`SameSite=Lax`, `Secure` only over HTTPS). With **Remember me** the cookie lasts 30 days; without it the cookie has no expiry, so it ends when the browser closes, and the server expires it after 12 hours. The constants are at the top of `worker/index.ts`. A 500 response says only "Something went wrong on the server" with an 8-character reference; the Worker logs the error, stack, method and path under that reference with `console.error`, and `[observability]` in `wrangler.toml` keeps it in Workers Logs.
 
 ## 6. Business Logics
 
@@ -191,9 +196,9 @@ Do not add a form field without its API and database path. Do not break old rows
 ### 7.3 Add an API route
 
 1. Define request and response types and add the client method in `src/api.ts`.
-2. Add the route in `handleApi()` in `worker/index.ts`; check method, payload, and errors.
+2. Add the route in `routeApi()` in `worker/index.ts`; check method, payload, and errors. A write by a signed-in user goes into the change log by itself; if the route replaces or removes a stored record, add it to `beforeTarget()` and `readBefore()` in `worker/changeLog.ts` so the log keeps the record as it was.
 3. Bind every request value with `DB.prepare(...).bind(...)`. Never build SQL from strings.
-4. Remember that `admin` is not enforced server-side yet (see the [IT Handover](it-handover.md#4-security-findings)), and that the Worker does not validate required fields. Add explicit checks if the route needs them.
+4. For an admin-only route, call `requireAdmin()` first and return its answer if it refuses. The Worker does not validate required fields (see the [IT Handover](it-handover.md#42-decisions-still-open)); add explicit checks if the route needs them.
 
 ### 7.4 Change status colors or rules
 
@@ -229,9 +234,10 @@ Site codes are hard-coded in several places. Update all of them, then run `npm r
 Before review:
 
 ```bash
-npm test          # audit type and audit result regression tests
+npm test          # every regression test in tests/
 npm run lint
 npm run build
+npm audit --omit=dev
 ```
 
 Then test by hand on Worker + local D1, for what you touched:
@@ -270,17 +276,17 @@ There is no staging environment in `wrangler.toml`. Local is not staging, and pr
 | Migration fails with "duplicate column name" | The column was already created by an `ensure*()` function (9, step 3) |
 | Migration fails otherwise | Local schema and migration history; add a new migration instead of editing one |
 | API works but the page does not load | `npm run build`, the `dist/` folder, `[assets]` and `ASSETS` in `wrangler.toml` |
-| Appointment appears in Table but not Schedule | Missing matching `order` or `engineer` (`!orderById(a.order) \|\| !engById(a.eng)` in `matchesFilters`); `submitCreate()` awaits `createOrder`/`createEngineer` before `createAssignment` |
+| Appointment appears in Table but not Schedule | Missing matching `order` or `engineer` (`!orderById(a.order) \|\| !engById(a.eng)` in `matchesFilters`); `submitCreate()` awaits `createOrder`/`createEngineer` before `createAssignment`, and `submitEdit()` waits for a newly typed host with `saveAfter()` (`src/utils/saveAfter.ts`) |
 
 ## 11. Security notes
 
-Read the [security findings](it-handover.md#4-security-findings) before widening access. In short:
+Read the [security section of the IT Handover](it-handover.md#4-security), including the decisions still open, before widening access. In short:
 
-- `admin` / `user` is a label, not a server-side permission. Do not assume Manage routes are admin-only.
-- The Worker trusts the browser for required fields and holiday rules, and ids are generated in the browser.
-- `localStorage` keeps the full calendar snapshot (including `customHolidays` and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out; with an ended session the app still opens on that cached data.
-- History records the real user and time, but the description is written by the browser.
-- Self sign-up is removed from `Login.tsx`; Admins create accounts and reset passwords in **Manage → User & Role** (`PATCH /api/users/:id/password`). Passwords use salted SHA-256 with a 4-character minimum.
+- The Worker enforces `admin` with `requireAdmin()` on user management, QMS Host edits and removals, removing a site, plants, holiday rules, option order and the change log. Adding hosts and option values, and removing other option values, stay open to every signed-in user because the appointment form does that. In the browser, `useScheduler.ts` does the same: a `user` adds a new host instead of renaming one, and only an admin's browser tidies the site list.
+- The Worker still trusts the browser for required fields and holiday rules, and the last save wins. New record ids are random (`newRecordId()` in `src/utils/recordId.ts`: the type letter plus 32 hex characters), so two people creating at once no longer collide. Older ids such as `a123` stay as they are.
+- `localStorage` keeps the full calendar snapshot (including `customHolidays` and all option lists), notes, History entries not yet saved to the server, and the remembered user after sign-out. This is kept on purpose (see the open decisions in the IT Handover). When the server answers 401, `calendar:unauthorized` (`src/api.ts`) sends the user back to the sign-in screen, but the cached copy stays.
+- History records the real user and time, but the description is written by the browser. For what actually changed, use the server change log (`change_log`), which the Worker writes itself; admins download it from **History**.
+- Self sign-up is removed from `Login.tsx`; Admins create accounts and reset passwords in **Manage → User & Role** (`PATCH /api/users/:id/password`). Passwords are stored with PBKDF2-SHA-256 at 100,000 iterations, the most Workers allow (`worker/auth.ts`); `verifyPassword()` still accepts the old SHA-256 form and asks the caller to store the new one. The minimum is 8 characters (`MIN_PASSWORD_LENGTH`, in both `worker/auth.ts` and `src/utils/authClient.ts`). An unknown User ID costs the same work as a wrong password (`burnPasswordCheck()`).
 - Never log credentials, cookies, session tokens, registration codes, or unneeded customer data.
 
 ## 12. Code map
@@ -297,4 +303,6 @@ Read the [security findings](it-handover.md#4-security-findings) before widening
 | Database schema | `migrations/`, and the `ensure*()` functions in `worker/index.ts` |
 | Release | `scripts/deploy.mjs` |
 | History | `HistoryView.tsx`, `logActivity()` and `loadOlderHistory()` in `src/useScheduler.ts`, the `history` routes in `worker/index.ts` |
+| Passwords and the sign-in lock | `worker/auth.ts`, the `auth/*` routes in `worker/index.ts` |
+| Server change log | `worker/changeLog.ts`, `handleApi()` in `worker/index.ts`, `downloadChangeLog()` in `HistoryView.tsx` |
 | Production operation | [IT Handover](it-handover.md) |

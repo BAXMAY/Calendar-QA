@@ -3,6 +3,40 @@ import type { VM } from '../useScheduler';
 import type { ActionType, ActivityLog, EntityType } from '../types';
 import { css, HButton } from '../ui';
 import { FilterDropdown } from './FilterDropdown';
+import { api, type ChangeLogEntry } from '../api';
+
+/** Rows the change-log download stops at, so a very long log cannot freeze the page. */
+const CHANGE_LOG_MAX_ROWS = 50000;
+
+const csvCell = (value: unknown): string => {
+  const text = value === null || value === undefined ? '' : typeof value === 'string' ? value : JSON.stringify(value);
+  return '"' + text.replace(/"/g, '""') + '"';
+};
+
+/** The whole server change log as a CSV file (admins only). */
+async function downloadChangeLog(): Promise<number> {
+  const all: ChangeLogEntry[] = [];
+  let before: { timestamp: string; id: string } | undefined;
+  for (;;) {
+    const page = await api.fetchChangeLog(5000, before);
+    all.push(...page.entries);
+    const last = page.entries.at(-1);
+    if (!page.hasMore || !last || all.length >= CHANGE_LOG_MAX_ROWS) break;
+    before = { timestamp: last.timestamp, id: last.id };
+  }
+  const head = ['Time (UTC)', 'User', 'User account id', 'Method', 'Path', 'Status', 'Before the change', 'Request'];
+  const lines = [head, ...all.map((e) => [e.timestamp, e.user?.name, e.user?.id, e.method, e.path, e.status, e.before, e.request])]
+    .map((row) => row.map(csvCell).join(','));
+  // The byte-order mark makes Excel read Thai names correctly.
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `change-log-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return all.length;
+}
 
 const ACTION_LABELS: Record<string, string> = {
   CREATE: 'Create', UPDATE: 'Update', DELETE: 'Delete', REORDER: 'Reorder', MANAGE_ITEM: 'Manage', RESET: 'Reset', OTHER: 'Other',
@@ -121,6 +155,13 @@ function renderDescription(desc: string) {
 }
 
 export function HistoryView({ vm }: { vm: VM }) {
+  const [changeLogState, setChangeLogState] = useState<{ busy: boolean; message: string }>({ busy: false, message: '' });
+  const handleDownloadChangeLog = () => {
+    setChangeLogState({ busy: true, message: '' });
+    downloadChangeLog()
+      .then((rows) => setChangeLogState({ busy: false, message: `Downloaded ${rows} change${rows === 1 ? '' : 's'}.` }))
+      .catch((err) => setChangeLogState({ busy: false, message: `Could not download the change log. (${err instanceof Error ? err.message : String(err)})` }));
+  };
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState<string[]>([]);
   const [entityFilter, setEntityFilter] = useState<string[]>([]);
@@ -214,6 +255,21 @@ export function HistoryView({ vm }: { vm: VM }) {
               ? 'Changes made by everyone: appointments, results, master data, and holiday rules. The server records who made each change and when. Times are shown in your local time zone.'
               : 'Changes made in this browser: appointments, results, master data, and holiday rules. Shared History appears once you are signed in to the server. Times are shown in your local time zone.'}</p>
         </div>
+        {vm.canManage && vm.historyOnServer && (
+          <div style={css('display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;margin-left:12px')}>
+            <HButton
+              className="tap"
+              onClick={handleDownloadChangeLog}
+              disabled={changeLogState.busy}
+              title="Download the server change log: every change with who made it, when, the request, and the record as it was before (admins only)"
+              style={css("background:#fff;border:1px solid #dde0d9;color:#23282a;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Archivo',sans-serif;white-space:nowrap")}
+              hover={{ background: '#f4f6f1' }}
+            >
+              {changeLogState.busy ? 'Preparing change log…' : 'Download change log'}
+            </HButton>
+            {changeLogState.message && <span style={css('font-size:11px;color:#5c625c')}>{changeLogState.message}</span>}
+          </div>
+        )}
       </div>
 
       {/* Filter Toolbar */}

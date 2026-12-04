@@ -298,8 +298,11 @@ export async function captureSteps(ui) {
   ]);
 
   // ---------- 4.2 Record results ----------
+  await focus({ placeholder: 'Add a note…' });
+  await type('Customer asked for the FA report by Friday.');
+  await clickOn(B('Post'), 400);
   await stepShot('results-4-notes', [
-    { find: [{ re: '^NOTES' }, B('Post')], n: 4, en: 'Handover notes: one day only. Add your name and the date.', th: 'โน้ตส่งต่องาน: เฉพาะวันนั้น ใส่ชื่อและวันที่ในข้อความ', side: 'right', maxw: 260 },
+    { find: [{ re: '^NOTES' }, B('Post')], n: 4, en: 'Handover notes: one day only. Each note shows who wrote it and when.', th: 'โน้ตส่งต่องาน: เฉพาะวันนั้น แต่ละโน้ตแสดงผู้เขียนและเวลา', side: 'right', maxw: 260 },
   ]);
   await stepShot('results-1-open', [
     { find: ICON('Audit Results'), n: 1, pad: 2, en: 'Select Audit Results', th: 'เลือก Audit Results', side: 'top' },
@@ -476,5 +479,8 @@ export async function captureSteps(ui) {
   await stepShot('history-3-row', [
     { find: { re: '^Jordan Lee$', nth: 1, grow: { w: 140, h: 30 } }, n: 3, pad: 4, en: 'Who made the change', th: 'ผู้ที่ทำการเปลี่ยนแปลง', side: 'bottom' },
     { find: { css: 'td:last-child, [role=cell]:last-child', nth: 0 }, n: 3, pad: 4, en: 'When (your local time)', th: 'เวลา (ตามเวลาเครื่องของคุณ)', side: 'bottom' },
+  ], { crop: 'band', minH: 260 });
+  await stepShot('history-4-changelog', [
+    { find: B('Download change log'), n: 4, pad: 4, en: 'Admins: download the server change log (CSV)', th: 'Admin: ดาวน์โหลด change log ของเซิร์ฟเวอร์ (ไฟล์ CSV)', side: 'left', maxw: 260 },
   ], { crop: 'band', minH: 260 });
 }
