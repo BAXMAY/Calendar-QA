@@ -75,6 +75,7 @@ import { api, type ApiState } from './api';
 import { authClient } from './utils/authClient';
 import { getActiveDropdownOptions } from './utils/auditOptionsHelper';
 import { findSiteConflicts, siteConflictMessage, slotISO } from './utils/siteBooking';
+import { newRecordId } from './utils/recordId';
 
 /** The days (yyyy-mm-dd) an appointment's whole series already holds. Day rules set after the
  *  booking do not apply to them, so the appointment can still be edited in place or moved away. */
@@ -339,11 +340,6 @@ const serverBookings = (data: ApiState) => ({
   comments: data.comments || {},
 });
 
-const idNumber = (id: string): number => {
-  const m = /(\d+)$/.exec(id || '');
-  return m ? parseInt(m[1], 10) : 0;
-};
-
 export function useScheduler() {
   const [state, setRaw] = useState<State>(initialState);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -383,24 +379,6 @@ export function useScheduler() {
     return () => clearInterval(timer);
   }, []);
   const [loading, setLoading] = useState(true);
-  const ids = useRef({ id: 100 });
-
-  const updateMaxId = useCallback((stateObj: State) => {
-    const allIds: string[] = [
-      ...stateObj.assignments.map((a) => a.id),
-      ...stateObj.orders.map((o) => o.id),
-      ...stateObj.engineers.map((e) => e.id),
-      ...Object.values(stateObj.comments || {}).flat().map((c: any) => c?.id || ''),
-    ];
-    const maxIdNum = allIds.reduce((max, id) => Math.max(max, idNumber(id)), 0);
-    if (maxIdNum >= ids.current.id) {
-      ids.current.id = maxIdNum + 1;
-    }
-  }, []);
-
-  useEffect(() => {
-    updateMaxId(state);
-  }, []);
 
   const setState = useCallback(
     (patch: Partial<State> | ((s: State) => Partial<State>)) => {
@@ -602,19 +580,6 @@ export function useScheduler() {
             }));
           } catch {}
 
-          const allIds: string[] = [
-            ...mergedState.assignments.map((a: Assignment) => a.id),
-            ...mergedState.orders.map((o) => o.id),
-            ...mergedState.engineers.map((e) => e.id),
-            ...Object.values(mergedState.comments).flat().map((c: any) => c.id),
-          ];
-
-          const maxIdNum = allIds.reduce((max, id) => Math.max(max, idNumber(id)), 0);
-
-          if (maxIdNum >= ids.current.id) {
-            ids.current.id = maxIdNum + 1;
-          }
-
           return mergedState;
         });
       })
@@ -704,15 +669,11 @@ export function useScheduler() {
           if (attempt < 5) refreshRetry.current = setTimeout(() => refreshBookings(attempt + 1), 1000);
           return;
         }
-        setRaw((s) => {
-          const next = { ...s, ...serverBookings(data) };
-          updateMaxId(next);
-          return next;
-        });
+        setRaw((s) => ({ ...s, ...serverBookings(data) }));
       })
       // Keep what is on screen; a 401 already signs the user out through calendar:unauthorized.
       .catch((err) => console.warn('Could not refresh bookings:', err));
-  }, [updateMaxId]);
+  }, []);
   refreshBookingsRef.current = refreshBookings;
 
   const bookingDialogOpen = S.createOpen || S.editOpen;
@@ -984,6 +945,7 @@ export function useScheduler() {
       return patch;
     });
   const togglePlant = (pid: string) => {
+    if (!isAdminRole) return;
     api.togglePlant(pid).catch(reportSaveFailure);
     setState((s) => ({ activePlants: { ...s.activePlants, [pid]: !s.activePlants[pid] } }));
   };
@@ -1082,7 +1044,7 @@ export function useScheduler() {
     const off = S.weekOffset;
     const clones = S.assignments
       .filter((a) => a.week === todayWeekOffset)
-      .map((a) => ({ ...a, id: 'a' + ids.current.id++, week: off }));
+      .map((a) => ({ ...a, id: newRecordId('a'), week: off }));
     clones.forEach((c) => api.createAssignment(c).catch(reportSaveFailure));
     setState((s) => ({ assignments: s.assignments.concat(clones) }));
     log('You', 'copied current week\'s plan', '#2756d6');
@@ -1093,7 +1055,7 @@ export function useScheduler() {
   // ---- schedule mutations ----
   const select = (aid: string) => setState({ selected: aid, draft: '' });
   const createAssign = (orderId: string, engId: string, day: number) => {
-    const id = 'a' + ids.current.id++;
+    const id = newRecordId('a');
     const week = S.weekOffset;
     const now = Date.now();
     const newA: Assignment = { id, eng: engId, order: orderId, day, week, createdAt: now };
@@ -1408,7 +1370,8 @@ export function useScheduler() {
         if (!isSiteStillUsed) {
           const isMaster = (s.masterCreatedOptions && s.masterCreatedOptions['siteCodeOptions:' + siteLower]) ||
             initialSiteCodeOptions.some((init) => init.toLowerCase() === siteLower);
-          if (!isMaster) {
+          // Only an admin may change the site list (the Worker refuses others), so a non-admin leaves it.
+          if (!isMaster && isAdminRole) {
             nextSiteCodeOptions = nextSiteCodeOptions.filter((s) => s.trim().toLowerCase() !== siteLower);
             nextFilterSite = nextFilterSite.filter((f) => f.trim().toLowerCase() !== siteLower);
             api.deleteOption('site_code', site).catch(reportSaveFailure);
@@ -1441,7 +1404,8 @@ export function useScheduler() {
             nextAuditorOptions = nextAuditorOptions.filter((a) => a.toLowerCase() !== audLower);
             api.deleteOption('auditor', aud).catch(reportSaveFailure);
 
-            const adhocEng = nextEngineers.find((e) => e.name.toLowerCase() === audLower && e.isMaster === false);
+            // Removing a QMS Host is admin-only on the Worker; for others the unused host stays listed.
+            const adhocEng = isAdminRole ? nextEngineers.find((e) => e.name.toLowerCase() === audLower && e.isMaster === false) : undefined;
             if (adhocEng) {
               const engUsedInRemaining = remainingAssignments.some((x) => x.eng === adhocEng.id);
               if (!engUsedInRemaining) {
@@ -1587,7 +1551,7 @@ export function useScheduler() {
     const a = S.assignments.find((x) => x.id === aid);
     if (!a) return;
     const nd = a.day < 4 ? a.day + 1 : a.day - 1;
-    const id = 'a' + ids.current.id++;
+    const id = newRecordId('a');
     const clone = { ...a, id, day: nd, createdAt: new Date().toISOString(), updatedAt: undefined };
     api.createAssignment(clone).catch(reportSaveFailure);
     setState((s) => ({ assignments: s.assignments.concat([clone]), selected: id }));
@@ -1614,7 +1578,7 @@ export function useScheduler() {
     const aid = S.selected;
     const t = S.draft.trim();
     if (!aid || !t) return;
-    const comment = { id: 'c' + ids.current.id++, who: 'You', initials: 'YO', text: t, ago: 'just now', color: '#2756d6' };
+    const comment = { id: newRecordId('c'), who: 'You', initials: 'YO', text: t, ago: 'just now', color: '#2756d6' };
     api.createComment(aid, comment).catch(reportSaveFailure);
     setState((s) => {
       const list = (s.comments[aid] || []).concat([comment]);
@@ -1755,10 +1719,10 @@ export function useScheduler() {
     const auditorRaw = (d.sectionType === 'customer' ? d.auditor1 : d.auditor2) || '';
     const auditorPrimary = cleanStr(auditorRaw.split(',')[0]) || 'Unassigned';
     const existingEng = S.engineers.find((e) => e.name.toLowerCase() === auditorPrimary.toLowerCase());
-    const engId = existingEng ? existingEng.id : 'e' + ids.current.id++;
+    const engId = existingEng ? existingEng.id : newRecordId('e');
     const hostDept: Department | undefined = existingEng?.department === 'Non-QA' ? 'Non-QA' : (existingEng?.department === 'QA' ? 'QA' : undefined);
     const newAssignments: Assignment[] = [];
-    const orderId = 'o' + ids.current.id++;
+    const orderId = newRecordId('o');
     const seriesId = 's_' + orderId;
     const start = new Date(dateFrom + 'T00:00:00');
     const end = new Date(dateTo + 'T00:00:00');
@@ -1806,7 +1770,7 @@ export function useScheduler() {
         const stdVal = cleanStr(d.standard || (d.sectionType === 'customer' ? d.department1 : d.department2));
         const audVal = cleanStr(d.auditor || (d.sectionType === 'customer' ? d.auditor1 : d.auditor2));
         newAssignments.push({
-          id: 'a' + ids.current.id++,
+          id: newRecordId('a'),
           eng: engId, order: orderId,
           seriesId, groupId: seriesId,
           day: slot.wd, week: slot.weekOffset,
@@ -2308,12 +2272,13 @@ export function useScheduler() {
           (a) => a.id !== d.targetId && (a.eng === target.eng || (a.auditor1 || '').toLowerCase().includes(currentEng?.name.toLowerCase() || '') || (a.auditor2 || '').toLowerCase().includes(currentEng?.name.toLowerCase() || ''))
         );
 
-        if (currentEng && currentEng.isMaster === false && currentEng.name !== newAuditorPrimary && otherApptsUsingCurrentEng.length === 0) {
+        // Renaming a QMS Host is admin-only on the Worker; a non-admin gets a new host instead.
+        if (isAdminRole && currentEng && currentEng.isMaster === false && currentEng.name !== newAuditorPrimary && otherApptsUsingCurrentEng.length === 0) {
           const updatedEng = { ...currentEng, name: newAuditorPrimary };
           api.updateEngineer(target.eng, updatedEng).catch(reportSaveFailure);
           updatedEngineers = S.engineers.map((e) => (e.id === target.eng ? updatedEng : e));
         } else {
-          const newEngId = 'e' + ids.current.id++;
+          const newEngId = newRecordId('e');
           const newEng = {
             id: newEngId,
             name: newAuditorPrimary,
@@ -2680,7 +2645,7 @@ export function useScheduler() {
     const originalCreatedAt = typeof rawCreatedAt === 'number' ? new Date(rawCreatedAt).toISOString() : rawCreatedAt;
     const seriesId = target.seriesId || target.groupId || ('s_' + target.order);
     const updated: Assignment[] = slots.map((slot, i) => ({
-      id: reuseIds[i] || 'a' + ids.current.id++,
+      id: reuseIds[i] || newRecordId('a'),
       eng: finalEngId, order: target.order,
       seriesId,
       groupId: seriesId,
@@ -2883,7 +2848,8 @@ export function useScheduler() {
           if (!isOldSiteStillUsed) {
             const isMaster = (s.masterCreatedOptions && s.masterCreatedOptions['siteCodeOptions:' + osLower]) ||
               initialSiteCodeOptions.some((init) => init.toLowerCase() === osLower);
-            if (!isMaster) {
+            // Only an admin may change the site list (the Worker refuses others), so a non-admin leaves it.
+            if (!isMaster && isAdminRole) {
               nextSiteCodeOptions = nextSiteCodeOptions.filter((s) => s.trim().toLowerCase() !== osLower);
               nextFilterSite = nextFilterSite.filter((f) => f.trim().toLowerCase() !== osLower);
               api.deleteOption('site_code', os).catch(reportSaveFailure);
@@ -2968,7 +2934,8 @@ export function useScheduler() {
             nextAuditorOptions = nextAuditorOptions.filter((a) => a.toLowerCase() !== audLower);
             api.deleteOption('auditor', aud).catch(reportSaveFailure);
 
-            const oldEng = updatedEngineers.find((e) => e.name.toLowerCase() === audLower && e.isMaster === false);
+            // Removing a QMS Host is admin-only on the Worker; for others the unused host stays listed.
+            const oldEng = isAdminRole ? updatedEngineers.find((e) => e.name.toLowerCase() === audLower && e.isMaster === false) : undefined;
             if (oldEng && oldEng.id !== finalEngId) {
               const hasOtherAppts = nextAssignments.some((a) => a.eng === oldEng.id);
               if (!hasOtherAppts) {
@@ -3420,7 +3387,7 @@ export function useScheduler() {
       });
       log('You', `updated QMS host ${newName.split(' ')[0]}`, '#2756d6');
     } else {
-      const id = 'e' + ids.current.id++;
+      const id = newRecordId('e');
       const newEng: Engineer = {
         id,
         name: newName,
@@ -3446,7 +3413,7 @@ export function useScheduler() {
     const newName = input.name.trim();
     const dept: Department | '' = input.department === 'Non-QA' ? 'Non-QA' : input.department === 'QA' ? 'QA' : '';
     const site = input.site || (S.siteCodeOptions[0] ? normalizeSite(S.siteCodeOptions[0]) : 'UTL1');
-    const id = 'e' + ids.current.id++;
+    const id = newRecordId('e');
     const newEng: Engineer = {
       id,
       name: newName,
@@ -4203,7 +4170,7 @@ export function useScheduler() {
     }));
     const onAddNote = (text: string) => {
       if (!text.trim()) return;
-      const comment = { id: 'c' + ids.current.id++, who: 'You', initials: 'YO', text: text.trim(), ago: 'just now', color: '#2756d6' };
+      const comment = { id: newRecordId('c'), who: 'You', initials: 'YO', text: text.trim(), ago: 'just now', color: '#2756d6' };
       api.createComment(a.id, comment).catch(reportSaveFailure);
       setState((s) => {
         const list = (s.comments[a.id] || []).concat([comment]);

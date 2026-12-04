@@ -17,6 +17,8 @@ export interface AuthResult {
 }
 
 const LOCAL_STORAGE_KEY = 'calendar_qa_users';
+/** Same rule as the Worker (worker/auth.ts). */
+export const MIN_PASSWORD_LENGTH = 8;
 const SESSION_USER_KEY = 'calendar_qa_session_user';
 const DEV_SESSION_KEY = 'calendar_qa_dev_session';
 const DEV_REMEMBERED_USER_KEY = 'calendar_qa_remembered_user';
@@ -164,8 +166,8 @@ export const authClient = {
     if (!check.valid) {
       throw new Error(check.error);
     }
-    if (!password || password.length < 4) {
-      throw new Error('Password must be at least 4 characters long.');
+    if (!password || password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
     }
 
     const cleanUser = userId.trim();
@@ -259,7 +261,7 @@ export const authClient = {
 
       throw await responseError(res, 'Authentication failed.');
     } catch (err: any) {
-      if (!isDevelopment() || (err.message && (err.message.includes('not registered') || err.message.includes('Incorrect password') || err.message.includes('User ID')))) {
+      if (!isDevelopment() || (err.message && (err.message.includes('not registered') || err.message.includes('Incorrect password') || err.message.includes('User ID') || err.message.includes('Too many')))) {
         throw err;
       }
       // If network/404 failed, fallback to local storage
@@ -328,8 +330,8 @@ export const authClient = {
     if (!cleanUser) {
       throw new Error('Please enter your User ID.');
     }
-    if (!newPassword || newPassword.length < 4) {
-      throw new Error('New password must be at least 4 characters long.');
+    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
     }
 
     if (!currentPassword) throw new Error('Current password is required.');
@@ -344,8 +346,9 @@ export const authClient = {
 
       if (res.ok) {
         const data = await res.json();
-        // Also update local cache for offline continuity
-        const localUsers = getLocalUsers();
+        // Development only: keep the local test account in step. A production browser never
+        // stores a password hash.
+        const localUsers = isDevelopment() ? getLocalUsers() : [];
         const user = localUsers.find((u) => u.username.toLowerCase() === cleanUser.toLowerCase());
         if (user) {
           const salt = user.salt || Math.random().toString(36).slice(2, 10);
@@ -358,7 +361,7 @@ export const authClient = {
 
       throw await responseError(res, 'Password change failed.');
     } catch (err: any) {
-      if (!isDevelopment() || (err.message && (err.message.includes('not registered') || err.message.includes('User ID') || err.message.includes('Current password')))) {
+      if (!isDevelopment() || (err.message && (err.message.includes('not registered') || err.message.includes('User ID') || err.message.includes('Current password') || err.message.includes('Too many')))) {
         throw err;
       }
       // If network/404 failed, fallback to local storage
@@ -431,8 +434,8 @@ export const authClient = {
     const cleanUser = input.userId.trim();
     const check = validateUserId(cleanUser);
     if (!check.valid) throw new Error(check.error);
-    if (!input.password || input.password.length < 4) {
-      throw new Error('Password must be at least 4 characters long.');
+    if (!input.password || input.password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
     }
     const targetRole: 'admin' | 'user' = input.role === 'admin' ? 'admin' : 'user';
 
@@ -534,8 +537,8 @@ export const authClient = {
    * Reset a user's password (Admin only)
    */
   async adminResetPassword(id: string, newPassword: string): Promise<void> {
-    if (!newPassword || newPassword.length < 4) {
-      throw new Error('New password must be at least 4 characters long.');
+    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
     }
     try {
       const res = await fetch(`/api/users/${encodeURIComponent(id)}/password`, {

@@ -87,6 +87,18 @@ async function send<T>(url: string, opts?: RequestInit): Promise<T> {
   return res.json();
 }
 
+/** A row of the server change log (worker/changeLog.ts). */
+export interface ChangeLogEntry {
+  id: string;
+  timestamp: string;
+  user: { id: string; name: string };
+  method: string;
+  path: string;
+  status: number;
+  before: unknown;
+  request: unknown;
+}
+
 export const api = {
   fetchState: () => req<ApiState>('/state'),
   /**
@@ -103,6 +115,13 @@ export const api = {
   // Shared History. The server records who made the change and when.
   addHistory: (entry: Pick<ActivityLog, 'actionType' | 'entityType' | 'description' | 'metadata'>) =>
     req<ActivityLog>('/history', { method: 'POST', body: JSON.stringify(entry) }),
+  /** One page of the server change log (admins only), newest first. */
+  fetchChangeLog: (limit: number, before?: { timestamp: string; id: string }) =>
+    req<{ entries: ChangeLogEntry[]; hasMore: boolean }>(
+      '/change-log?limit=' + limit +
+        (before ? '&before=' + encodeURIComponent(before.timestamp) + '&beforeId=' + encodeURIComponent(before.id) : '')
+    ),
+
   fetchHistory: (before: { timestamp: string; id: string }) =>
     req<{ entries: ActivityLog[]; hasMore: boolean }>(
       '/history?before=' + encodeURIComponent(before.timestamp) + '&beforeId=' + encodeURIComponent(before.id)
