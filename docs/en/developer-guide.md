@@ -77,7 +77,7 @@ Vite on `http://localhost:5173`, good for layout and component work. There is no
 | `npm run dev:worker` | Build, then `wrangler dev` with local D1 |
 | `npm run build` | Type-check (`tsc -b`) and bundle with Vite |
 | `npm run lint` | `oxlint` |
-| `npm test` | Regression tests in `tests/`: audit type and results, site booking, day rules, card colours, table columns, fresh state, password storage and sign-in lock, record ids, and the server change log |
+| `npm test` | Regression tests in `tests/`: audit type and results, site booking, day rules, card colours, table columns, fresh state, password storage and sign-in lock, record ids, the server change log, note author and time, and the order of saves |
 | `npm run preview` | Preview the production build |
 | `npm run migrate:local` | Apply migrations to local D1 |
 | `npm run migrate:remote` | Apply migrations to the D1 database in `wrangler.toml` (production) |
@@ -104,7 +104,7 @@ If the screen is empty, check which mode you are in (Vite only or Worker + D1), 
 | `assignments` | `id` | One row per bookable appointment day: `audit_type` (`customer`, `internal`, or `''` = unknown, treated as CS), site, customer, purpose, audit fields, results (per site; `recorded: true` marks a saved result, so all-zero counts still count as a result), timestamps. Foreign keys to `engineers.id` (`eng`) and `orders.id` (`order_id`). |
 | `orders` | `id` | One row per appointment. Every day of the appointment shares it, so it is what links a series. `product` holds the end customer (CS) or area (IA); `plant` holds the site (CS) or standard (IA). |
 | `engineers` | `id` | QMS Hosts: name, role, department, sub-departments, plus `site` and `host_department`. A row is created automatically when a new host name is typed in the form. |
-| `comments` | `id` | Day notes; `assignment_id` links to `assignments`. Author and time are not recorded (always "You", "just now"). |
+| `comments` | `id` | Day notes; `assignment_id` links to `assignments`. The Worker sets the author (`who`, `initials`) from the session and the time (`ago`, ISO) from the server clock; notes saved before that hold "You" and "just now". |
 | `plants` / `active_plants` | `id` / `plant_id` | Legacy QMS / EHS / ESD plant records and their active flag. No screen uses them. |
 | `options` | `(category, value)` | Dropdown values. Sites are `site_code` rows with their color in `meta`. Custom orders are stored as JSON in `_order_<category>` rows. |
 | `custom_holidays` | `date` | Holiday, shutdown, no-customer-audit, and working-day rules, with locked sites |
@@ -142,7 +142,7 @@ Every successful `POST`, `PUT`, `PATCH` or `DELETE` by a signed-in user, except 
 | `users` · `users/:id/role` · `users/:id/password` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `PATCH`/`PUT` · `DELETE` | Admin-only user management (a password reset also lifts the sign-in lock): list accounts, create a `user` account, promote a `user` to `admin`, and delete a `user` (cannot create or delete `admin` accounts) |
 | `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Hosts. `POST` is open to every signed-in user, because the appointment form adds hosts. `PUT` and `DELETE` are admin-only. `DELETE` answers 409 while any appointment uses the host. |
 | `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | Legacy plants (unused by the UI). Writes are admin-only. |
-| `comments` · `comments/:id` | `POST` · `DELETE` | Day notes |
+| `comments` · `comments/:id` | `POST` · `DELETE` | Day notes. `POST` ignores any author or time in the body and uses the session and the server clock. |
 | `history` | `GET` `POST` | Shared History. `GET` pages newest first (`before`, `beforeId`, `limit` up to 500; default 200). `POST` stores one entry; the Worker sets the user and time and checks the action and entity names. |
 | `activity` | `POST` | Legacy activity feed |
 | `options` · `options/reorder` | `POST` `DELETE` · `PUT` | Dropdown values and their order. `POST` and `DELETE` are open to every signed-in user, except deleting a `site_code` (a site), which is admin-only. `reorder` is admin-only. |
@@ -276,7 +276,7 @@ There is no staging environment in `wrangler.toml`. Local is not staging, and pr
 | Migration fails with "duplicate column name" | The column was already created by an `ensure*()` function (9, step 3) |
 | Migration fails otherwise | Local schema and migration history; add a new migration instead of editing one |
 | API works but the page does not load | `npm run build`, the `dist/` folder, `[assets]` and `ASSETS` in `wrangler.toml` |
-| Appointment appears in Table but not Schedule | Missing matching `order` or `engineer` (`!orderById(a.order) \|\| !engById(a.eng)` in `matchesFilters`); `submitCreate()` awaits `createOrder`/`createEngineer` before `createAssignment` |
+| Appointment appears in Table but not Schedule | Missing matching `order` or `engineer` (`!orderById(a.order) \|\| !engById(a.eng)` in `matchesFilters`); `submitCreate()` awaits `createOrder`/`createEngineer` before `createAssignment`, and `submitEdit()` waits for a newly typed host with `saveAfter()` (`src/utils/saveAfter.ts`) |
 
 ## 11. Security notes
 

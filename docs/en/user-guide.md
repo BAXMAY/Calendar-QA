@@ -289,7 +289,7 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
 
    ![The Save Results button marked.](../images/steps/en/results-3-save.webp)
 
-4. For handover remarks, show the card's details and use **NOTES**. A note belongs to that day only and does not record who wrote it or when (every note shows "You" and "just now"), so put your name and the date in the text.
+4. For handover remarks, show the card's details and use **NOTES**. A note belongs to that day only. Each note shows who wrote it and when. Older notes, written before the app recorded this, show "You" and "just now".
 
    ![The NOTES area of a card marked.](../images/steps/en/results-4-notes.webp)
 
@@ -434,7 +434,7 @@ Day cells show whether a date accepts audits. Always read the label on the cell.
    ![The Download change log button marked.](../images/steps/en/history-4-changelog.webp)
 
 > [!NOTE]
-> History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). Changes to the QMS Host list order are not recorded. If something looks wrong, note the time and record and contact the QA Admin.
+> History first loads the latest 200 changes; select **Load older changes** at the bottom for earlier ones (the filters search the changes loaded). If something looks wrong, note the time and record and contact the QA Admin.
 
 > [!NOTE]
 > An entry marked **This browser only** is stored only on this computer: it was recorded before History moved to the server, or it could not be saved there (a warning appears when that happens). Colleagues do not see it, and clearing browser data erases it.

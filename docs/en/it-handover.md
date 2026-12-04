@@ -139,10 +139,6 @@ Behaviour confirmed in the current code that users and support should know about
 | Issue | Effect |
 |---|---|
 | Results saved as all zeros before the fix | Older audits with zero findings stay amber until someone opens **Audit Results** and selects **Save Results** again. |
-| QMS Host drag order is not saved | It resets on reload and other users never see it. |
-| Notes have no author or time | Every note shows "You" and "just now". |
-| Drag-move ignores day rules | Dragging, duplicating or copying a week can place an appointment on a blocked day. |
-| Possible foreign-key failures on create | The browser sends the new order, host and appointment days without waiting for each other; a create can occasionally fail with "FOREIGN KEY constraint failed". |
 | Lunar public holidays are defined only for 2026–2028 | Later years need updating in `src/holidays.ts`. |
 
 ## 8. Handover acceptance

@@ -300,8 +300,11 @@ export async function captureSteps(ui) {
   ]);
 
   // ---------- 4.2 Record results ----------
+  await focus({ placeholder: 'Add a note…' });
+  await type('Customer asked for the FA report by Friday.');
+  await clickOn(B('Post'), 400);
   await stepShot('results-4-notes', [
-    { find: [{ re: '^NOTES' }, B('Post')], n: 4, en: 'Handover notes: one day only. Add your name and the date.', th: 'โน้ตส่งต่องาน: เฉพาะวันนั้น ใส่ชื่อและวันที่ในข้อความ', side: 'right', maxw: 260 },
+    { find: [{ re: '^NOTES' }, B('Post')], n: 4, en: 'Handover notes: one day only. Each note shows who wrote it and when.', th: 'โน้ตส่งต่องาน: เฉพาะวันนั้น แต่ละโน้ตแสดงผู้เขียนและเวลา', side: 'right', maxw: 260 },
   ]);
   await stepShot('results-1-open', [
     { find: ICON('Audit Results'), n: 1, pad: 2, en: 'Select Audit Results', th: 'เลือก Audit Results', side: 'top' },

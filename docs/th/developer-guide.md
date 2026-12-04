@@ -77,7 +77,7 @@ Vite ที่ `http://localhost:5173` เหมาะกับงาน layout 
 | `npm run dev:worker` | build แล้ว `wrangler dev` กับ local D1 |
 | `npm run build` | ตรวจ type (`tsc -b`) และ bundle ด้วย Vite |
 | `npm run lint` | `oxlint` |
-| `npm test` | regression test ใน `tests/`: ประเภทการตรวจและผลตรวจ การจองไซต์ กฎของวัน สีการ์ด คอลัมน์ตาราง ข้อมูลล่าสุดจากเซิร์ฟเวอร์ การเก็บรหัสผ่านและการล็อกการเข้าสู่ระบบ id ของรายการ และ change log ของเซิร์ฟเวอร์ |
+| `npm test` | regression test ใน `tests/`: ประเภทการตรวจและผลตรวจ การจองไซต์ กฎของวัน สีการ์ด คอลัมน์ตาราง ข้อมูลล่าสุดจากเซิร์ฟเวอร์ การเก็บรหัสผ่านและการล็อกการเข้าสู่ระบบ id ของรายการ change log ของเซิร์ฟเวอร์ ผู้เขียนและเวลาของโน้ต และลำดับการบันทึก |
 | `npm run preview` | ดูตัวอย่าง production build |
 | `npm run migrate:local` | apply migration กับ local D1 |
 | `npm run migrate:remote` | apply migration กับ D1 ใน `wrangler.toml` (production) |
@@ -104,7 +104,7 @@ Vite ที่ `http://localhost:5173` เหมาะกับงาน layout 
 | `assignments` | `id` | หนึ่งแถวต่อหนึ่งวันของนัดหมายที่จองได้: `audit_type` (`customer`, `internal` หรือ `''` = ไม่ทราบ ถือเป็น CS) ไซต์ ลูกค้า purpose ฟิลด์การตรวจ ผลตรวจ (แยกตามไซต์; `recorded: true` ระบุว่าผลตรวจถูกบันทึกแล้ว ดังนั้นแม้จำนวนเป็น 0 ทั้งหมดก็ยังนับว่ามีผลตรวจ) timestamps มี foreign key ไปที่ `engineers.id` (`eng`) และ `orders.id` (`order_id`) |
 | `orders` | `id` | หนึ่งแถวต่อหนึ่งนัดหมาย ทุกวันของนัดหมายใช้แถวเดียวกัน จึงเป็นตัวเชื่อมชุดนัดหมาย `product` เก็บ end customer (CS) หรือ area (IA); `plant` เก็บไซต์ (CS) หรือ standard (IA) |
 | `engineers` | `id` | QMS Host: ชื่อ บทบาท แผนก แผนกย่อย รวมถึง `site` และ `host_department` ระบบสร้างแถวให้อัตโนมัติเมื่อพิมพ์ชื่อ host ใหม่ในฟอร์ม |
-| `comments` | `id` | บันทึกของวัน เชื่อม `assignments` ด้วย `assignment_id` ไม่ได้บันทึกผู้เขียนและเวลา (แสดงเป็น "You", "just now" เสมอ) |
+| `comments` | `id` | บันทึกของวัน เชื่อม `assignments` ด้วย `assignment_id` Worker กำหนดผู้เขียน (`who`, `initials`) จาก session และเวลา (`ago` แบบ ISO) จากนาฬิกาของเซิร์ฟเวอร์ บันทึกที่เก็บก่อนหน้านั้นมีค่า "You" และ "just now" |
 | `plants` / `active_plants` | `id` / `plant_id` | ข้อมูล plant แบบเก่าของ QMS / EHS / ESD และ flag สถานะเปิดใช้ ไม่มีหน้าจอใดใช้ |
 | `options` | `(category, value)` | ค่าของ dropdown ไซต์คือแถว `site_code` ที่เก็บสีไว้ใน `meta` ลำดับที่กำหนดเองเก็บเป็น JSON ในแถว `_order_<category>` |
 | `custom_holidays` | `date` | กฎวันหยุด shutdown no-customer-audit และ working-day พร้อมไซต์ที่ล็อก |
@@ -142,7 +142,7 @@ Worker ยังแก้ schema ตอน runtime ด้วย: ใน request 
 | `users` · `users/:id/role` · `users/:id/password` · `users/:id` | `GET` `POST` · `PATCH`/`PUT` · `PATCH`/`PUT` · `DELETE` | จัดการผู้ใช้สำหรับ Admin เท่านั้น (การรีเซ็ตรหัสผ่านปลดการล็อกด้วย): ดูรายการ สร้างบัญชี `user` เลื่อนสิทธิ์ `user` เป็น `admin` และลบ `user` (ห้ามสร้างหรือลบ `admin` โดยตรง) |
 | `engineers` · `engineers/:id` | `GET` `POST` · `PUT` `DELETE` | QMS Host `POST` เปิดให้ทุกคนที่เข้าสู่ระบบ เพราะฟอร์มนัดหมายเพิ่ม host ได้ `PUT` และ `DELETE` เฉพาะ Admin `DELETE` ตอบ 409 ตราบที่ยังมีนัดหมายใช้ host นั้นอยู่ |
 | `plants` · `plants/:id` · `plants/:id/toggle` | `GET` `POST` · `DELETE` · `POST` | plant แบบเก่า (UI ไม่ได้ใช้) การเขียนทำได้เฉพาะ Admin |
-| `comments` · `comments/:id` | `POST` · `DELETE` | บันทึกของวัน |
+| `comments` · `comments/:id` | `POST` · `DELETE` | บันทึกของวัน `POST` ไม่ใช้ผู้เขียนหรือเวลาที่ส่งมาใน body แต่ใช้ session และนาฬิกาของเซิร์ฟเวอร์ |
 | `history` | `GET` `POST` | History ที่ใช้ร่วมกัน `GET` คืนค่าทีละหน้าโดยเรียงจากใหม่ไปเก่า (`before`, `beforeId`, `limit` สูงสุด 500 ค่าเริ่มต้น 200) `POST` เก็บหนึ่งรายการ โดย Worker กำหนดผู้ใช้และเวลา และตรวจชื่อ action และ entity |
 | `activity` | `POST` | activity feed แบบเก่า |
 | `options` · `options/reorder` | `POST` `DELETE` · `PUT` | ค่าของ dropdown และลำดับ `POST` และ `DELETE` เปิดให้ทุกคนที่เข้าสู่ระบบ ยกเว้นการลบ `site_code` (ไซต์) ซึ่งทำได้เฉพาะ Admin ส่วน `reorder` เฉพาะ Admin |
@@ -276,7 +276,7 @@ npm audit --omit=dev
 | migration ล้มเหลวด้วย "duplicate column name" | คอลัมน์ถูกสร้างไว้แล้วโดยฟังก์ชัน `ensure*()` (ข้อ 9 ขั้นตอนที่ 3) |
 | migration ล้มเหลวด้วยสาเหตุอื่น | schema และประวัติ migration ในเครื่อง ให้เพิ่ม migration ใหม่แทนการแก้ไฟล์เดิม |
 | API ทำงานแต่หน้าเว็บไม่ขึ้น | `npm run build`, โฟลเดอร์ `dist/`, `[assets]` และ `ASSETS` ใน `wrangler.toml` |
-| นัดหมายขึ้นใน Table แต่ไม่ขึ้นใน Schedule | ขาด `order` หรือ `engineer` ที่ตรงกัน (`!orderById(a.order) \|\| !engById(a.eng)` ใน `matchesFilters`); `submitCreate()` จะรอ `createOrder`/`createEngineer` เสร็จก่อนสร้าง `assignments` |
+| นัดหมายขึ้นใน Table แต่ไม่ขึ้นใน Schedule | ขาด `order` หรือ `engineer` ที่ตรงกัน (`!orderById(a.order) \|\| !engById(a.eng)` ใน `matchesFilters`); `submitCreate()` จะรอ `createOrder`/`createEngineer` เสร็จก่อนสร้าง `assignments` และ `submitEdit()` รอ host ที่พิมพ์ใหม่ด้วย `saveAfter()` (`src/utils/saveAfter.ts`) |
 
 ## 11. ข้อควรระวังด้านความปลอดภัย
 

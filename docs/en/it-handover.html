@@ -183,10 +183,6 @@
 <p>Behaviour confirmed in the current code that users and support should know about. Each is a candidate for a fix.</p>
 <div class="table"><table><thead><tr><th scope="col">Issue</th><th scope="col">Effect</th></tr></thead><tbody>
 <tr><td>Results saved as all zeros before the fix</td><td>Older audits with zero findings stay amber until someone opens <strong>Audit Results</strong> and selects <strong>Save Results</strong> again.</td></tr>
-<tr><td>QMS Host drag order is not saved</td><td>It resets on reload and other users never see it.</td></tr>
-<tr><td>Notes have no author or time</td><td>Every note shows &quot;You&quot; and &quot;just now&quot;.</td></tr>
-<tr><td>Drag-move ignores day rules</td><td>Dragging, duplicating or copying a week can place an appointment on a blocked day.</td></tr>
-<tr><td>Possible foreign-key failures on create</td><td>The browser sends the new order, host and appointment days without waiting for each other; a create can occasionally fail with &quot;FOREIGN KEY constraint failed&quot;.</td></tr>
 <tr><td>Lunar public holidays are defined only for 2026–2028</td><td>Later years need updating in <code>src/holidays.ts</code>.</td></tr>
 </tbody></table></div>
 
